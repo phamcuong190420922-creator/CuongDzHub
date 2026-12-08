@@ -1,17 +1,6 @@
-local __SRC = [======[
 getgenv().config = {}
 (function()
 local env = getgenv()
-pcall(print, "[CuongDZ] Build v3 - RandomFruit UI loading...")
-do
-    local okOld, oldParent = pcall(function() return type(gethui) == "function" and gethui() or nil end)
-    local lp = game:GetService("Players").LocalPlayer
-    local pg = lp and lp:FindFirstChild("PlayerGui")
-    for _, holder in ipairs({okOld and oldParent or false, pg or false}) do
-        local oldGui = holder and holder:FindFirstChild("CuongDZHubUI")
-        if oldGui then pcall(function() oldGui:Destroy() end) end
-    end
-end
 local config = env.Config
 assert(type(config) == "table", "Config must be a table")
 if config.Mode == nil then config.Mode = "Skill" end
@@ -20,8 +9,6 @@ if config.Region == nil then config.Region = "Singapore" end
 if config.TweenSpeed == nil then config.TweenSpeed = 220 end
 if config.LowHp == nil then config.LowHp = 4000 end
 if config.InstallTpGravity == nil then config.InstallTpGravity = true end
-if config.AutoRandomFruit == nil then config.AutoRandomFruit = true end
-if config.AutoStoreFruit == nil then config.AutoStoreFruit = true end
 assert(type(config.Region) == "string", "Region must be a string")
 assert(type(config.TweenSpeed) == "number" and config.TweenSpeed > 0 and config.TweenSpeed < math.huge, "TweenSpeed must be positive and finite")
 assert(type(config.LowHp) == "number" and config.LowHp >= 0 and config.LowHp < math.huge, "LowHp must be nonnegative and finite")
@@ -63,7 +50,9 @@ local team = config.SelectTeam
 if team == nil then team = "Pirates" end
 assert(team == "Pirates" or team == "Marines", "Team must be Pirates or Marines")
 repeat task.wait() until game:IsLoaded() and game:GetService("Players").LocalPlayer and game:GetService("Players").LocalPlayer:FindFirstChild("PlayerGui")
-local createGunAim=(function()
+local createCombo = (function()
+local createNativeGun=(function()
+local createAim=(function()
 return function(provider,allowed)
 local ENV = type(getgenv) == "function" and getgenv() or _G
 local Players = game:GetService("Players")
@@ -403,128 +392,19 @@ local function bindShootType(custom)
     end
     if not bind(0) then task.defer(function() bind(1.5) end) end
 end
+bindShootType(false)
+bindShootType(true)
 local previous = ENV._StandaloneM1GunAim
 if type(previous) == "table" and type(previous.Destroy) == "function" then
     pcall(previous.Destroy, previous)
 end
-bindShootType(false)
-bindShootType(true)
 if state then state.Active = Aim end
-if customState then customState.Active = Aim end
 ENV._StandaloneM1GunAim = Aim
 Aim:SetTargetProvider(provider)
 Aim.Config.IsAllowedTarget = allowed
 return Aim
 end
 end)()
-local callSilentM1, fireSilentRegisterHit
-do
-    local worldService = game:GetService("Workspace")
-    local disableClasses = {ParticleEmitter=true, Trail=true, Beam=true, Fire=true, Smoke=true, Sparkles=true}
-    local function hideVfxObject(obj, hideMeshes)
-        local class = obj.ClassName
-        if disableClasses[class] then
-            pcall(function() obj.Enabled = false end)
-        elseif class == "Explosion" then
-            pcall(function() obj.Visible = false end)
-        elseif hideMeshes and (obj:IsA("BasePart") or class == "Decal" or class == "Texture") then
-            pcall(function() obj.Transparency = 1 end)
-            if obj:IsA("BasePart") then pcall(function() obj.CastShadow = false end) end
-        end
-    end
-    local function collectTracks(char)
-        local set = {}
-        local hum = char and char:FindFirstChildOfClass("Humanoid")
-        local anim = hum and hum:FindFirstChildOfClass("Animator") or hum
-        if anim and type(anim.GetPlayingAnimationTracks) == "function" then
-            local ok, list = pcall(anim.GetPlayingAnimationTracks, anim)
-            if ok and type(list) == "table" then
-                for _, t in ipairs(list) do set[t] = true end
-            end
-        end
-        return anim, set
-    end
-    local function suppressNewTracks(anim, before)
-        if not anim or type(anim.GetPlayingAnimationTracks) ~= "function" then return end
-        local ok, list = pcall(anim.GetPlayingAnimationTracks, anim)
-        if ok and type(list) == "table" then
-            for _, t in ipairs(list) do
-                if not before[t] then
-                    -- Keep track running at near-zero weight so CombatController hit markers still fire without visible swing.
-                    pcall(t.AdjustWeight, t, 0.001)
-                end
-            end
-        end
-    end
-    function callSilentM1(controller, tool, player, suppressVfx, raiseOnError, keepAnim)
-        local char = player and player.Character
-        local anim, beforeTracks, conns
-        if suppressVfx == true then
-            if not keepAnim then anim, beforeTracks = collectTracks(char) end
-            conns = {}
-            local targets = {
-                {char, false},
-                {worldService:FindFirstChild("_WorldOrigin"), true},
-                {worldService:FindFirstChild("Effects"), true},
-            }
-            for _, entry in ipairs(targets) do
-                local container, hideMeshes = entry[1], entry[2]
-                if container then
-                    conns[#conns + 1] = container.DescendantAdded:Connect(function(obj)
-                        hideVfxObject(obj, hideMeshes)
-                    end)
-                end
-            end
-        end
-        local getIdentity = getthreadidentity or getidentity
-        local setIdentity = setthreadidentity or setidentity
-        local previous, changed
-        if type(getIdentity) == "function" and type(setIdentity) == "function" then
-            local ok, value = pcall(getIdentity)
-            if ok and type(value) == "number" and value ~= 2 then previous = value; setIdentity(2); changed = true end
-        end
-        local result = table.pack(pcall(controller.Attack, controller, tool, {UserInputType = Enum.UserInputType.MouseButton1}))
-        if changed then
-            local ok, err = pcall(setIdentity, previous)
-            if not ok then
-                if conns then for _, c in ipairs(conns) do pcall(c.Disconnect, c) end end
-                error("native-identity-restore-failed: " .. tostring(err), 0)
-            end
-        end
-        if suppressVfx == true then
-            if not keepAnim then
-                suppressNewTracks(anim, beforeTracks)
-                task.delay(0.05, function() suppressNewTracks(anim, beforeTracks) end)
-            end
-            task.delay(0.18, function()
-                if conns then for _, c in ipairs(conns) do pcall(c.Disconnect, c) end end
-            end)
-        end
-        if raiseOnError and not result[1] then error(result[2], 0) end
-        if raiseOnError then return table.unpack(result, 2, result.n) end
-        return result[1], result[2]
-    end
-    local function makeHitToken(player, useRunning)
-        local thread = useRunning and coroutine.running() or coroutine.create(function() end)
-        local raw = tostring(thread)
-        local hex = raw:match("0x(%x+)") or raw:match("(%x+)%s*$") or "a1b2c"
-        if #hex < 5 then hex = string.rep("0", 5 - #hex) .. hex end
-        local uid = tostring(player.UserId)
-        local prefix = #uid >= 4 and uid:sub(2, 4) or string.rep("0", 3 - #uid) .. uid
-        return prefix .. hex:sub(-5)
-    end
-    function fireSilentRegisterHit(regAttack, regHit, player, mainPart, hits, cachedToken, attackDelay)
-        if not regAttack or not regHit or not player or not mainPart or not mainPart.Parent then return false end
-        local token = type(cachedToken) == "string" and #cachedToken >= 6 and cachedToken or makeHitToken(player, false)
-        return pcall(function()
-            regAttack:FireServer(attackDelay or 0)
-            regHit:FireServer(mainPart, hits or {}, token)
-        end)
-    end
-end
-local createCombo = (function()
-local createNativeGun=(function()
-local createAim=createGunAim
 return function(player,state)
     local storage=game:GetService("ReplicatedStorage")
     local api,util,controller,aim={NextAttempt=0},nil,nil,nil
@@ -539,8 +419,20 @@ return function(player,state)
         if ok and type(value) == "table" then return value end
     end
     local function attack(tool)
-        local cfg = type(getgenv) == "function" and getgenv().Config or nil
-        return callSilentM1(controller, tool, player, not (cfg and cfg.M1Effects == true), true)
+        local getIdentity=getthreadidentity or getidentity
+        local setIdentity=setthreadidentity or setidentity
+        local previous,changed
+        if type(getIdentity) == "function" and type(setIdentity) == "function" then
+            local ok,value=pcall(getIdentity)
+            if ok and type(value) == "number" and value ~= 2 then previous=value;setIdentity(2);changed=true end
+        end
+        local result=table.pack(pcall(controller.Attack,controller,tool,{UserInputType=Enum.UserInputType.MouseButton1}))
+        if changed then
+            local ok,err=pcall(setIdentity,previous)
+            if not ok then error("native-identity-restore-failed: "..tostring(err),0) end
+        end
+        if not result[1] then error(result[2],0) end
+        return table.unpack(result,2,result.n)
     end
     function api:Pause()
         self.Context=nil
@@ -677,7 +569,7 @@ return function(players, storage, state, movement, config, makeSkillState)
     local skillState, activationSerial, activationKey, activationTool, activationCharacter = nil, 0, nil, nil, nil
     local retryAt, cursor, sequenceTarget, sequenceCharacter, sequenceOwn = {}, 1, nil, nil, nil
     local handoff
-    local combatController,nextM1,regAttack,regHit,nextClientAnim=nil,0,nil,nil,0
+    local combatController,nextM1=nil,0
     local debug = {Checks = {}, History = {}, Inputs = 0, Accepted = 0, Missed = 0}
     state.ComboDebug = debug
     local function status(value)
@@ -1007,42 +899,6 @@ return function(players, storage, state, movement, config, makeSkillState)
         return false,nil,"ACK WAIT: " .. tool.Name .. " " .. candidate.Key
     end
     local dodgeGun=createDodgeGun(player,state,config,movement,getTool,blocked,createNativeGun)
-    local idleGun,nextGunM1=nil,0
-    local function tryIdleGunM1(character,target,part,root,humanoid,enemy,enemyHum,allowed)
-        if config.UseM1Gun == false then return false end
-        local guns=config.Skills and config.Skills.Gun
-        if guns and guns.Enable == false then return false end
-        local gunTool=getTool("Gun",guns and type(guns.Tool) == "string" and guns.Tool or nil)
-        if not gunTool then return false end
-        if gunTool.Name ~= "Venom Bow" and config.UseM1Gun ~= true then return false end
-        if os.clock() < nextGunM1 then return false end
-        nextGunM1=os.clock()+0.25
-        idleGun=idleGun or createNativeGun(player,state)
-        if os.clock() < idleGun.NextAttempt then return false end
-        local data=idleGun:GetData(gunTool)
-        if not data then return false end
-        local dist=(part.Position-root.Position).Magnitude
-        if dist <= 10 or dist >= math.max(60,data.Range-20) or dist > data.Range then return false end
-        local shotsLeft=tonumber(gunTool:GetAttribute("LocalShotsLeft"))
-        if shotsLeft and shotsLeft < 1 then return false end
-        if gunTool.Parent ~= character then
-            humanoid:EquipTool(gunTool)
-            local deadline=os.clock()+0.35
-            repeat task.wait(0.02) until not allowed() or gunTool.Parent == character or os.clock() >= deadline
-        end
-        if gunTool.Parent ~= character or not allowed() then return false end
-        local fired,reason=idleGun:TryFire(gunTool,{
-            Target=target,Character=enemy,Own=character,Root=root,Part=part,
-            Valid=allowed,Ready=function() return allowed() and not blocked(character) end
-        })
-        debug.M1Status=reason
-        if fired then
-            debug.M1Requests=(debug.M1Requests or 0)+1;debug.M1Tool,debug.M1At=gunTool.Name,os.clock()
-            status("M1 GUN: "..gunTool.Name)
-            return true
-        end
-        return false
-    end
     local function tryIdleM1(plan)
         if config.UseM1 == false then debug.M1Status="OFF";return end
         local character,target=player.Character,state.Target
@@ -1053,14 +909,14 @@ return function(players, storage, state, movement, config, makeSkillState)
         local enemyHum=enemy and enemy:FindFirstChildOfClass("Humanoid")
         local function allowed()
             return not stopped and config.UseM1 ~= false and state.Ready and (state.AttackMode or "Skill") == "Skill"
-                and not state.Casting and not state.NativeSkillMotion and not state.HopEscape and not state.HopBusy and not state.HealthRetreat
+                and not state.Casting and not state.NativeSkillMotion and not state.HopEscape and not state.HopBusy
                 and not state.V4Busy and not state.TravelBusy and not state.PortalHold and not state.TargetInPortalX
                 and not state.PvpEnabling and player:GetAttribute("PvpDisabled") ~= true
                 and not (state.Dodge and state.Dodge:IsBusy()) and not state.DodgeBusy and not state.DodgeLocked
                 and state.Target == target and target and target.Parent and target.Character == enemy and player.Character == character
                 and root and humanoid and humanoid.Health > 0 and enemyHum and enemyHum.Health > 0
                 and movement:GetAim() == part and part and part.Parent == enemy
-                and (root.Position-part.Position).Magnitude <= (tonumber(config.M1Range) or 50) and not blocked(character)
+                and (root.Position-part.Position).Magnitude <= 8 and not blocked(character)
         end
         if os.clock() < nextM1 or os.clock()-(debug.InputAt or -math.huge) < 0.25 or not allowed() then return end
         local equipped=character:FindFirstChildOfClass("Tool")
@@ -1072,29 +928,17 @@ return function(players, storage, state, movement, config, makeSkillState)
                 tool=tool or item
             end
         end
-        local dist=(root.Position-part.Position).Magnitude
-        if (not tool or dist > 22) and tryIdleGunM1(character,target,part,root,humanoid,enemy,enemyHum,allowed) then return end
         if not tool or tool.Enabled == false then return end
-        local m1Delay=tonumber(config.M1Delay) or 0.25
-        nextM1=os.clock()+m1Delay
-        if not regAttack or not regHit then
-            local modules=storage:FindFirstChild("Modules")
-            local net=modules and modules:FindFirstChild("Net")
-            if net then
-                local ra,rh=net:FindFirstChild("RE/RegisterAttack"),net:FindFirstChild("RE/RegisterHit")
-                if ra and ra:IsA("RemoteEvent") and rh and rh:IsA("RemoteEvent") then regAttack,regHit=ra,rh end
-            end
-        end
+        nextM1=os.clock()+0.15
         if not combatController then
             local folder=storage:FindFirstChild("Controllers")
             local module=folder and folder:FindFirstChild("CombatController")
-            if module then
-                local ok,value=pcall(require,module)
-                if ok and type(value) == "table" and type(value.Attack) == "function" then combatController=value end
+            if not module then debug.M1Status="NO COMBAT CONTROLLER";nextM1=os.clock()+1;return end
+            local ok,value=pcall(require,module)
+            if not ok or type(value) ~= "table" or type(value.Attack) ~= "function" then
+                debug.M1Status="M1 CONTROLLER UNAVAILABLE";nextM1=os.clock()+1;return
             end
-        end
-        if not regAttack and not combatController then
-            debug.M1Status="M1 CONTROLLER UNAVAILABLE";nextM1=os.clock()+1;return
+            combatController=value
         end
         if not allowed() then return end
         if tool.Parent ~= character then
@@ -1109,21 +953,23 @@ return function(players, storage, state, movement, config, makeSkillState)
         end
         local busy=type(skillState.CastBusy) == "function" and skillState.CastBusy(tool)
         if busy == true then return end
-        local ok,result=false,false
-        local dist=(root.Position-part.Position).Magnitude
-        if combatController and dist <= 18 then
-            ok,result=callSilentM1(combatController,tool,player,config.M1Effects ~= true,false)
+        local getIdentity,setIdentity=getthreadidentity or getidentity,setthreadidentity or setidentity
+        local previous,changed
+        if type(getIdentity) == "function" and type(setIdentity) == "function" then
+            local ok,value=pcall(getIdentity)
+            if ok and type(value) == "number" and value ~= 2 then previous=value;setIdentity(2);changed=true end
         end
-        if regAttack and regHit and (not ok or result == false or dist > 18) then
-            local hitPart=enemy:FindFirstChild("Head") or part
-            local fastOk=fireSilentRegisterHit(regAttack,regHit,player,hitPart,{})
-            if fastOk then ok,result=true,true end
+        local ok,result=pcall(combatController.Attack,combatController,tool,{UserInputType=Enum.UserInputType.MouseButton1})
+        if changed then
+            local restored,err=pcall(setIdentity,previous)
+            if not restored then error("M1 identity restore failed: "..tostring(err),0) end
         end
         debug.M1Status=not ok and "M1 ERROR: "..tostring(result):sub(-70) or result == false and "M1 NATIVE WAIT" or "M1 REQUESTED"
-        if not ok then nextM1=os.clock()+1 end
+        if not ok then nextM1=os.clock()+0.5 end
         if ok and result ~= false then
             debug.M1Requests=(debug.M1Requests or 0)+1;debug.M1Tool,debug.M1At=tool.Name,os.clock()
             status("M1: "..tool.Name)
+            task.wait(0.12)
         end
     end
     local events = storage:FindFirstChild("Events")
@@ -1199,7 +1045,6 @@ return function(players, storage, state, movement, config, makeSkillState)
     function api:Stop()
         stopped = true
         dodgeGun:Stop()
-        if idleGun then idleGun:Destroy(); idleGun = nil end
         handoff=nil
         state.Casting, state.NativeSkillMotion = false, false
         if worker then pcall(task.cancel, worker); worker = nil end
@@ -2354,30 +2199,15 @@ return function(runService, world, players, state, validTarget, routing, positio
                 if not deathHandled and enemy and (state.InCombat or os.clock()-enemyAt < 8) then
                     state.SkippedTargets[enemy.UserId],state.LastSkipped = true,enemy.Name
                 end
-                state.HealthRetreat = false
                 deathHandled = true
             elseif state.Ready then
                 if state.Target and (state.Casting or state.InCombat) then enemy,enemyAt = state.Target,os.clock() end
-                if state.VenomBoss then
-                    state.HealthRetreat = false
-                else
-                    local maxHp = tonumber(myHumanoid.MaxHealth) or 0
-                    local lowThreshold = config.LowHp or 0
-                    if maxHp > 0 and lowThreshold >= maxHp * 0.9 then
-                        lowThreshold = maxHp * 0.4
-                    end
-                    local recoverHp = maxHp > 0
-                        and math.min(maxHp * 0.9, math.max(lowThreshold * 1.5, maxHp * 0.8))
-                        or (lowThreshold * 1.5)
-                    if lowThreshold > 0 and myHumanoid.Health < lowThreshold and not state.HealthRetreat then
-                        state.HealthRetreat = true
-                        if routing then routing:Cancel("LOW HP") end
-                    elseif state.HealthRetreat and (lowThreshold <= 0 or myHumanoid.Health >= recoverHp) then
-                        state.HealthRetreat = false
-                    end
+                if myHumanoid.Health < config.LowHp and not state.HealthRetreat then
+                    state.HealthRetreat = true
+                    if routing then routing:Cancel("LOW HP") end
                 end
-                if state.HealthRetreat and not state.HopEscape then
-                    state.Target = nil
+                if state.HealthRetreat then
+                    state.HopEscape,state.Target = true,nil
                 end
             end
         end
@@ -2385,15 +2215,13 @@ return function(runService, world, players, state, validTarget, routing, positio
         if state.Trace then state.Trace("Movement","PORTAL SCOPE / DODGE / ATTACK") end
         if state.UpdatePortalScope then state:UpdatePortalScope() end
         state.Dodge:Update()
-        if not state.VenomBusy and state.UpdateAttack then state:UpdateAttack() end
+        if state.UpdateAttack then state:UpdateAttack() end
         local data = player and player:FindFirstChild("Data")
         local level = data and data:FindFirstChild("Level")
         local value = level and tonumber(level.Value)
         local escaping = state.HopEscape == true
-        local retreating = state.HealthRetreat == true
-        local skyEscape = escaping or retreating
-        if skyEscape then state.Target = nil end
-        if not skyEscape then hopSky, skyRoot, state.HopSkyReady = nil, nil, false end
+        if escaping then state.Target = nil end
+        if not escaping then hopSky, skyRoot, state.HopSkyReady = nil, nil, false end
         if state.Ready and not swim and getSkillState and os.clock() >= nextSwimCheck then
             nextSwimCheck = os.clock()+0.5
             local module = getSkillState().GetSwimSurface()
@@ -2429,33 +2257,23 @@ return function(runService, world, players, state, validTarget, routing, positio
         end
         local part, position
         if state.Trace then state.Trace("Movement","VALIDATE TARGET / HOP") end
-        if skyEscape then
+        if escaping then
             if player:GetAttribute("InSafeZone") == true then
-                local zoneLabel = escaping and "HOP SAFEZONE" or "HEAL SAFEZONE"
-                if routing and state.TravelStatus ~= zoneLabel then routing:Cancel(zoneLabel) end
+                if routing and state.TravelStatus ~= "HOP SAFEZONE" then routing:Cancel("HOP SAFEZONE") end
                 release(); hopSky,skyRoot = nil,nil
-                state.TravelStatus = zoneLabel
-                state.MovementStatus = zoneLabel
+                state.TravelStatus = "HOP SAFEZONE"
                 return
             end
             if myRoot.Anchored or state.V4Busy or state.Casting or state.NativeSkillMotion or character:FindFirstChild("SHV2CGrabbed")
                 or character:FindFirstChild("MagnetLanding") or (tonumber(character:GetAttribute("DisableMovementServer")) or 0) > 0 then release(); return end
             if skyRoot ~= myRoot then hopSky, skyRoot = myRoot.Position + Vector3.new(0, 1000, 0), myRoot end
             part, position = myRoot, hopSky
-        elseif state.VenomBusy then
-            if typeof(state.VenomMoveGoal) == "Vector3" then
-                part, position = state.VenomAimPart or myRoot, state.VenomMoveGoal
-            else
-                if routing then routing:Cancel("VENOM WAIT") end
-                state.MovementStatus = state.VenomStatus or "VENOM SETUP"
-                release(); return
-            end
         elseif state.PortalActive or state.GravityTpActive then
             part,position=myRoot,myRoot.Position
         else
             part, position = validTarget(state.Target, world, player, math.max(1, value - 500), positionOf)
         end
-        if not part and not skyEscape and state.AttackMode == "FruitInstantKill" and not state.Target and state.M1WaterSkipped then
+        if not part and not escaping and state.AttackMode == "FruitInstantKill" and not state.Target and state.M1WaterSkipped then
             part,position=myRoot,myRoot.Position
         end
         if not part or type(dt) ~= "number" or dt <= 0 or dt >= math.huge or dt ~= dt then
@@ -2472,7 +2290,7 @@ return function(runService, world, players, state, validTarget, routing, positio
         if state.Trace then state.Trace("Movement","WATER / ALIGN / ROUTING") end
         if distance ~= distance or distance >= math.huge then release(); return end
         local waterFloor,waterSnapFloor
-        if not skyEscape and not state.InPortalV and getSkillState and not state.TravelBusy and not state.PortalHold
+        if not escaping and not state.InPortalV and getSkillState and not state.TravelBusy and not state.PortalHold
             and not character:FindFirstChild("SHV2CGrabbed") and not character:FindFirstChild("MagnetLanding")
             and not myRoot:GetAttribute("PortaledToAnotherDimension") and (tonumber(character:GetAttribute("DisableMovementServer")) or 0) <= 0 then
             local height = getSkillState().WaterHeight(myRoot.Position)
@@ -2520,10 +2338,9 @@ return function(runService, world, players, state, validTarget, routing, positio
         end
         align.MaxVelocity = config.TweenSpeed
         if humanoid.Sit then humanoid.Sit = false end
-        if skyEscape then
-            local skyLabel = escaping and "HOP SKY" or "RETREAT HEAL"
-            if routing and state.TravelStatus ~= skyLabel then routing:Cancel(skyLabel) end
-            if escaping and state.HopSkyReady then hopSky = hopSky + Vector3.new(0, config.TweenSpeed*math.min(dt,0.25), 0) end
+        if escaping then
+            if routing and state.TravelStatus ~= "HOP SKY" then routing:Cancel("HOP SKY") end
+            if state.HopSkyReady then hopSky = hopSky + Vector3.new(0, config.TweenSpeed*math.min(dt,0.25), 0) end
             if not state.HopSkyReady then
                 root.CFrame = CFrame.lookAt(hopSky, hopSky + Vector3.new(1, 0, 0))
                 root.AssemblyLinearVelocity, root.AssemblyAngularVelocity = Vector3.zero, Vector3.zero
@@ -2531,17 +2348,14 @@ return function(runService, world, players, state, validTarget, routing, positio
             align.Enabled, orientation.Enabled, align.Position = true, false, hopSky
             castMovers:Follow(root,CFrame.lookAt(hopSky,hopSky+Vector3.new(1,0,0)),config.TweenSpeed)
             state.MoveGoalY,state.MoveGap=hopSky.Y,(hopSky-root.Position).Magnitude
-            state.HopSkyReady, state.TravelStatus = true, skyLabel
-            state.MovementStatus = skyLabel
+            state.HopSkyReady, state.TravelStatus = true, "HOP SKY"
+            state.MovementStatus = "HOP SKY"
             return
         end
         local goal, hold
         if state.AttackMode == "FruitInstantKill" and (state.M1WaterStatus == "UNKNOWN" or not state.Target) and not state.TravelBusy and not state.V4Busy then
             if routing then routing:Cancel("WAIT WATER") end
             waterHold=waterHold or root.Position;goal=waterHold
-        elseif state.VenomBusy then
-            waterHold=nil
-            goal,hold=state.VenomMoveGoal,false
         elseif routing then
             waterHold=nil
             local ok
@@ -2564,10 +2378,7 @@ return function(runService, world, players, state, validTarget, routing, positio
             goal=position+Vector3.new(0,12,0)
         end
         if state.Trace then state.Trace("Movement","DODGE STEP") end
-        local dodgeGoal, snap
-        if not state.VenomBusy then
-            dodgeGoal, snap = state.Dodge:Step(root,part,position+side*4,hold)
-        end
+        local dodgeGoal, snap = state.Dodge:Step(root,part,position+side*4,hold)
         if dodgeGoal then goal = dodgeGoal end
         if snap then
             root.CFrame = CFrame.lookAt(goal,Vector3.new(position.X,goal.Y,position.Z))
@@ -2575,33 +2386,25 @@ return function(runService, world, players, state, validTarget, routing, positio
         end
         local support = state.V4Busy == true and (tonumber(character:GetAttribute("DisableMovementServer")) or 0) <= 0
         align.Enabled, orientation.Enabled = not hold or support,not hold
-        state.MovementStatus = state.VenomBusy and (state.VenomStatus or "VENOM MOVE") or (hold and (state.V4Busy and "V4 HOLD" or "ROUTE HOLD") or "FOLLOW")
+        state.MovementStatus = hold and (state.V4Busy and "V4 HOLD" or "ROUTE HOLD") or "FOLLOW"
         local desired = goal or position + side * 4
         align.Position = waterFloor and Vector3.new(desired.X,math.max(desired.Y,waterFloor),desired.Z) or desired
-        if not state.VenomBusy and not goal and not hold and distance <= 70 and not state.Casting and not state.PvpEnabling
+        if not goal and not hold and distance <= 70 and not state.Casting and not state.PvpEnabling
             and not state.TargetInPortalX and (not waterSnapFloor or position.Y >= waterSnapFloor) and api:SnapToTarget(state.Target,part,4) then
             state.MovementStatus="CLOSE FOLLOW"
         end
-        local aimTarget = (state.VenomBusy and state.VenomAimPart and state.VenomAimPart.Parent) and state.VenomAimPart.Position or position
-        local direction = aimTarget - align.Position
+        local direction=position-align.Position
         if hold then castMovers:Release()
-        else castMovers:Follow(root,CFrame.lookAt(align.Position,direction.Magnitude > 0.001 and aimTarget or align.Position+Vector3.new(1,0,0)),config.TweenSpeed) end
+        else castMovers:Follow(root,CFrame.lookAt(align.Position,direction.Magnitude > 0.001 and position or align.Position+Vector3.new(1,0,0)),config.TweenSpeed) end
         state.MoveGoalY,state.MoveGap=align.Position.Y,(align.Position-root.Position).Magnitude
         humanoid.PlatformStand, humanoid.AutoRotate = true, false
-        local facing = Vector3.new(aimTarget.X - root.Position.X, 0, aimTarget.Z - root.Position.Z)
+        local facing = Vector3.new(position.X - root.Position.X, 0, position.Z - root.Position.Z)
         if facing.Magnitude > 0.001 then orientation.CFrame = CFrame.lookAt(Vector3.zero, facing) end
         if state.Trace then state.Trace("Movement",state.MovementStatus) end
-        if not state.VenomBusy and state.UpdateAttack then state:UpdateAttack() end
+        if state.UpdateAttack then state:UpdateAttack() end
     end)
     function api:GetAim()
         local player = players.LocalPlayer
-        if state.VenomBusy then
-            if player and state.Ready and root and root.Parent == player.Character and humanoid and humanoid.Health > 0
-                and state.VenomAimPart and state.VenomAimPart.Parent then
-                return state.VenomAimPart
-            end
-            return nil
-        end
         if not player or not state.Ready or state.TravelBusy or not root or root.Parent ~= player.Character or root.Anchored or humanoid.Health <= 0 then return end
         local data = player:FindFirstChild("Data")
         local level = data and data:FindFirstChild("Level")
@@ -3701,7 +3504,7 @@ return function(player,storage,state,config,prepare,recover)
     local teleport=game:GetService("TeleportService")
     local env=getgenv()
     local scope=tostring(player.UserId).."_"..tostring(game.PlaceId)
-    local historyFile,runtimeFile,payloadFile="AutoBountyHopHistory_"..scope..".json","AutoBountyHopRuntime_"..scope..".lua","AutoBountyHopPayload_"..scope..".lua"
+    local historyFile,runtimeFile,payloadFile="CuongBountyHopHistory_"..scope..".json","CuongBountyHopRuntime_"..scope..".lua","CuongBountyHopPayload_"..scope..".lua"
     local history,queries,connections={}, {},{}
     local worker,stopped,attempt,queued,savedPayload=nil,false,nil,false,nil
     local scanSerial,inFlight=0,0
@@ -3747,11 +3550,7 @@ return function(player,storage,state,config,prepare,recover)
         for i=#list,2,-1 do local j=random:NextInteger(1,i); list[i],list[j]=list[j],list[i] end
     end
     local function waitingReward() return state.M1Water and state.M1Water:HasPending() end
-    local function hopEnabled() return config.AutoHop ~= false or (state.VenomBusy == true and state.VenomNeedHop == true) end
-    local function available()
-        if state.VenomBusy then return not stopped and state.Ready and state.VenomHop == true end
-        return not stopped and config.AutoHop ~= false and state.Ready and not state.HealthRetreat and not waitingReward() and (not state.InPortalV or state.HopEscape == true) and (state.HopEscape == true or state.Target == nil)
-    end
+    local function available() return not stopped and config.AutoHop ~= false and state.Ready and not waitingReward() and (not state.InPortalV or state.HopEscape == true) and (state.HopEscape == true or state.Target == nil) end
     local function regionName(value)
         local name=tostring(value or ""):lower():gsub("[%s_%-]+","")
         return name == "sg" and "singapore" or name == "hk" and "hongkong" or name
@@ -3769,7 +3568,7 @@ return function(player,storage,state,config,prepare,recover)
         state.HopScanned,state.HopCandidates=0,0
         for bucket=1,100 do buckets[#buckets+1]=bucket end
         shuffle(buckets)
-        local function alive() return not stopped and hopEnabled() and regionName(config.Region) == filter and scanSerial == serial and os.clock() < deadline end
+        local function alive() return not stopped and config.AutoHop ~= false and regionName(config.Region) == filter and scanSerial == serial and os.clock() < deadline end
         while alive() do
             state.HopCacheStatus="PREFETCH "..state.HopScanned.."/100"
             while alive() and index <= #buckets and inFlight < 4 do
@@ -3788,8 +3587,7 @@ return function(player,storage,state,config,prepare,recover)
                                 seen[id]=true
                                 local count,capacity=tonumber(data.Count),tonumber(data.MaxPlayers)
                                 local region=regionName(data.Region)
-                                local minCount=state.VenomBusy and 1 or 6
-                                if (filter == "" or region:find(filter,1,true)) and id ~= game.JobId and (not history[id] or history[id] <= os.time()) and finite(count) and count >= minCount
+                                if (filter == "" or region:find(filter,1,true)) and id ~= game.JobId and (not history[id] or history[id] <= os.time()) and finite(count) and count >= 6
                                     and count == math.floor(count) and (not finite(capacity) or capacity <= 0 or count < capacity) then
                                     pool[#pool+1]=id
                                 end
@@ -3810,7 +3608,7 @@ return function(player,storage,state,config,prepare,recover)
     end
     local function prefetch(remote)
         local now,filter=os.clock(),regionName(config.Region)
-        if not hopEnabled() then
+        if config.AutoHop == false then
             cache,cacheAt,nextScanAt={},nil,0
             state.HopCached,state.HopCacheAt,state.HopCacheStatus=0,nil,"DISABLED"
             return
@@ -3824,7 +3622,7 @@ return function(player,storage,state,config,prepare,recover)
         scanWorker=task.defer(function()
             local ok,pool=pcall(scan,remote,filter)
             scanWorker=nil
-            if stopped or not hopEnabled() or regionName(config.Region) ~= filter then return end
+            if stopped or config.AutoHop == false or regionName(config.Region) ~= filter then return end
             if ok then
                 cache,cacheAt,cacheRegion=pool,os.clock(),filter
                 state.HopCached,state.HopCacheAt,state.HopCacheStatus=#cache,cacheAt,#cache > 0 and "READY" or "EMPTY"
@@ -3873,16 +3671,8 @@ return function(player,storage,state,config,prepare,recover)
         if url and url:match("^https?://") then
             return string.format("return assert(loadstring(game:HttpGet(%q)))()",url)
         end
-        local file=type(config.ScriptFile) == "string" and config.ScriptFile
-            or type(env.AutoBountyHopFile) == "string" and env.AutoBountyHopFile
-        local readFn=type(readfile) == "function" and readfile or type(env.readfile) == "function" and env.readfile
-        if file and file ~= "" and readFn then
-            local ok,src=pcall(readFn,file)
-            if ok and type(src) == "string" and src ~= "" then return src end
-        end
     end
     local function queueResume()
-        if config.AutoReExec == false or config.AutoExec == false then state.HopResume="OFF"; return end
         state.HopResume="MANUAL"
         local queueFn=pickQueueFn()
         local writeFn=type(writefile) == "function" and writefile or type(env.writefile) == "function" and env.writefile
@@ -3924,22 +3714,18 @@ return function(player,storage,state,config,prepare,recover)
         else queued=false; if writeFn then pcall(writeFn,runtimeFile,"") end end
     end
     connections[#connections+1]=teleport.TeleportInitFailed:Connect(function(who,result,message,placeId,options)
-        if who ~= player then return end
-        queued=false
         local a=attempt
-        if not a or not a.Sent or placeId and placeId ~= game.PlaceId then return end
+        if who ~= player or not a or not a.Sent or placeId and placeId ~= game.PlaceId then return end
         local id
         pcall(function() id=options and options.ServerInstanceId end)
         if id and id ~= "" and id ~= a.Id then return end
         a.Failed,a.Error=true,tostring(message or result)
     end)
     connections[#connections+1]=player.OnTeleport:Connect(function(status)
-        if status == Enum.TeleportState.Failed then
-            queued=false
-            if attempt and attempt.Sent then attempt.Failed=true end
+        if not attempt or not attempt.Sent then return end
+        if status == Enum.TeleportState.Failed then attempt.Failed=true
         elseif status == Enum.TeleportState.Started or status == Enum.TeleportState.WaitingForServer or status == Enum.TeleportState.InProgress then
-            pcall(queueResume)
-            if attempt and attempt.Sent then attempt.StartedAt=attempt.StartedAt or os.clock() end
+            attempt.StartedAt=attempt.StartedAt or os.clock()
         end
     end)
     local function join(remote,id,region,created)
@@ -3988,13 +3774,10 @@ return function(player,storage,state,config,prepare,recover)
             local guarded=safe()
             local remote=storage:FindFirstChild("__ServerBrowser")
             prefetch(remote)
-            if state.VenomBusy then
-                state.HopEscape=(state.VenomHop == true)
-                if state.HopEscape then state.Target=nil end
-            elseif config.AutoHop == false then state.HopEscape=false
+            if config.AutoHop == false then state.HopEscape=state.HealthRetreat == true
             elseif available() then state.HopEscape,state.Target=true,nil end
-            if not available() or (config.AutoHop == false and not (state.VenomBusy and state.VenomHop == true)) then
-                state.HopStatus=state.VenomBusy and (state.VenomStatus or "VENOM SETUP") or state.HealthRetreat and "RETREAT HEAL" or config.AutoHop == false and "DISABLED" or waitingReward() and "M1 "..(state.M1PendingStatus or "WAIT REWARD") or state.InPortalV and not state.HopEscape and "WAIT PORTAL V" or state.Ready and "TARGET ACTIVE" or "WAIT READY"
+            if not available() or config.AutoHop == false then
+                state.HopStatus=config.AutoHop == false and "DISABLED" or waitingReward() and "M1 "..(state.M1PendingStatus or "WAIT REWARD") or state.InPortalV and not state.HopEscape and "WAIT PORTAL V" or state.Ready and "TARGET ACTIVE" or "WAIT READY"
             else
                 if not guarded then state.HopStatus="WAIT "..state.HopRisk
                 else
@@ -4016,21 +3799,8 @@ return function(player,storage,state,config,prepare,recover)
             task.wait(0.1)
         end
     end
-    function api:SetAutoExec(enabled)
-        config.AutoReExec=enabled == true
-        config.AutoExec=enabled == true
-        if config.AutoReExec then
-            pcall(queueResume)
-        else
-            state.HopResume="OFF"
-            local writeFn=type(writefile) == "function" and writefile or type(env.writefile) == "function" and env.writefile
-            if writeFn then pcall(writeFn,runtimeFile,"") end
-        end
-        return config.AutoReExec
-    end
     function api:Start()
         if stopped or worker then return end
-        pcall(queueResume)
         worker=task.defer(function()
             while not stopped do
                 local ok,err=pcall(cycle)
@@ -4072,7 +3842,7 @@ return function(player,state,config,sea)
     local env=getgenv()
     local publicURL="https://discord.com/api/webhooks/1570803331830652999/f7adA5SC9Bl2do7A-BF3aavObkLsHjy_7kEZjp5OTPTkAMnVWw3CWhuJ7TDEKf4zFV8n"
     local api={Status="DISABLED",Public={Status="WAIT REWARD"},Stats={EarnedBounty=0,TotalKills=0,TotalActiveTime=0},Dropped=0}
-    local file="AutoBountyStats_"..player.UserId..".json"
+    local file="CuongBountyStats_"..player.UserId..".json"
     local started,lastSave,stopped,worker=os.clock(),os.clock(),false,nil
     local queue,processed,recent={},setmetatable({},{__mode="k"}),{}
     local sourceRewards={}
@@ -4142,8 +3912,8 @@ return function(player,state,config,sea)
         return name:sub(1,visible).."****"
     end
     local function payload(fields)
-        return {username="CuongDZ Hub Webhook",allowed_mentions={parse={}},
-            embeds={{title="CuongDZ Hub Webhook",color=16753920,fields=fields}}}
+        return {username="CuongBountyHub",allowed_mentions={parse={}},
+            embeds={{title="CuongBountyHub",color=16753920,fields=fields}}}
     end
     local function notifications()
         local pg=player:FindFirstChild("PlayerGui")
@@ -4559,7 +4329,6 @@ function FruitM1.Effect(tool, index, dir)
         schedule(0.1, function()
             local ok, err = pcall(function()
                 local Effect = require(game.ReplicatedStorage:WaitForChild("Effect", 5))
-                local container = game.ReplicatedStorage:FindFirstChild("EffectContainer")
                 local dragon2 = container and container:FindFirstChild("Dragon2")
                 local tmpl = dragon2 and dragon2:FindFirstChild("M1")
                 Effect.new(tmpl):replicate({
@@ -4691,7 +4460,7 @@ local function step()
             for _, player in pairs(Players:GetPlayers()) do
                 if player ~= LocalPlayer and player.Character then
                     local targetHRP = player.Character:FindFirstChild("HumanoidRootPart")
-                    local hum       = player.Character:FindFirstChild("Humanoid")
+                    local hum       = player.Character:FindFirstChildOfClass("Humanoid")
                     if targetHRP and hum and hum.Health > 0 and (targetHRP.Position - myHRP.Position).Magnitude > 0.001 and (targetHRP.Position - myHRP.Position).Magnitude < range
                         and (not settings.IsAllowedPlayer or settings.IsAllowedPlayer(player)) then
                         table.insert(targets, targetHRP)
@@ -4705,7 +4474,7 @@ local function step()
             if enemiesFolder then
                 for _, npc in pairs(enemiesFolder:GetChildren()) do
                     local targetHRP = npc:FindFirstChild("HumanoidRootPart")
-                    local hum       = npc:FindFirstChild("Humanoid")
+                    local hum       = npc:FindFirstChildOfClass("Humanoid")
                     if targetHRP and hum and hum.Health > 0 and (targetHRP.Position - myHRP.Position).Magnitude < range then
                         table.insert(targets, targetHRP)
                     end
@@ -4792,7 +4561,7 @@ function API.Start(options)
         Range = range,
         AttackPlayers = options.AttackPlayers ~= false,
         AttackMobs = options.AttackMobs ~= false,
-        Effects = options.Effects == true,
+        Effects = options.Effects ~= false,
         GetTarget = options.GetTarget,
         IsAllowedPlayer = options.IsAllowedPlayer,
         OnHit = options.OnHit,
@@ -4896,7 +4665,6 @@ return function(player,state,config,createSkill,refreshTarget,isAllowedPlayer)
             core.Start({
                 GetTarget=function() return state.Target end,
                 IsAllowedPlayer=isAllowedPlayer,
-                Effects=config.M1Effects == true,
                 OnHit=function() state.M1FruitHits=(state.M1FruitHits or 0)+1 end,
             });startedAt=os.clock()
         end
@@ -5079,1341 +4847,12 @@ return function(player, state, positionOf)
     return api
 end
 end)()
-local createVenomSetup = (function()
-return function(players, storage, world, state, config, sea, movement)
-    local collection = game:GetService("CollectionService")
-    local inputOk, input = pcall(game.GetService, game, "VirtualInputManager")
-    local api, stopped, worker = {}, false, nil
-    local HYDRA_BOSS_NAMES = {"Hydra Leader", "Island Empress"}
-    local HYDRA_BOSS_KEYWORDS = {"hydra leader", "island empress"}
-    local HYDRA_BOSS_POS = Vector3.new(5659, 602, 244)
-    local HYDRA_MOB_POS = Vector3.new(5289, 1012, 392)
-    local MOB_FALLBACK = {
-        [1] = Vector3.new(5230, 38, 4050),
-        [2] = Vector3.new(-2956.24, 123.40, -9981.07),
-        [3] = HYDRA_MOB_POS,
-    }
-    local invCache, invCheckedAt, invError, invAttempts, invUnavailable, toolsLogged, loadFailCount = nil, 0, false, 0, false, false, 0
-    local nextLoadAt, nextStatAt, nextTravelAt, nextAttackAt, nextSkillAt, nextNativeAt, nextReloadClickAt = 0, 0, 0, 0, 0, 0, 0
-    local refundBlocked, statsDone, statsCapped, refundAttempted = false, false, false, false
-    local sharkmanDone, sharkmanTries = false, 0
-    local combatController, lodPart, lastLoggedStatus, regAttack, regHit, gunAim, combatUtil = nil, nil, nil, nil, nil, nil, nil
-    local auraModel, auraHp, auraDropAt, auraLogAt, auraComboHits, auraPauseUntil, auraStep, auraToken, auraReequipAt = nil, nil, 0, 0, 0, 0, 0, nil, 0
-    local fightingBoss, bossMissingAt, checkStartAt = false, nil, nil
-    local portalAttemptKey, portalAttemptAt, portalBlockedUntil = nil, 0, {}
-    local function setStatus(text)
-        state.VenomStatus = text
-        if lastLoggedStatus ~= text then
-            lastLoggedStatus = text
-            pcall(print, "[CuongDZ Venom]", text)
-        end
-    end
-    if config.AutoVenomBow == false and config.AutoSharkmanKarate == false then
-        state.VenomBusy, state.VenomStatus, state.VenomHop, state.VenomNeedHop = false, "DISABLED", false, false
-        return {Start = function() end, Stop = function() end}
-    end
-    state.VenomBusy, state.VenomBoss, state.VenomHop, state.VenomNeedHop = true, false, false, false
-    setStatus("WAIT READY")
-    local function clearLod()
-        if lodPart then pcall(lodPart.Destroy, lodPart); lodPart = nil end
-    end
-    local function ensureLod(pos)
-        if lodPart and lodPart.Parent then lodPart.Position = pos; return end
-        lodPart = Instance.new("Part")
-        lodPart.Name, lodPart.Anchored, lodPart.Transparency = "CuongDZHydraLOD", true, 1
-        lodPart.CanCollide, lodPart.CanTouch, lodPart.CanQuery = false, false, false
-        lodPart.Position, lodPart.Parent = pos, world.CurrentCamera or world
-        collection:AddTag(lodPart, "LoDPosition")
-    end
-    local function getCommF()
-        local remotes = storage:FindFirstChild("Remotes")
-        local comm = remotes and remotes:FindFirstChild("CommF_")
-        return comm and comm:IsA("RemoteFunction") and comm or nil
-    end
-    local function getToolByName(player, name)
-        local char = player.Character
-        local bag = player:FindFirstChildOfClass("Backpack")
-        local norm = name:lower():gsub("[%s%-_]+", "")
-        for _, container in ipairs({char, bag}) do
-            if container then
-                local exact = container:FindFirstChild(name)
-                if exact and exact:IsA("Tool") then return exact end
-                for _, item in ipairs(container:GetChildren()) do
-                    if item:IsA("Tool") and item.Name:lower():gsub("[%s%-_]+", "") == norm then
-                        return item
-                    end
-                end
-            end
-        end
-    end
-    local function getMeleeTool(player)
-        local char = player.Character
-        local bag = player:FindFirstChildOfClass("Backpack")
-        for _, kind in ipairs({"Melee", "Sword"}) do
-            for _, container in ipairs({char, bag}) do
-                for _, tool in ipairs(container and container:GetChildren() or {}) do
-                    if tool:IsA("Tool") then
-                        local tip, attr = tostring(tool.ToolTip or ""), tostring(tool:GetAttribute("WeaponType") or "")
-                        if (kind == "Melee" and (tip == "Melee" or tip == "Combat" or attr == "Melee"))
-                            or (kind == "Sword" and (tip == "Sword" or attr == "Sword")) then
-                            return tool
-                        end
-                    end
-                end
-            end
-        end
-    end
-    local function getMastery(tool)
-        if not tool then return 0 end
-        local lvl = tool:FindFirstChild("Level")
-        return (lvl and lvl:IsA("ValueBase") and tonumber(lvl.Value)) or tonumber(tool:GetAttribute("Level")) or 0
-    end
-    local function invokeWithTimeout(comm, timeoutSec, ...)
-        local done, ok, res = false, false, nil
-        local args = table.pack(...)
-        local thread = task.spawn(function()
-            ok, res = pcall(function()
-                return comm:InvokeServer(table.unpack(args, 1, args.n))
-            end)
-            done = true
-        end)
-        local deadline = os.clock() + (timeoutSec or 3)
-        while not done and os.clock() < deadline and not stopped do
-            task.wait(0.05)
-        end
-        if not done then
-            pcall(task.cancel, thread)
-            return false, "TIMEOUT"
-        end
-        return ok, res
-    end
-    local function isVenomNorm(norm)
-        return norm == "venombow" or norm == "serpentbow"
-    end
-    local function findVenomTool(player)
-        return getToolByName(player, "Venom Bow") or getToolByName(player, "Serpent Bow")
-    end
-    local function loadVenomTool(comm, player)
-        if not comm then return findVenomTool(player) end
-        for _, args in ipairs({{"LoadItem", "Venom Bow"}, {"LoadItem", "Venom Bow", "Gun"}, {"LoadItem", "Serpent Bow"}}) do
-            invokeWithTimeout(comm, 2.5, table.unpack(args))
-            task.wait(0.15)
-            local found = findVenomTool(player)
-            if found then return found end
-        end
-    end
-    local function tableHasVenomBow(tbl, seen)
-        if type(tbl) ~= "table" then return false end
-        seen = seen or {}
-        if seen[tbl] then return false end
-        seen[tbl] = true
-        for k, item in pairs(tbl) do
-            if type(k) == "string" and isVenomNorm(k:lower():gsub("[%s%-_]+", "")) then return true end
-            if type(item) == "string" and isVenomNorm(item:lower():gsub("[%s%-_]+", "")) then return true end
-            if type(item) == "table" then
-                if type(item.Name) == "string" and isVenomNorm(item.Name:lower():gsub("[%s%-_]+", "")) then return true end
-                if tableHasVenomBow(item, seen) then return true end
-            end
-        end
-        return false
-    end
-    local function hasVenomBow(player)
-        if not toolsLogged then
-            toolsLogged = true
-            local names = {}
-            for _, c in ipairs({player.Character, player:FindFirstChildOfClass("Backpack")}) do
-                for _, it in ipairs(c and c:GetChildren() or {}) do
-                    if it:IsA("Tool") then names[#names + 1] = it.Name end
-                end
-            end
-            pcall(print, "[CuongDZ Venom] Tools:", #names > 0 and table.concat(names, ", ") or "(none)")
-        end
-        local tool = findVenomTool(player)
-        if tool then return true, tool end
-        local retryCooldown = invUnavailable and 10 or (invError and 1.5 or 2)
-        if os.clock() - invCheckedAt >= retryCooldown then
-            local comm = getCommF()
-            if not comm then invError = true; return nil, nil end
-            invAttempts += 1
-            local ok, list = invokeWithTimeout(comm, 3, "getInventory")
-            invCheckedAt = os.clock()
-            pcall(print, "[CuongDZ Venom] getInventory:", ok, type(list), (not ok or type(list) ~= "table") and tostring(list) or "")
-            if ok and type(list) == "table" then
-                invCache, invError, invUnavailable = list, false, false
-            else
-                local ok2, list2 = invokeWithTimeout(comm, 3, "getInventoryWeapons")
-                pcall(print, "[CuongDZ Venom] getInventoryWeapons:", ok2, type(list2), (not ok2 or type(list2) ~= "table") and tostring(list2) or "")
-                if ok2 and type(list2) == "table" then
-                    invCache, invError, invUnavailable = list2, false, false
-                else
-                    local loadedTool = loadVenomTool(comm, player)
-                    if loadedTool then return true, loadedTool end
-                    invError = true
-                    if invAttempts >= 2 then
-                        invUnavailable = true
-                        pcall(print, "[CuongDZ Venom] Inventory unavailable -> temporary Hydra Boss fallback (will recheck)")
-                        return false, nil
-                    end
-                    return nil, nil
-                end
-            end
-        end
-        if type(invCache) == "table" then
-            if tableHasVenomBow(invCache) then return true, nil end
-            return false, nil
-        end
-        if invUnavailable then return false, nil end
-        return nil, nil
-    end
-    local function readStat(stats, name)
-        local folder = stats and stats:FindFirstChild(name)
-        local lvl = folder and folder:FindFirstChild("Level")
-        return lvl and tonumber(lvl.Value) or 0
-    end
-    local function ensureStats(player)
-        if statsDone then return true end
-        local data = player:FindFirstChild("Data")
-        local stats = data and data:FindFirstChild("Stats")
-        local pointsObj = data and data:FindFirstChild("Points")
-        if not data or not stats or not pointsObj then return false end
-        local sword, fruit = readStat(stats, "Sword"), readStat(stats, "Demon Fruit")
-        local points = tonumber(pointsObj.Value) or 0
-        if (sword > 1 or fruit > 1) and not refundBlocked and not refundAttempted then
-            local fragsObj = data:FindFirstChild("Fragments")
-            local frags = fragsObj and tonumber(fragsObj.Value) or 0
-            if frags >= 2500 then
-                if os.clock() < nextStatAt then return false end
-                nextStatAt = os.clock() + 1.5
-                refundAttempted = true
-                local comm = getCommF()
-                if comm then
-                    setStatus("REFUND STATS")
-                    pcall(function() comm:InvokeServer("BlackbeardReward", "Refund", "2") end)
-                    task.wait(0.35)
-                    sword, fruit = readStat(stats, "Sword"), readStat(stats, "Demon Fruit")
-                    points = tonumber(pointsObj.Value) or 0
-                end
-            else
-                refundBlocked = true
-                setStatus("LOW FRAG (<2500)")
-            end
-        end
-        if points > 0 and not statsCapped and os.clock() >= nextStatAt then
-            nextStatAt = os.clock() + 0.8
-            local comm = getCommF()
-            if comm then
-                setStatus("SET STATS (MELEE/DEF/GUN)")
-                local melee, defense, gun = readStat(stats, "Melee"), readStat(stats, "Defense"), readStat(stats, "Gun")
-                local total = melee + defense + gun + points
-                local each = math.floor(total / 3)
-                local beforePts = points
-                local function add(name, amt)
-                    if amt > 0 then pcall(function() comm:InvokeServer("AddPoint", name, amt) end) end
-                end
-                add("Melee", each - melee)
-                add("Defense", each - defense)
-                add("Gun", each - gun)
-                points = tonumber(pointsObj.Value) or 0
-                if points > 0 then
-                    local ordered = {
-                        {"Melee", readStat(stats, "Melee")},
-                        {"Defense", readStat(stats, "Defense")},
-                        {"Gun", readStat(stats, "Gun")},
-                    }
-                    table.sort(ordered, function(a, b) return a[2] < b[2] end)
-                    for _, entry in ipairs(ordered) do
-                        local left = tonumber(pointsObj.Value) or 0
-                        if left <= 0 then break end
-                        add(entry[1], left)
-                    end
-                end
-                if (tonumber(pointsObj.Value) or 0) >= beforePts then statsCapped = true end
-            end
-        end
-        points = tonumber(pointsObj.Value) or 0
-        sword, fruit = readStat(stats, "Sword"), readStat(stats, "Demon Fruit")
-        if (sword <= 1 and fruit <= 1 or refundBlocked or refundAttempted) and (points == 0 or statsCapped) then
-            statsDone = true
-            return true
-        end
-        return false
-    end
-    local function attackTool(player, char, hum, tool, useSkillZ, targetModel, targetRoot)
-        if not tool or not char or not hum or hum.Health <= 0 then return end
-        if tool.Parent ~= char then
-            hum:EquipTool(tool)
-            task.wait(0.08)
-            if stopped or player.Character ~= char or tool.Parent ~= char then return end
-        end
-        if os.clock() >= nextAttackAt then
-            local delaySec = tonumber(config.PvEM1Delay) or (useSkillZ and 0.55 or 0.25)
-            nextAttackAt = os.clock() + delaySec
-            if not combatController then
-                local folder = storage:FindFirstChild("Controllers")
-                local mod = folder and folder:FindFirstChild("CombatController")
-                if mod then
-                    local ok, ctrl = pcall(require, mod)
-                    if ok and type(ctrl) == "table" and type(ctrl.Attack) == "function" then combatController = ctrl end
-                end
-            end
-            local nativeOk, nativeRes = false, false
-            if combatController then
-                local holding = tool:FindFirstChild("Holding")
-                local stunObj = char:FindFirstChild("Stun")
-                local stunVal = (stunObj and stunObj:IsA("ValueBase") and tonumber(stunObj.Value)) or tonumber(char:GetAttribute("Stun")) or 0
-                if (not holding or not holding.Value) and stunVal <= 0 then
-                    if char:GetAttribute("Busy") == true then char:SetAttribute("Busy", false) end
-                    local bObj = char:FindFirstChild("Busy")
-                    if bObj and bObj:IsA("BoolValue") and bObj.Value then bObj.Value = false end
-                end
-                nativeOk, nativeRes = callSilentM1(combatController, tool, player, config.M1Effects ~= true, false)
-            end
-            if not useSkillZ and targetModel and targetRoot and targetRoot.Parent then
-                if not regAttack or not regHit then
-                    local modules = storage:FindFirstChild("Modules")
-                    local net = modules and modules:FindFirstChild("Net")
-                    if net then
-                        local ra, rh = net:FindFirstChild("RE/RegisterAttack"), net:FindFirstChild("RE/RegisterHit")
-                        if ra and ra:IsA("RemoteEvent") and rh and rh:IsA("RemoteEvent") then regAttack, regHit = ra, rh end
-                    end
-                end
-                local myRoot = char:FindFirstChild("HumanoidRootPart")
-                local dist = myRoot and (myRoot.Position - targetRoot.Position).Magnitude or 999
-                if regAttack and regHit and (not nativeOk or nativeRes == false or dist > 16) then
-                    local maxRange = tonumber(config.M1Range) or 55
-                    local mainPart = targetModel:FindFirstChild("Head") or targetRoot
-                    local hits = {}
-                    local enemies = world:FindFirstChild("Enemies")
-                    if myRoot and enemies then
-                        for _, npc in ipairs(enemies:GetChildren()) do
-                            if npc ~= targetModel then
-                                local nr = npc:FindFirstChild("HumanoidRootPart")
-                                local nh = npc:FindFirstChildOfClass("Humanoid")
-                                local np = npc:FindFirstChild("Head") or nr
-                                if np and nr and nh and nh.Health > 0 and (nr.Position - myRoot.Position).Magnitude <= maxRange then
-                                    hits[#hits + 1] = {npc, np}
-                                    if #hits >= 4 then break end
-                                end
-                            end
-                        end
-                    end
-                    fireSilentRegisterHit(regAttack, regHit, player, mainPart, hits)
-                end
-            end
-        end
-        if useSkillZ and inputOk and os.clock() >= nextSkillAt then
-            nextSkillAt = os.clock() + 0.65
-            pcall(function()
-                input:SendKeyEvent(true, Enum.KeyCode.Z, false, game)
-                task.wait(0.06)
-                input:SendKeyEvent(false, Enum.KeyCode.Z, false, game)
-            end)
-        end
-    end
-    local function getCombatUtil()
-        if combatUtil then return combatUtil end
-        local mods = storage:FindFirstChild("Modules")
-        local cu = mods and mods:FindFirstChild("CombatUtil")
-        if cu then
-            local ok, val = pcall(require, cu)
-            if ok and type(val) == "table" then combatUtil = val end
-        end
-        return combatUtil
-    end
-    local function fireVenomBowAimed(player, char, hum, venomTool, mastery, targetModel, targetRoot)
-        if not venomTool or not char or not hum or hum.Health <= 0 or not targetRoot or not targetRoot.Parent then return end
-        if venomTool.Parent ~= char then
-            hum:EquipTool(venomTool)
-            local equipDeadline = os.clock() + 0.4
-            repeat task.wait(0.03) until stopped or player.Character ~= char or venomTool.Parent == char or os.clock() >= equipDeadline
-            if stopped or player.Character ~= char or venomTool.Parent ~= char then return end
-        end
-        local myRoot = char:FindFirstChild("HumanoidRootPart")
-        if not myRoot then return end
-        state.VenomAimModel, state.VenomAimPart = targetModel, targetRoot
-        if (not gunAim or gunAim._destroyed) and type(createGunAim) == "function" then
-            gunAim = createGunAim(
-                function()
-                    if not stopped and state.VenomBusy and state.VenomAimPart and state.VenomAimPart.Parent then
-                        return state.VenomAimModel or state.VenomAimPart, state.VenomAimPart
-                    end
-                end,
-                function() return true end
-            )
-            if gunAim then
-                gunAim.Config.CheckLineOfSight = false
-                gunAim.Config.CheckProtection = false
-            end
-        end
-        if os.clock() >= nextAttackAt then
-            local reloading = venomTool:GetAttribute("IsReloading_Client") == true
-            local shotsLeft = tonumber(venomTool:GetAttribute("LocalShotsLeft"))
-            local canShoot = not reloading and (shotsLeft == nil or shotsLeft >= 1)
-            local kickReload = not reloading and shotsLeft ~= nil and shotsLeft < 1 and os.clock() >= nextReloadClickAt
-            if canShoot or kickReload then
-                local delaySec = tonumber(config.PvEM1Delay) or 0.22
-                nextAttackAt = os.clock() + delaySec
-                if kickReload then nextReloadClickAt = os.clock() + 0.65 end
-                if not combatController then
-                    local folder = storage:FindFirstChild("Controllers")
-                    local mod = folder and folder:FindFirstChild("CombatController")
-                    if mod then
-                        local ok, ctrl = pcall(require, mod)
-                        if ok and type(ctrl) == "table" and type(ctrl.Attack) == "function" then combatController = ctrl end
-                    end
-                end
-                if combatController then
-                    local cu = getCombatUtil()
-                    local data = cu and type(cu.GetWeaponData) == "function" and type(cu.GetWeaponName) == "function"
-                        and cu:GetWeaponData(cu:GetWeaponName(venomTool)) or nil
-                    local usedHook = false
-                    local pending
-                    if gunAim and type(data) == "table" and (data.ShootType == "HitscanSingleShot" or data.ShootType == "Custom") then
-                        gunAim:SetEnabled(true)
-                        local st = gunAim:GetStatus()
-                        local hookReady = st.Active and ((data.ShootType == "Custom" and st.CustomHookInstalled)
-                            or (data.ShootType == "HitscanSingleShot" and st.HookInstalled))
-                        if hookReady then
-                            local point = gunAim:_Resolve({HRP = myRoot, origin = myRoot.Position}, data)
-                            if point then
-                                pending = {
-                                    Thread = coroutine.running(),
-                                    Data = data,
-                                    Valid = function()
-                                        return not stopped and state.VenomBusy and player.Character == char
-                                            and targetRoot and targetRoot.Parent ~= nil
-                                    end,
-                                }
-                                gunAim._nativeShot = pending
-                                usedHook = true
-                            end
-                        end
-                    end
-                    callSilentM1(combatController, venomTool, player, config.M1Effects ~= true, false, true)
-                    if gunAim then
-                        if gunAim._nativeShot == pending then gunAim._nativeShot = nil end
-                        gunAim:SetEnabled(false)
-                    end
-                    if not usedHook and data then
-                        state.VenomAimPart = targetRoot
-                    end
-                end
-            end
-        end
-        if inputOk and os.clock() >= nextSkillAt then
-            nextSkillAt = os.clock() + 0.65
-            local keyToPress = (mastery >= 100 and math.floor(os.clock()) % 2 == 0) and Enum.KeyCode.X or (mastery >= 1 and Enum.KeyCode.Z or nil)
-            if keyToPress then
-                pcall(function()
-                    input:SendKeyEvent(true, keyToPress, false, game)
-                    task.wait(0.06)
-                    input:SendKeyEvent(false, keyToPress, false, game)
-                end)
-            end
-        end
-    end
-    local function behindGoal(targetRoot, backDist, upDist)
-        local lv = targetRoot.CFrame.LookVector
-        local fwd = Vector3.new(lv.X, 0, lv.Z)
-        fwd = fwd.Magnitude > 0.01 and fwd.Unit or Vector3.new(0, 0, 1)
-        return targetRoot.Position - fwd * backDist + Vector3.new(0, upDist, 0)
-    end
-    local function freshAuraToken(player)
-        local thread = coroutine.create(function() end)
-        local raw = tostring(thread)
-        local hex = raw:match("0x(%x+)") or raw:match("(%x+)%s*$") or "a1b2c"
-        if #hex < 5 then hex = string.rep("0", 5 - #hex) .. hex end
-        local uid = tostring(player.UserId)
-        local prefix = #uid >= 4 and uid:sub(2, 4) or string.rep("0", 3 - #uid) .. uid
-        return prefix .. hex:sub(-5)
-    end
-    local function killAuraTool(player, char, hum, melee, targetModel, targetRoot, targetHum, allowSkills)
-        if not melee or not char or not hum or hum.Health <= 0 or not targetModel or not targetRoot or not targetHum then return false end
-        if melee.Parent ~= char then
-            hum:EquipTool(melee)
-            local deadline = os.clock() + 0.25
-            repeat task.wait(0.03) until stopped or player.Character ~= char or melee.Parent == char or os.clock() >= deadline
-            if stopped or player.Character ~= char or melee.Parent ~= char then return false end
-            auraToken = freshAuraToken(player)
-        end
-        if not auraToken then auraToken = freshAuraToken(player) end
-        local myRoot = char:FindFirstChild("HumanoidRootPart")
-        local dist = myRoot and (myRoot.Position - targetRoot.Position).Magnitude or 999
-        if auraModel ~= targetModel or dist > 38 then
-            auraModel, auraHp, auraDropAt, auraComboHits = targetModel, targetHum.Health, os.clock(), 0
-            if auraLogAt == 0 then auraLogAt = os.clock() end
-        elseif targetHum.Health < auraHp - 0.5 then
-            auraHp, auraDropAt = targetHum.Health, os.clock()
-        end
-        if os.clock() - auraLogAt >= 2.5 then
-            auraLogAt = os.clock()
-            pcall(print, "[CuongDZ Venom] Target HP:", math.floor(targetHum.Health), "/", math.floor(targetHum.MaxHealth), "Dist:", math.floor(dist), "Tool:", melee.Name)
-        end
-        if config.KillAura == false then
-            attackTool(player, char, hum, melee, false, targetModel, targetRoot)
-            return false
-        end
-        if not regAttack or not regHit then
-            local modules = storage:FindFirstChild("Modules")
-            local net = modules and modules:FindFirstChild("Net")
-            if net then
-                local ra, rh = net:FindFirstChild("RE/RegisterAttack"), net:FindFirstChild("RE/RegisterHit")
-                if ra and ra:IsA("RemoteEvent") and rh and rh:IsA("RemoteEvent") then regAttack, regHit = ra, rh end
-            end
-        end
-        if not combatController then
-            local folder = storage:FindFirstChild("Controllers")
-            local mod = folder and folder:FindFirstChild("CombatController")
-            if mod then
-                local ok, ctrl = pcall(require, mod)
-                if ok and type(ctrl) == "table" and type(ctrl.Attack) == "function" then combatController = ctrl end
-            end
-        end
-        local now = os.clock()
-        local stalledSec = now - auraDropAt
-        state.VenomAuraDip = stalledSec >= 2.0 and stalledSec < 3.1
-        if allowSkills and inputOk and dist <= 30 and now >= nextSkillAt then
-            nextSkillAt = now + 0.52
-            nextAttackAt = math.max(nextAttackAt, now + 0.12)
-            local keys = {Enum.KeyCode.Z, Enum.KeyCode.X, Enum.KeyCode.C}
-            local keyToPress = keys[(math.floor(now * 2) % #keys) + 1]
-            pcall(function()
-                input:SendKeyEvent(true, keyToPress, false, game)
-                task.wait(0.04)
-                input:SendKeyEvent(false, keyToPress, false, game)
-            end)
-        end
-        if regAttack and regHit and dist <= 38 and stalledSec < 1.3 and now >= auraPauseUntil and now >= nextAttackAt then
-            auraStep += 1
-            auraComboHits += 1
-            local baseDelay = tonumber(config.KillAuraDelay) or 0.16
-            if auraComboHits >= 4 then
-                auraComboHits = 0
-                auraPauseUntil = now + 0.38
-            end
-            nextAttackAt = now + baseDelay
-            local head = targetModel:FindFirstChild("Head")
-            local mainPart = (auraStep % 2 == 1 and head) and head or targetRoot
-            local hits = {}
-            if not allowSkills and myRoot then
-                local cleaveRange = math.min(tonumber(config.KillAuraRange) or 32, 32)
-                local enemies = world:FindFirstChild("Enemies")
-                if enemies then
-                    for _, npc in ipairs(enemies:GetChildren()) do
-                        if npc ~= targetModel then
-                            local nr = npc:FindFirstChild("HumanoidRootPart")
-                            local nh = npc:FindFirstChildOfClass("Humanoid")
-                            local np = (auraStep % 2 == 1 and npc:FindFirstChild("Head")) or nr
-                            if np and nr and nh and nh.Health > 0 and (nr.Position - myRoot.Position).Magnitude <= cleaveRange then
-                                hits[#hits + 1] = {npc, np}
-                                if #hits >= 4 then break end
-                            end
-                        end
-                    end
-                end
-            end
-            fireSilentRegisterHit(regAttack, regHit, player, mainPart, hits, auraToken, 0.15)
-        elseif dist <= 38 and stalledSec >= 1.3 then
-            auraComboHits = 0
-            auraToken = freshAuraToken(player)
-            auraPauseUntil = math.max(auraPauseUntil, now + 0.95)
-            local holding = melee:FindFirstChild("Holding")
-            local stunObj = char:FindFirstChild("Stun")
-            local stunVal = (stunObj and stunObj:IsA("ValueBase") and tonumber(stunObj.Value)) or tonumber(char:GetAttribute("Stun")) or 0
-            if (not holding or not holding.Value) and stunVal <= 0 then
-                if char:GetAttribute("Busy") == true then char:SetAttribute("Busy", false) end
-                local bObj = char:FindFirstChild("Busy")
-                if bObj and bObj:IsA("BoolValue") and bObj.Value then bObj.Value = false end
-            end
-            if myRoot and dist <= 16 and combatController and now >= nextNativeAt then
-                nextNativeAt = now + 0.24
-                callSilentM1(combatController, melee, player, config.M1Effects ~= true, false, true)
-            end
-            if stalledSec >= 2.5 and now >= auraReequipAt and (not holding or not holding.Value) then
-                auraReequipAt = now + 3.0
-                pcall(function()
-                    hum:UnequipTools()
-                    task.wait(0.05)
-                    if not stopped and player.Character == char and melee.Parent then
-                        hum:EquipTool(melee)
-                    end
-                end)
-                auraDropAt = os.clock()
-            elseif stalledSec >= 3.2 then
-                auraDropAt = os.clock()
-            end
-        end
-        return true
-    end
-    local function findBoss(names, keywords)
-        local enemies = world:FindFirstChild("Enemies")
-        for _, source in ipairs({{enemies, true}, {storage, false}}) do
-            local container, inWs = source[1], source[2]
-            if container then
-                for _, name in ipairs(names) do
-                    local model = container:FindFirstChild(name)
-                    local bRoot = model and model:FindFirstChild("HumanoidRootPart")
-                    local bHum = model and model:FindFirstChildOfClass("Humanoid")
-                    if bRoot and bHum and bHum.Health > 0 then
-                        return model, bRoot, bHum, inWs
-                    end
-                end
-                for _, model in ipairs(container:GetChildren()) do
-                    local lower = model.Name:lower()
-                    for _, kw in ipairs(keywords) do
-                        if lower:find(kw, 1, true) then
-                            local bRoot = model:FindFirstChild("HumanoidRootPart")
-                            local bHum = model:FindFirstChildOfClass("Humanoid")
-                            if bRoot and bHum and bHum.Health > 0 then
-                                return model, bRoot, bHum, inWs
-                            end
-                        end
-                    end
-                end
-            end
-        end
-    end
-    local PORTAL_SHORTCUTS = {
-        {Key = "MANSION", Folder = "Turtle", Model = "MapTeleportB", Entry = Vector3.new(-12463.603, 378.327, -7566.083), Radius = 1900},
-        {Key = "TIKI", Folder = "TikiOutpost", Model = "MapTeleportC", Entry = Vector3.new(-16799.092, 84.323, 291.073), Radius = 1900},
-        {Key = "CASTLE", Folder = "Boat Castle", Model = "MapTeleportB", Entry = Vector3.new(-5027.030, 318.502, -3206.704), Radius = 2100},
-    }
-    local function getHydraBossSpot()
-        local origin = world:FindFirstChild("_WorldOrigin")
-        local spawns = origin and origin:FindFirstChild("EnemySpawns")
-        if spawns then
-            for _, item in ipairs(spawns:GetChildren()) do
-                local lower = item.Name:lower()
-                if lower:find("hydra leader", 1, true) or lower:find("island empress", 1, true) then
-                    if item:IsA("BasePart") then return item.Position end
-                    if item:IsA("Model") and item.PrimaryPart then return item.PrimaryPart.Position end
-                end
-            end
-        end
-        return HYDRA_BOSS_POS
-    end
-    local function getHydraMobSpawnSpot(fallbackPos, radius)
-        local origin = world:FindFirstChild("_WorldOrigin")
-        local spawns = origin and origin:FindFirstChild("EnemySpawns")
-        if spawns then
-            local bestPos, bestDist = nil, math.huge
-            for _, item in ipairs(spawns:GetChildren()) do
-                local lower = item.Name:lower()
-                if not lower:find("boss", 1, true) and not lower:find("hydra leader", 1, true) and not lower:find("island empress", 1, true) then
-                    local pos = item:IsA("BasePart") and item.Position or (item:IsA("Model") and item.PrimaryPart and item.PrimaryPart.Position) or nil
-                    if pos then
-                        local d = (pos - fallbackPos).Magnitude
-                        if d <= (radius or 2200) and d < bestDist then
-                            bestPos, bestDist = pos, d
-                        end
-                    end
-                end
-            end
-            if bestPos then return bestPos + Vector3.new(0, 18, 0) end
-        end
-        return fallbackPos
-    end
-    local function routeVia(root, destination, routes)
-        if sea ~= 3 or not root or (root.Position - destination).Magnitude <= 3500 then
-            portalAttemptKey = nil
-            return destination
-        end
-        local now = os.clock()
-        local map = world:FindFirstChild("Map")
-        for _, p in ipairs(routes) do
-            if (portalBlockedUntil[p.Key] or 0) <= now and (root.Position - p.Entry).Magnitude <= p.Radius then
-                local folder = map and map:FindFirstChild(p.Folder)
-                local tp = folder and folder:FindFirstChild(p.Model)
-                local hitbox = tp and tp:FindFirstChild("Hitbox")
-                if hitbox or (root.Position - p.Entry).Magnitude > 350 then
-                    if portalAttemptKey ~= p.Key then
-                        portalAttemptKey, portalAttemptAt = p.Key, now
-                    elseif now - portalAttemptAt >= 4.0 then
-                        portalBlockedUntil[p.Key] = now + 45
-                        portalAttemptKey = nil
-                        break
-                    end
-                    ensureLod(p.Entry)
-                    if hitbox and type(firetouchinterest) == "function" and (root.Position - p.Entry).Magnitude <= 260 then
-                        pcall(function()
-                            firetouchinterest(root, hitbox, 0)
-                            firetouchinterest(root, hitbox, 1)
-                        end)
-                    end
-                    return p.Entry + Vector3.new(0, 4, 0)
-                end
-            end
-        end
-        portalAttemptKey = nil
-        return destination
-    end
-    local CASTLE_ROUTES = {
-        PORTAL_SHORTCUTS[1],
-        PORTAL_SHORTCUTS[2],
-        {Key = "HYDRA2CASTLE", Folder = "Waterfall", Model = "MapTeleportA", Entry = Vector3.new(5650.948, 1017.275, -350.379), Radius = 1600},
-    }
-    local function routeToHydra(root, destination)
-        return routeVia(root, destination, PORTAL_SHORTCUTS)
-    end
-    local function pickMasterySpot()
-        if sea ~= 3 then
-            return "DEFAULT", MOB_FALLBACK[sea] or HYDRA_MOB_POS, nil
-        end
-        return "HYDRA", HYDRA_MOB_POS, 2200
-    end
-    local function findMasteryMob(ownPos, spotPos, spotRadius)
-        local enemies = world:FindFirstChild("Enemies")
-        if not enemies then return end
-        if sea == 3 and spotPos and spotRadius and (ownPos - spotPos).Magnitude > spotRadius then
-            return nil, nil, nil
-        end
-        local best, bestRoot, bestHum, bestDist = nil, nil, nil, math.huge
-        for _, npc in ipairs(enemies:GetChildren()) do
-            local mRoot = npc:FindFirstChild("HumanoidRootPart")
-            local mHum = npc:FindFirstChildOfClass("Humanoid")
-            if mRoot and mHum and mHum.Health > 0 and mHum.MaxHealth < 90000
-                and not npc:GetAttribute("IsBoss") and not npc.Name:find("Boss")
-                and npc.Name ~= "Hydra Leader" and npc.Name ~= "Island Empress" then
-                if sea ~= 3 or not spotPos or not spotRadius or (mRoot.Position - spotPos).Magnitude <= spotRadius then
-                    local d = (mRoot.Position - ownPos).Magnitude
-                    if d < bestDist then best, bestRoot, bestHum, bestDist = npc, mRoot, mHum, d end
-                end
-            end
-        end
-        return best, bestRoot, bestHum
-    end
-    local function bringMobs(player, anchorMob, anchorRoot)
-        local enemies = world:FindFirstChild("Enemies")
-        if not enemies or not anchorRoot then return end
-        local count = 0
-        for _, npc in ipairs(enemies:GetChildren()) do
-            if npc ~= anchorMob and npc.Name == anchorMob.Name then
-                local r = npc:FindFirstChild("HumanoidRootPart")
-                local h = npc:FindFirstChildOfClass("Humanoid")
-                if r and h and h.Health > 0 and (r.Position - anchorRoot.Position).Magnitude <= 110 then
-                    count += 1
-                    if count > 4 then break end
-                    pcall(function()
-                        if (r.Position - anchorRoot.Position).Magnitude > 4 then
-                            r.CanCollide = false
-                            r.CFrame = anchorRoot.CFrame
-                        end
-                    end)
-                end
-            end
-        end
-    end
-    local function finish()
-        clearLod()
-        if gunAim and not gunAim._destroyed then gunAim:Destroy(); gunAim = nil end
-        state.VenomMoveGoal, state.VenomAimPart, state.VenomAimModel = nil, nil, nil
-        state.VenomHop, state.VenomNeedHop, state.HopEscape = false, false, false
-        state.VenomBusy, state.VenomBoss, state.VenomAuraDip = false, false, false
-        if movement and movement.Release then movement:Release() end
-    end
-    local function tryBuySharkman(comm, player)
-        if not comm then return nil end
-        local ok1, r1 = invokeWithTimeout(comm, 3, "BuySharkmanKarate")
-        task.wait(0.25)
-        if player and getToolByName(player, "Sharkman Karate") then return r1 or true end
-        local ok2, r2 = invokeWithTimeout(comm, 3, "BuySharkmanKarate", true)
-        task.wait(0.2)
-        if player and getToolByName(player, "Sharkman Karate") then return r2 or true end
-        local ok3, r3 = invokeWithTimeout(comm, 3, "BuySharkmanKarate")
-        task.wait(0.25)
-        return ok3 and r3 or (ok2 and r2 or (ok1 and r1 or nil))
-    end
-    local SHARK_NPC_FALLBACK = Vector3.new(-5027.030, 318.502, -3206.704)
-    local sharkNpcTries, sharkNpcStart, sharkNextBuyAt, sharkSeaStart = 0, nil, 0, nil
-    local function findSharkmanTeacher()
-        local npcs = world:FindFirstChild("NPCs")
-        for _, npc in ipairs(npcs and npcs:GetChildren() or {}) do
-            if npc.Name:lower():find("sharkman", 1, true) then
-                local part = npc:FindFirstChild("HumanoidRootPart") or npc.PrimaryPart or npc:FindFirstChildWhichIsA("BasePart", true)
-                if part then return part.Position end
-            end
-        end
-    end
-    local function sharkmanSkip(reason)
-        setStatus("SHARKMAN SKIPPED -> NEXT")
-        pcall(print, "[CuongDZ Sharkman] Skip:", reason)
-        sharkmanDone = true
-        state.VenomMoveGoal, state.VenomAimPart, state.VenomAimModel = nil, nil, nil
-        clearLod()
-        return true
-    end
-    local function ensureSharkmanKarate(player, root)
-        if sharkmanDone or config.AutoSharkmanKarate == false then return true end
-        if getToolByName(player, "Sharkman Karate") then
-            sharkmanDone = true
-            state.VenomMoveGoal = nil
-            clearLod()
-            return true
-        end
-        local comm = getCommF()
-        if not comm then
-            sharkmanTries += 1
-            if sharkmanTries >= 8 then return sharkmanSkip("no CommF_") end
-            task.wait(0.3)
-            return false
-        end
-        if sharkmanTries < 1 then
-            setStatus("EQUIP SHARKMAN KARATE V2")
-            local res = tryBuySharkman(comm, player)
-            sharkmanTries += 1
-            pcall(print, "[CuongDZ Sharkman] Direct attempt -> BuySharkmanKarate:", tostring(res))
-            if getToolByName(player, "Sharkman Karate") then
-                sharkmanDone = true
-                return true
-            end
-            return false
-        end
-        if sea ~= 3 then
-            local data = player:FindFirstChild("Data")
-            local lvlObj = data and data:FindFirstChild("Level")
-            local lvl = lvlObj and tonumber(lvlObj.Value) or 0
-            sharkSeaStart = sharkSeaStart or os.clock()
-            if lvl < 1500 or os.clock() - sharkSeaStart > 90 then return sharkmanSkip("cannot reach Sea 3") end
-            state.VenomMoveGoal, state.VenomAimPart, state.VenomAimModel = nil, nil, nil
-            setStatus("TRAVEL SEA 3 (SHARKMAN TEACHER)")
-            if os.clock() >= nextTravelAt then
-                nextTravelAt = os.clock() + 3
-                pcall(function() comm:InvokeServer("TravelZou") end)
-            end
-            task.wait(0.3)
-            return false
-        end
-        if not root then return false end
-        local npcPos = findSharkmanTeacher() or SHARK_NPC_FALLBACK
-        sharkNpcStart = sharkNpcStart or os.clock()
-        local dist = (root.Position - npcPos).Magnitude
-        if dist > 28 then
-            if os.clock() - sharkNpcStart > 240 then return sharkmanSkip("travel to Sharkman Teacher timed out") end
-            local dest = npcPos + Vector3.new(0, 3, 0)
-            local goal = routeVia(root, dest, CASTLE_ROUTES)
-            if goal == dest then ensureLod(dest) end
-            state.VenomMoveGoal, state.VenomAimPart, state.VenomAimModel = goal, nil, nil
-            setStatus(string.format("GO SHARKMAN TEACHER (%dm)", math.floor(dist / 100) * 100))
-            return false
-        end
-        state.VenomMoveGoal, state.VenomAimPart, state.VenomAimModel = nil, nil, nil
-        if os.clock() < sharkNextBuyAt then return false end
-        sharkNextBuyAt = os.clock() + 1.2
-        setStatus("LEARN SHARKMAN KARATE V2 (NPC)")
-        local res = tryBuySharkman(comm, player)
-        sharkNpcTries += 1
-        pcall(print, "[CuongDZ Sharkman] NPC attempt", sharkNpcTries, "-> BuySharkmanKarate:", tostring(res))
-        if getToolByName(player, "Sharkman Karate") then
-            sharkmanDone = true
-            clearLod()
-            setStatus("SHARKMAN READY")
-            return true
-        end
-        if sharkNpcTries >= 4 then return sharkmanSkip("server refused BuySharkmanKarate (need Water Key / mastery / Beli / Fragments)") end
-        return false
-    end
-    function api:Start()
-        if stopped or worker or not state.VenomBusy then return end
-        worker = task.defer(function()
-            while not stopped and state.VenomBusy do
-                local ok, err = pcall(function()
-                    local player = players.LocalPlayer
-                    local char = player and player.Character
-                    local root = char and char:FindFirstChild("HumanoidRootPart")
-                    local hum = char and char:FindFirstChildOfClass("Humanoid")
-                    if not state.Ready or state.HopBusy or state.HopEscape or state.HealthRetreat or not root or not hum or hum.Health <= 0 then
-                        state.VenomMoveGoal, state.VenomAimPart, state.VenomAimModel = nil, nil, nil
-                        if not hum or hum.Health <= 0 then
-                            if fightingBoss then
-                                fightingBoss, bossMissingAt, checkStartAt = false, nil, nil
-                                setStatus("RESPAWN -> RETURN HYDRA")
-                            end
-                        elseif state.HealthRetreat then
-                            setStatus("RETREAT HEAL")
-                        end
-                        task.wait(0.15)
-                        return
-                    end
-                    if not ensureSharkmanKarate(player, root) then
-                        task.wait(0.12)
-                        return
-                    end
-                    if config.AutoVenomBow == false then
-                        setStatus("SHARKMAN READY -> BOUNTY")
-                        finish()
-                        return
-                    end
-                    local owned, venomTool = hasVenomBow(player)
-                    if owned == nil then
-                        setStatus("CHECK INVENTORY...")
-                        state.VenomMoveGoal, state.VenomAimPart = nil, nil
-                        task.wait(0.25)
-                    elseif owned == true then
-                        clearLod()
-                        state.VenomBoss = false
-                        state.VenomNeedHop, state.VenomHop = false, false
-                        fightingBoss, bossMissingAt, checkStartAt = false, nil, nil
-                        if not venomTool then
-                            setStatus("EQUIP VENOM BOW")
-                            state.VenomMoveGoal, state.VenomAimPart = nil, nil
-                            if os.clock() >= nextLoadAt then
-                                nextLoadAt = os.clock() + 1.2
-                                local loaded = loadVenomTool(getCommF(), player)
-                                if loaded then
-                                    loadFailCount = 0
-                                else
-                                    loadFailCount += 1
-                                    if loadFailCount >= 4 then
-                                        loadFailCount = 0
-                                        invCache, invCheckedAt = nil, 0
-                                    end
-                                end
-                            end
-                            task.wait(0.2)
-                        else
-                            loadFailCount = 0
-                            if venomTool.Parent ~= char then
-                                hum:EquipTool(venomTool)
-                            end
-                            ensureStats(player)
-                            local targetMastery = tonumber(config.VenomTargetMastery) or 250
-                            local mastery = getMastery(venomTool)
-                            state.VenomMastery = mastery
-                            if mastery >= targetMastery then
-                                setStatus("DONE (" .. tostring(mastery) .. ") -> BOUNTY")
-                                finish()
-                                return
-                            end
-                            local data = player:FindFirstChild("Data")
-                            local lvlObj = data and data:FindFirstChild("Level")
-                            local lvl = lvlObj and tonumber(lvlObj.Value) or 0
-                            if sea ~= 3 and lvl >= 1500 then
-                                state.VenomMoveGoal, state.VenomAimPart, state.VenomAimModel = nil, nil, nil
-                                setStatus("TRAVEL SEA 3 (HYDRA)")
-                                if os.clock() >= nextTravelAt then
-                                    nextTravelAt = os.clock() + 3
-                                    local comm = getCommF()
-                                    if comm then pcall(function() comm:InvokeServer("TravelZou") end) end
-                                end
-                                task.wait(0.3)
-                                return
-                            end
-                            local spotName, spotPos, spotRadius = pickMasterySpot()
-                            local mob, mobRoot, mobHum = findMasteryMob(root.Position, spotPos, spotRadius)
-                            if not mob then
-                                local waitGoal = spotPos
-                                if sea == 3 then
-                                    local spawnGoal = getHydraMobSpawnSpot(spotPos, spotRadius)
-                                    waitGoal = routeToHydra(root, spawnGoal)
-                                    if waitGoal == spawnGoal then ensureLod(spawnGoal) end
-                                    local distSpot = (root.Position - spotPos).Magnitude
-                                    setStatus(distSpot > spotRadius and string.format("GO HYDRA (%dm)", math.floor(distSpot / 500) * 500) or string.format("WAIT HYDRA (%d/%d)", mastery, targetMastery))
-                                else
-                                    setStatus(string.format("FARM MASTERY %d/%d", mastery, targetMastery))
-                                end
-                                state.VenomAimPart, state.VenomAimModel = nil, nil
-                                state.VenomMoveGoal = waitGoal
-                            else
-                                clearLod()
-                                setStatus(string.format(spotName == "HYDRA" and "HYDRA MASTERY %d/%d" or "FARM MASTERY %d/%d", mastery, targetMastery))
-                                bringMobs(player, mob, mobRoot)
-                                state.VenomAimModel, state.VenomAimPart = mob, mobRoot
-                                local mobBack = tonumber(config.MobFarmBack) or 12
-                                local mobUp = tonumber(config.MobFarmHeight) or 22
-                                state.VenomMoveGoal = behindGoal(mobRoot, mobBack, mobUp)
-                                if (root.Position - mobRoot.Position).Magnitude <= 75 then
-                                    fireVenomBowAimed(player, char, hum, venomTool, mastery, mob, mobRoot)
-                                end
-                            end
-                            task.wait(0.1)
-                        end
-                    else
-                        state.VenomNeedHop = true
-                        if sea ~= 3 then
-                            local data = player:FindFirstChild("Data")
-                            local lvlObj = data and data:FindFirstChild("Level")
-                            local lvl = lvlObj and tonumber(lvlObj.Value) or 0
-                            state.VenomMoveGoal, state.VenomAimPart = nil, nil
-                            if lvl < 1500 then
-                                setStatus("NEED LV 1500+ (SEA 3)")
-                                task.wait(1)
-                            else
-                                setStatus("TRAVEL SEA 3")
-                                if os.clock() >= nextTravelAt then
-                                    nextTravelAt = os.clock() + 3
-                                    local comm = getCommF()
-                                    if comm then pcall(function() comm:InvokeServer("TravelZou") end) end
-                                end
-                                task.wait(0.3)
-                            end
-                        else
-                            local bossSpot = getHydraBossSpot()
-                            local boss, bossRoot, bossHum, inWs = findBoss(HYDRA_BOSS_NAMES, HYDRA_BOSS_KEYWORDS)
-                            if boss then
-                                bossMissingAt, checkStartAt = nil, nil
-                                state.VenomBoss, state.VenomHop = true, false
-                                if inWs then
-                                    clearLod()
-                                    fightingBoss = true
-                                    setStatus("KILL AURA HYDRA")
-                                    state.VenomAimModel, state.VenomAimPart = boss, bossRoot
-                                    local bossBack = state.VenomAuraDip and 5.5 or (tonumber(config.BossAuraBack) or 11)
-                                    local bossUp = state.VenomAuraDip and 2.5 or (tonumber(config.BossAuraHeight) or 14)
-                                    state.VenomMoveGoal = behindGoal(bossRoot, bossBack, bossUp)
-                                    if (root.Position - bossRoot.Position).Magnitude <= 38 then
-                                        local melee = getMeleeTool(player)
-                                        if melee then killAuraTool(player, char, hum, melee, boss, bossRoot, bossHum, true) end
-                                    end
-                                    task.wait(0.02)
-                                else
-                                    setStatus("GO TO HYDRA BOSS")
-                                    state.VenomAimModel, state.VenomAimPart = nil, nil
-                                    local approach = routeToHydra(root, bossRoot.Position + Vector3.new(0, 16, 0))
-                                    if (approach - bossRoot.Position).Magnitude <= 30 then
-                                        ensureLod(bossRoot.Position)
-                                    end
-                                    state.VenomMoveGoal = approach
-                                    task.wait(0.08)
-                                end
-                            elseif fightingBoss and (root.Position - bossSpot).Magnitude <= 950 then
-                                state.VenomBoss = false
-                                fightingBoss = false
-                                state.VenomMoveGoal, state.VenomAimPart, state.VenomAimModel = nil, nil, nil
-                                setStatus("CHECK DROP...")
-                                local gotBow = false
-                                for attempt = 1, 2 do
-                                    task.wait(1.2)
-                                    invCache, invCheckedAt, invError, invAttempts, invUnavailable = nil, 0, false, 0, false
-                                    if findVenomTool(player) or loadVenomTool(getCommF(), player) then
-                                        gotBow = true
-                                        break
-                                    end
-                                    local ownedNow = hasVenomBow(player)
-                                    if ownedNow == true then
-                                        gotBow = true
-                                        break
-                                    end
-                                end
-                                if not gotBow then
-                                    setStatus("NO DROP -> HOP")
-                                    state.VenomHop = true
-                                end
-                            else
-                                fightingBoss = false
-                                state.VenomBoss = true
-                                state.VenomAimPart, state.VenomAimModel = nil, nil
-                                local approach = routeToHydra(root, bossSpot + Vector3.new(0, 20, 0))
-                                if (approach - bossSpot).Magnitude <= 30 then
-                                    ensureLod(bossSpot)
-                                end
-                                state.VenomMoveGoal = approach
-                                local dist = (root.Position - bossSpot).Magnitude
-                                setStatus(dist <= 500 and "CHECK HYDRA BOSS" or string.format("GO TO HYDRA (%dm)", math.floor(dist / 500) * 500))
-                                checkStartAt = checkStartAt or os.clock()
-                                if dist <= 420 or os.clock() - checkStartAt >= 90 then
-                                    bossMissingAt = bossMissingAt or os.clock()
-                                    if os.clock() - bossMissingAt >= 2.5 then
-                                        setStatus("NO HYDRA -> HOP")
-                                        state.VenomHop = true
-                                    end
-                                else
-                                    bossMissingAt = nil
-                                end
-                                task.wait(0.12)
-                            end
-                        end
-                    end
-                end)
-                if not ok then
-                    warn("[CuongDZ Venom ERROR]", err)
-                    setStatus("ERROR: " .. tostring(err):sub(1, 50))
-                    task.wait(0.5)
-                end
-            end
-            worker = nil
-        end)
-    end
-    function api:Stop()
-        stopped = true
-        if worker and worker ~= coroutine.running() then pcall(task.cancel, worker) end
-        worker = nil
-        clearLod()
-        if gunAim and not gunAim._destroyed then gunAim:Destroy(); gunAim = nil end
-        state.VenomMoveGoal, state.VenomAimPart, state.VenomAimModel, state.VenomHop, state.VenomBoss = nil, nil, nil, false, false
-    end
-    return api
-end
-end)()
-local createFruitAuto = (function()
-return function(players, storage, state, config)
-    local api, stopped, busy, worker = {}, false, false, nil
-    local nextGachaAt, nextStoreAt, lastFruitLog = 0, 0, nil
-    local bagConn, charConn, watchedBag, watchedChar = nil, nil, nil, nil
-    local failedStore = setmetatable({}, {__mode = "k"})
-    local FRUIT_ALIASES = {
-        buddha = {"Human-Human: Buddha", "Buddha-Buddha"},
-        humanbuddha = {"Human-Human: Buddha", "Buddha-Buddha"},
-        phoenix = {"Bird-Bird: Phoenix", "Phoenix-Phoenix"},
-        birdphoenix = {"Bird-Bird: Phoenix", "Phoenix-Phoenix"},
-        falcon = {"Bird-Bird: Falcon", "Falcon-Falcon", "Eagle-Eagle"},
-        birdfalcon = {"Bird-Bird: Falcon", "Falcon-Falcon"},
-        eagle = {"Eagle-Eagle", "Falcon-Falcon", "Bird-Bird: Falcon"},
-        blade = {"Blade-Blade", "Chop-Chop"},
-        chop = {"Blade-Blade", "Chop-Chop"},
-        portal = {"Portal-Portal", "Door-Door"},
-        door = {"Portal-Portal", "Door-Door"},
-        pain = {"Pain-Pain", "Paw-Paw"},
-        paw = {"Pain-Pain", "Paw-Paw"},
-        spider = {"Spider-Spider", "String-String"},
-        string = {"Spider-Spider", "String-String"},
-        ghost = {"Ghost-Ghost", "Revive-Revive"},
-        revive = {"Ghost-Ghost", "Revive-Revive"},
-        spirit = {"Spirit-Spirit", "Soul-Soul"},
-        soul = {"Spirit-Spirit", "Soul-Soul"},
-        rocket = {"Rocket-Rocket", "Kilo-Kilo"},
-        kilo = {"Rocket-Rocket", "Kilo-Kilo"},
-        trex = {"T-Rex-T-Rex"},
-        dragon = {"Dragon-Dragon", "Dragon (West)-Dragon (West)", "Dragon (East)-Dragon (East)"},
-        dragonwest = {"Dragon (West)-Dragon (West)", "Dragon-Dragon"},
-        dragoneast = {"Dragon (East)-Dragon (East)", "Dragon-Dragon"},
-    }
-    local function logFruit(msg)
-        state.FruitStatus = msg
-        if lastFruitLog ~= msg then
-            lastFruitLog = msg
-            pcall(print, "[CuongDZ Fruit]", msg)
-        end
-    end
-    state.FruitStatus = (config.AutoRandomFruit == false and config.AutoStoreFruit == false) and "OFF" or "READY"
-    local function getCommF()
-        local remotes = storage:FindFirstChild("Remotes")
-        local comm = remotes and remotes:FindFirstChild("CommF_")
-        return comm and comm:IsA("RemoteFunction") and comm or nil
-    end
-    local function invokeTimeout(comm, timeoutSec, ...)
-        local done, ok, res = false, false, nil
-        local args = table.pack(...)
-        local thread = task.spawn(function()
-            ok, res = pcall(function()
-                return comm:InvokeServer(table.unpack(args, 1, args.n))
-            end)
-            done = true
-        end)
-        local deadline = os.clock() + (timeoutSec or 3)
-        while not done and os.clock() < deadline and not stopped do
-            task.wait(0.05)
-        end
-        if not done then
-            pcall(task.cancel, thread)
-            return false, "TIMEOUT"
-        end
-        return ok, res
-    end
-    local function isPhysicalFruit(tool)
-        if not tool or not tool:IsA("Tool") then return false end
-        if tool.ToolTip == "Blox Fruit" then return false end
-        if tool:FindFirstChild("EatRemote") ~= nil then return true end
-        if tool:GetAttribute("OriginalName") ~= nil then return true end
-        return tool.Name:find("Fruit", 1, true) ~= nil and tool:FindFirstChild("Fruit") ~= nil
-            or tool.Name:match("%s+Fruit$") ~= nil
-    end
-    local function buildStoreIds(item)
-        local list, seen = {}, {}
-        local function push(code)
-            if type(code) == "string" and code ~= "" and not seen[code] then
-                seen[code] = true
-                list[#list + 1] = code
-            end
-        end
-        local attr = item:GetAttribute("OriginalName")
-        if type(attr) == "string" and attr ~= "" then
-            push(attr)
-            if not attr:find("-", 1, true) then push(attr .. "-" .. attr) end
-        end
-        local base = item.Name:gsub("%s+[Ff]ruit$", ""):gsub("^[Tt]rái%s+", ""):match("^%s*(.-)%s*$") or ""
-        if base ~= "" then
-            if base:find("-", 1, true) then
-                push(base)
-            else
-                push(base .. "-" .. base)
-            end
-            local key = base:lower():gsub("[^a-z0-9]", "")
-            local aliases = FRUIT_ALIASES[key]
-            if aliases then
-                for _, alias in ipairs(aliases) do push(alias) end
-            end
-        end
-        push(item.Name)
-        return list
-    end
-    local function hasUnstoredFruit(player)
-        if not player then return false end
-        for _, container in ipairs({player.Character, player:FindFirstChildOfClass("Backpack")}) do
-            for _, item in ipairs(container and container:GetChildren() or {}) do
-                if isPhysicalFruit(item) and (not failedStore[item] or os.clock() >= failedStore[item]) then
-                    return true
-                end
-            end
-        end
-        return false
-    end
-    local function storeFruits(player, comm)
-        if config.AutoStoreFruit == false or not comm or not player then return false end
-        local storedAny = false
-        for _, container in ipairs({player.Character, player:FindFirstChildOfClass("Backpack")}) do
-            for _, item in ipairs(container and container:GetChildren() or {}) do
-                if isPhysicalFruit(item) and item.Parent then
-                    local untilAt = failedStore[item]
-                    if not untilAt or os.clock() >= untilAt then
-                        local codes = buildStoreIds(item)
-                        local stored, lastRes, triedCode = false, nil, codes[1] or item.Name
-                        for _, code in ipairs(codes) do
-                            triedCode = code
-                            local ok, res = invokeTimeout(comm, 3, "StoreFruit", code, item)
-                            lastRes = res
-                            if ok and (res == true or not item.Parent) then
-                                stored = true
-                                storedAny = true
-                                state.StoredFruits = (state.StoredFruits or 0) + 1
-                                logFruit("STORED: " .. tostring(code))
-                                break
-                            end
-                            local text = tostring(res or ""):lower()
-                            if text:find("full", 1, true) or text:find("already", 1, true) or text:find("max", 1, true) then
-                                break
-                            end
-                        end
-                        if not stored and item.Parent then
-                            failedStore[item] = os.clock() + 40
-                            logFruit("STORE FULL/SKIP (" .. tostring(triedCode) .. ")")
-                        end
-                    end
-                end
-            end
-        end
-        return storedAny
-    end
-    local function bindWatchers(player)
-        if not player then return end
-        local bag = player:FindFirstChildOfClass("Backpack")
-        if bag ~= watchedBag then
-            if bagConn then bagConn:Disconnect(); bagConn = nil end
-            watchedBag = bag
-            if bag then
-                bagConn = bag.ChildAdded:Connect(function(child)
-                    if not stopped and isPhysicalFruit(child) then nextStoreAt = 0 end
-                end)
-            end
-        end
-        local char = player.Character
-        if char ~= watchedChar then
-            if charConn then charConn:Disconnect(); charConn = nil end
-            watchedChar = char
-            if char then
-                charConn = char.ChildAdded:Connect(function(child)
-                    if not stopped and isPhysicalFruit(child) then nextStoreAt = 0 end
-                end)
-            end
-        end
-    end
-    local function step()
-        if stopped or busy or state.HopBusy then return end
-        local player = players.LocalPlayer
-        if not player or not player.Team then return end
-        bindWatchers(player)
-        local now = os.clock()
-        local needGacha = config.AutoRandomFruit ~= false and now >= nextGachaAt
-        local needStore = config.AutoStoreFruit ~= false and (now >= nextStoreAt or hasUnstoredFruit(player))
-        if not needGacha and not needStore then return end
-        local comm = getCommF()
-        if not comm then return end
-        busy = true
-        pcall(function()
-            if stopped then return end
-            if needStore then
-                storeFruits(player, comm)
-                nextStoreAt = os.clock() + 1.5
-            end
-            if needGacha and not state.HopBusy then
-                local okCheck, resCheck = invokeTimeout(comm, 3, "Cousin", "Check")
-                task.wait(0.12)
-                local okBuy, resBuy = invokeTimeout(comm, 3, "Cousin", "Buy")
-                state.RandomTries = (state.RandomTries or 0) + 1
-                local summary = "check=" .. tostring(resCheck):sub(1, 30) .. " buy=" .. tostring(resBuy):sub(1, 40)
-                pcall(print, "[CuongDZ Fruit] Roll #" .. state.RandomTries .. " -> " .. summary)
-                if okBuy and resBuy == true then
-                    state.RandomFruits = (state.RandomFruits or 0) + 1
-                    logFruit("RANDOM OK (#" .. tostring(state.RandomFruits) .. ")")
-                    nextGachaAt = os.clock() + 45
-                elseif resBuy == "TIMEOUT" then
-                    logFruit("GACHA TIMEOUT")
-                    nextGachaAt = os.clock() + 12
-                else
-                    logFruit("GACHA " .. summary)
-                    nextGachaAt = os.clock() + 60
-                end
-                if config.AutoStoreFruit ~= false then
-                    for _ = 1, 6 do
-                        task.wait(0.25)
-                        if stopped then break end
-                        if storeFruits(player, comm) and not hasUnstoredFruit(player) then break end
-                    end
-                    nextStoreAt = os.clock() + 1.5
-                end
-            end
-        end)
-        busy = false
-    end
-    function api:Start()
-        if stopped or worker then return end
-        worker = task.defer(function()
-            while not stopped do
-                step()
-                task.wait(0.8)
-            end
-            worker = nil
-        end)
-    end
-    function api:Update()
-        if not worker and not stopped then self:Start() end
-    end
-    function api:StoreNow()
-        if stopped or config.AutoStoreFruit == false then return false end
-        local player = players.LocalPlayer
-        local comm = getCommF()
-        if not player or not comm or not hasUnstoredFruit(player) then return false end
-        return storeFruits(player, comm)
-    end
-    function api:SetEnabled(enabled)
-        local on = enabled == true
-        config.AutoRandomFruit = on
-        config.AutoStoreFruit = on
-        if on then
-            table.clear(failedStore)
-            nextGachaAt, nextStoreAt = 0, 0
-            logFruit("ENABLED")
-            self:Start()
-        else
-            logFruit("OFF")
-        end
-        return on
-    end
-    function api:Stop()
-        stopped = true
-        if bagConn then bagConn:Disconnect(); bagConn = nil end
-        if charConn then charConn:Disconnect(); charConn = nil end
-        if worker and worker ~= coroutine.running() then pcall(task.cancel, worker) end
-        worker = nil
-    end
-    return api
-end
-end)()
 return function(team, config, createCombo, makeSkillState)
     local Players = game:GetService("Players")
     local ReplicatedStorage = game:GetService("ReplicatedStorage")
     local Workspace = game:GetService("Workspace")
     local haki = createHaki(ReplicatedStorage)
-    local api = {Build = "config-external-v3-fruit", Team = team, Ready = false, Arena = arenaState, JobId = game.JobId, SkippedTargets = skippedTargets}
+    local api = {Build = "config-external-v2", Team = team, Ready = false, Arena = arenaState, JobId = game.JobId, SkippedTargets = skippedTargets}
     api.Processors={}
     function api.Trace(name,stage)
         local now=os.clock()
@@ -6448,10 +4887,6 @@ return function(team, config, createCombo, makeSkillState)
     water=createM1WaterGuard(api,getSkillState,function(target) return protectedTarget(target,Workspace,Players.LocalPlayer) end);api.M1Water=water
     local webhook=createWebhook(Players.LocalPlayer,api,config,routing.Sea)
     local movement = createMovement(game:GetService("RunService"), Workspace, Players, api, validTarget, routing, targetPosition, getSkillState, config)
-    local venomSetup = createVenomSetup(Players, ReplicatedStorage, Workspace, api, config, routing.Sea, movement)
-    local fruitAuto = createFruitAuto(Players, ReplicatedStorage, api, config)
-    venomSetup:Start()
-    fruitAuto:Start()
     local aim = createAim(ReplicatedStorage, Workspace, api, movement)
     local attack=createAttackMode(Players.LocalPlayer,api,config,function()
         return createCombo(Players,ReplicatedStorage,api,movement,config,getSkillState)
@@ -6484,7 +4919,7 @@ return function(team, config, createCombo, makeSkillState)
         local inside=portalRoot(Players.LocalPlayer) ~= nil or self.InPortalV == true and root and not routing:IsWorldPosition(root.Position) or false
         local changed=self.InPortalV ~= inside
         self.InPortalV=inside
-        if not self.Ready or self.HopBusy or self.HopEscape or self.VenomBusy then return end
+        if not self.Ready or self.HopBusy or self.HopEscape then return end
         if changed then attack:Retarget();routing:Cancel("PORTAL V CHANGED");movement:Release() end
         if (inside or changed) and not self.NativeSkillMotion then
             local player=Players.LocalPlayer
@@ -6519,7 +4954,6 @@ return function(team, config, createCombo, makeSkillState)
         if stopped or not api.Ready or not api.HopEscape then return false end
         api.Target=nil
         if api.Casting or api.V4Busy or api.TravelBusy or not api.HopSkyReady and Players.LocalPlayer:GetAttribute("InSafeZone") ~= true then return false end
-        pcall(function() fruitAuto:StoreNow() end)
         webhook:Flush()
         api.HopBusy=true
         api.Dodge:Update()
@@ -6534,18 +4968,6 @@ return function(team, config, createCombo, makeSkillState)
         end
     end)
     hop:Start()
-    function api:SetAutoExec(enabled)
-        config.AutoReExec = enabled == true
-        config.AutoExec = enabled == true
-        if hop and type(hop.SetAutoExec) == "function" then return hop:SetAutoExec(enabled) end
-        return config.AutoReExec
-    end
-    function api:SetFruitAuto(enabled)
-        if fruitAuto and type(fruitAuto.SetEnabled) == "function" then return fruitAuto:SetEnabled(enabled) end
-        config.AutoRandomFruit = enabled == true
-        config.AutoStoreFruit = enabled == true
-        return config.AutoRandomFruit
-    end
     function api:Stop()
         stopped, self.Ready, self.PvpEnabling = true, false, false
         self.Trace("Main","STOPPED")
@@ -6556,8 +4978,6 @@ return function(team, config, createCombo, makeSkillState)
         worker, request, pvpRequest = nil, nil, nil
         self.Target = nil
         self.Dodge:Stop()
-        venomSetup:Stop()
-        fruitAuto:Stop()
         attack:Stop();water:Reset()
         v4:Stop()
         v3:Stop()
@@ -6610,36 +5030,33 @@ return function(team, config, createCombo, makeSkillState)
             api.Trace("Main","PORTAL / V4 / TARGET")
             api:UpdatePortalScope()
             api.PvpEnabling = pvpRequest ~= nil or player and player:GetAttribute("PvpDisabled") == true or false
-            if not api.HopBusy and not api.VenomBusy then v4:Update(); portalX:Update() end
-            if not ready or api.HopBusy or api.HopEscape or api.HealthRetreat or api.VenomBusy then api.Target = nil
+            if not api.HopBusy then v4:Update(); portalX:Update() end
+            if not ready or api.HopBusy or api.HopEscape then api.Target = nil
             elseif not api.Casting and not api.PortalActive and not api.GravityTpActive and api.AttackMode ~= "FruitInstantKill" then api.Target = selectTarget(Players, Workspace, player, targetPosition) end
             if ready then
                 api.Trace("Main","WEBHOOK UPDATE")
                 webhook:Update()
                 api.Trace("Main","FIX LAG START")
                 fixLag:Start()
+                api.Trace("Main","V3 UPDATE")
+                v3:Update()
                 api.Trace("Main","HAKI UPDATE");haki:Update(player)
                 api.Trace("Main","AIM UPDATE");aim:Update(player)
-                fruitAuto:Update()
-                if not api.VenomBusy and not api.HealthRetreat then
-                    api.Trace("Main","V3 UPDATE")
-                    v3:Update()
-                    api.Trace("Main","ATTACK UPDATE");attack:Update()
-                    if player:GetAttribute("PvpDisabled") == true and not pvpRequest and not api.HopEscape and not api.Casting and not api.NativeSkillMotion and not api.V4Busy and not api.PortalHold and os.clock() >= nextPvp then
-                        local remotes = ReplicatedStorage:FindFirstChild("Remotes")
-                        local remote = remotes and remotes:FindFirstChild("CommF_")
-                        if remote and remote:IsA("RemoteFunction") then
-                            nextPvp = os.clock()+1
-                            local character = player.Character
-                            api.PvpEnabling = true
-                            pvpRequest = task.defer(function()
-                                if not stopped and api.Ready and not api.HopEscape and player.Character == character and player:GetAttribute("PvpDisabled") == true then
-                                    pcall(function() remote:InvokeServer("EnablePvp") end)
-                                end
-                                pvpRequest = nil
-                                if not stopped and player.Character == character then api.PvpEnabling = player:GetAttribute("PvpDisabled") == true end
-                            end)
-                        end
+                api.Trace("Main","ATTACK UPDATE");attack:Update()
+                if player:GetAttribute("PvpDisabled") == true and not pvpRequest and not api.HopEscape and not api.Casting and not api.NativeSkillMotion and not api.V4Busy and not api.PortalHold and os.clock() >= nextPvp then
+                    local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+                    local remote = remotes and remotes:FindFirstChild("CommF_")
+                    if remote and remote:IsA("RemoteFunction") then
+                        nextPvp = os.clock()+1
+                        local character = player.Character
+                        api.PvpEnabling = true
+                        pvpRequest = task.defer(function()
+                            if not stopped and api.Ready and not api.HopEscape and player.Character == character and player:GetAttribute("PvpDisabled") == true then
+                                pcall(function() remote:InvokeServer("EnablePvp") end)
+                            end
+                            pvpRequest = nil
+                            if not stopped and player.Character == character then api.PvpEnabling = player:GetAttribute("PvpDisabled") == true end
+                        end)
                     end
                 end
             end
@@ -6658,24 +5075,25 @@ local previous = env.AutoBounty
 if type(previous) == "table" and type(previous.Stop) == "function" then previous:Stop() end
 local startup = createStartup(team, config, createCombo, makeSkillState)
 env.AutoBounty = startup
-return startup
-end)()
 local env=getgenv()
 local player=game:GetService("Players").LocalPlayer
 local world,input=game:GetService("Workspace"),game:GetService("UserInputService")
+local TweenService=game:GetService("TweenService")
 local parent
 if type(gethui) == "function" then local ok,value=pcall(gethui);if ok then parent=value end end
 parent=parent or player and player:WaitForChild("PlayerGui",5)
 if not parent then return end
-for _,old in pairs({env.AutoBountyTestUI,_G.CuongDZHubInstance}) do
+for _,old in pairs({env.AutoBountyTestUI,env.CuongBountyHubUI,_G.CuongBountyHubInstance}) do
     if type(old) == "table" and type(old.Destroy) == "function" then pcall(old.Destroy,old) end
 end
-local old=parent:FindFirstChild("CuongDZHubUI")
+local old=parent:FindFirstChild("CuongBountyHubUI")
 if old then old:Destroy() end
-local colors={Bg=Color3.fromRGB(58,18,46),Card=Color3.fromRGB(92,32,74),Border=Color3.fromRGB(255,165,215),
-    Pink=Color3.fromRGB(255,125,198),Sakura=Color3.fromRGB(255,205,235),
-    Gold=Color3.fromRGB(255,212,130),Green=Color3.fromRGB(115,242,195),Red=Color3.fromRGB(255,105,165),
-    White=Color3.fromRGB(255,245,252),Muted=Color3.fromRGB(240,185,220)}
+
+local colors={
+    Bg=Color3.fromRGB(8,10,22),Card=Color3.fromRGB(14,18,36),Border=Color3.fromRGB(0,225,255),
+    Gold=Color3.fromRGB(255,180,50),Green=Color3.fromRGB(0,255,170),Red=Color3.fromRGB(255,45,90),
+    White=Color3.fromRGB(235,242,255),Muted=Color3.fromRGB(112,132,175),
+    Cyan=Color3.fromRGB(0,225,255),Purple=Color3.fromRGB(168,92,255)}
 local function create(class,props,parent)
     local object=Instance.new(class)
     if class == "TextLabel" or class == "TextButton" or class == "TextBox" or class == "ScreenGui" then object.AutoLocalize=false end
@@ -6683,135 +5101,195 @@ local function create(class,props,parent)
     object.Parent=parent;return object
 end
 local function corner(parent,radius) create("UICorner",{CornerRadius=UDim.new(0,radius)},parent) end
+local function circle(parent) create("UICorner",{CornerRadius=UDim.new(0.5,0)},parent) end
 local function stroke(parent,color,transparency,thickness)
-    return create("UIStroke",{Color=color or colors.Border,Transparency=transparency or 0.55,Thickness=thickness or 1.2},parent)
+    return create("UIStroke",{Color=color or colors.Border,Transparency=transparency or 0.82,Thickness=thickness or 1.2},parent)
 end
-local gui=create("ScreenGui",{Name="CuongDZHubUI",ResetOnSpawn=false,DisplayOrder=100,ZIndexBehavior=Enum.ZIndexBehavior.Sibling},parent)
-local hud=create("CanvasGroup",{Name="HUD",Size=UDim2.fromOffset(650,105),AnchorPoint=Vector2.new(0.5,0),Position=UDim2.new(0.5,0,0,16),
-    BackgroundColor3=colors.Bg,BackgroundTransparency=1,BorderSizePixel=0,Active=true},gui)
-corner(hud,14)
-local bgFill=create("Frame",{Name="BgFill",Size=UDim2.fromScale(1,1),BackgroundColor3=colors.Bg,BackgroundTransparency=0.12,BorderSizePixel=0,ZIndex=0},hud)
-corner(bgFill,14)
-create("UIGradient",{Rotation=35,Color=ColorSequence.new({
-    ColorSequenceKeypoint.new(0,Color3.fromRGB(255,225,245)),
-    ColorSequenceKeypoint.new(0.5,Color3.fromRGB(225,175,215)),
-    ColorSequenceKeypoint.new(1,Color3.fromRGB(175,120,175))})},bgFill)
-local hudStroke=stroke(hud,Color3.fromRGB(255,255,255),0.3,1.5)
-local hudStrokeGrad=create("UIGradient",{Color=ColorSequence.new({
-    ColorSequenceKeypoint.new(0,Color3.fromRGB(255,145,210)),
-    ColorSequenceKeypoint.new(0.5,Color3.fromRGB(255,230,248)),
-    ColorSequenceKeypoint.new(1,Color3.fromRGB(240,105,190))})},hudStroke)
-local scale=create("UIScale",{},hud)
-local animeLayer=create("Frame",{Name="AnimeLayer",Size=UDim2.fromScale(1,1),BackgroundTransparency=1,ClipsDescendants=true,ZIndex=1},hud)
-for _,orb in ipairs({
-    {Pos=UDim2.new(-0.06,0,-0.35,0),Size=UDim2.fromOffset(170,170),Color=colors.Pink},
-    {Pos=UDim2.new(0.76,0,0.15,0),Size=UDim2.fromOffset(180,180),Color=colors.Sakura},
-}) do
-    local glow=create("Frame",{Position=orb.Pos,Size=orb.Size,BackgroundColor3=orb.Color,BackgroundTransparency=0.82,BorderSizePixel=0,ZIndex=1},animeLayer)
-    corner(glow,90)
-    create("UIGradient",{Rotation=45,Transparency=NumberSequence.new({
-        NumberSequenceKeypoint.new(0,0.1),NumberSequenceKeypoint.new(1,1)})},glow)
-end
-local petals,sparkles={},{}
-for i=1,9 do
-    local x,y=((i*37)%100)/100,((i*53)%100)/100
-    local w,h=6+(i%3)*2,4+(i%2)
-    local petal=create("Frame",{Size=UDim2.fromOffset(w,h),Position=UDim2.fromScale(x,y),AnchorPoint=Vector2.new(0.5,0.5),
-        BackgroundColor3=i%2 == 0 and colors.Sakura or colors.Pink,BackgroundTransparency=0.28+(i%3)*0.12,
-        BorderSizePixel=0,Rotation=(i*41)%360,ZIndex=1},animeLayer)
-    corner(petal,4)
-    petals[i]={Obj=petal,X=x,Y=y,VX=0.025+(i%3)*0.012,VY=0.14+(i%4)*0.04,Spin=35+(i%3)*25,Phase=i*0.9}
-end
-for i,glyph in ipairs({"✦","✧","✿","✦","✧","❀"}) do
-    local star=create("TextLabel",{Text=glyph,Font=Enum.Font.GothamBold,TextSize=9+(i%3)*2,
-        TextColor3=i%3 == 0 and colors.Gold or colors.Sakura,TextTransparency=0.4,
-        Position=UDim2.fromScale((i*17-7)/100,0.12+((i*29)%75)/100),Size=UDim2.fromOffset(14,14),
-        AnchorPoint=Vector2.new(0.5,0.5),BackgroundTransparency=1,ZIndex=1},animeLayer)
-    sparkles[i]={Obj=star,Phase=i*1.15,Speed=2.2+(i%3)*0.6}
-end
-local header=create("Frame",{Size=UDim2.new(1,-24,0,26),Position=UDim2.fromOffset(12,8),BackgroundTransparency=1,ZIndex=3},hud)
-local dot=create("Frame",{Size=UDim2.fromOffset(10,10),Position=UDim2.new(0,0,0.5,-5),BackgroundColor3=colors.Green,BorderSizePixel=0,ZIndex=3},header)
-corner(dot,5)
-local titleLabel=create("TextLabel",{Text="✿ CuongDZ HUB ✦",Font=Enum.Font.GothamBold,TextSize=14,TextColor3=colors.White,TextXAlignment=Enum.TextXAlignment.Left,
-    Position=UDim2.fromOffset(16,0),Size=UDim2.fromOffset(130,26),BackgroundTransparency=1,ZIndex=3},header)
-create("UIGradient",{Color=ColorSequence.new({
-    ColorSequenceKeypoint.new(0,colors.White),
-    ColorSequenceKeypoint.new(1,colors.Sakura)})},titleLabel)
-local badge=create("Frame",{Size=UDim2.fromOffset(56,20),AnchorPoint=Vector2.new(1,0.5),Position=UDim2.new(1,0,0.5,0),
-    BackgroundColor3=colors.Green,BackgroundTransparency=0.82,ZIndex=3},header)
-corner(badge,10);stroke(badge,colors.Green,0.55,1)
-local badgeDot=create("Frame",{Size=UDim2.fromOffset(6,6),Position=UDim2.new(0,8,0.5,-3),BackgroundColor3=colors.Green,BorderSizePixel=0,ZIndex=3},badge)
-corner(badgeDot,3)
-local live=create("TextLabel",{Name="LiveState",Text="LIVE",Font=Enum.Font.GothamBold,TextSize=10,TextColor3=colors.Green,
-    Position=UDim2.fromOffset(18,0),Size=UDim2.new(1,-18,1,0),BackgroundTransparency=1,ZIndex=3},badge)
-local debugButton=create("TextButton",{Name="DebugToggle",Text="DEBUG",Font=Enum.Font.GothamBold,TextSize=10,TextColor3=colors.Red,
-    Size=UDim2.fromOffset(62,20),AnchorPoint=Vector2.new(1,0.5),Position=UDim2.new(1,-64,0.5,0),
-    BackgroundColor3=colors.Red,BackgroundTransparency=0.82,BorderSizePixel=0,ZIndex=3},header)
-corner(debugButton,10);stroke(debugButton,colors.Red,0.45,1)
-local skipButton=create("TextButton",{Name="SkipTarget",Text="SKIP TARGET",Font=Enum.Font.GothamBold,TextSize=10,TextColor3=colors.Green,
-    Size=UDim2.fromOffset(90,20),AnchorPoint=Vector2.new(1,0.5),Position=UDim2.new(1,-134,0.5,0),
-    BackgroundColor3=colors.Green,BackgroundTransparency=0.82,BorderSizePixel=0,ZIndex=3},header)
-corner(skipButton,10);stroke(skipButton,colors.Green,0.55,1)
-local resetButton=create("TextButton",{Name="ResetStats",Text="RESET",Font=Enum.Font.GothamBold,TextSize=10,TextColor3=colors.Gold,
-    Size=UDim2.fromOffset(62,20),AnchorPoint=Vector2.new(1,0.5),Position=UDim2.new(1,-232,0.5,0),
-    BackgroundColor3=colors.Gold,BackgroundTransparency=0.82,BorderSizePixel=0,ZIndex=3},header)
-corner(resetButton,10);stroke(resetButton,colors.Gold,0.55,1)
-local autoExecButton=create("TextButton",{Name="AutoExecToggle",Text="AUTO: ON",Font=Enum.Font.GothamBold,TextSize=10,TextColor3=colors.Pink,
-    Size=UDim2.fromOffset(76,20),AnchorPoint=Vector2.new(1,0.5),Position=UDim2.new(1,-302,0.5,0),
-    BackgroundColor3=colors.Pink,BackgroundTransparency=0.82,BorderSizePixel=0,ZIndex=3},header)
-corner(autoExecButton,10);local autoExecStroke=stroke(autoExecButton,colors.Pink,0.55,1)
-local fruitButton=create("TextButton",{Name="FruitAutoToggle",Text="RANDOM: ON",Font=Enum.Font.GothamBlack,TextSize=11,TextColor3=Color3.fromRGB(255,255,255),
-    Size=UDim2.fromOffset(92,22),AnchorPoint=Vector2.new(1,0.5),Position=UDim2.new(1,-386,0.5,0),
-    BackgroundColor3=Color3.fromRGB(124,58,237),BackgroundTransparency=0.05,BorderSizePixel=0,ZIndex=5},header)
-corner(fruitButton,11);local fruitStroke=stroke(fruitButton,Color3.fromRGB(255,255,255),0.1,1.6)
-local grid=create("Frame",{Size=UDim2.new(1,-24,0,56),Position=UDim2.fromOffset(12,38),BackgroundTransparency=1,ZIndex=3},hud)
-create("UIGridLayout",{CellSize=UDim2.new(0.24,0,1,0),CellPadding=UDim2.new(0.013,0,0,0),SortOrder=Enum.SortOrder.LayoutOrder},grid)
-local function card(name,color,order,icon)
-    local frame=create("Frame",{Name=name,BackgroundColor3=colors.Card,BackgroundTransparency=0.38,LayoutOrder=order,ZIndex=3},grid)
-    corner(frame,8);stroke(frame,colors.Sakura,0.72,1)
-    create("UIGradient",{Rotation=90,Color=ColorSequence.new({
-        ColorSequenceKeypoint.new(0,Color3.fromRGB(255,235,248)),
-        ColorSequenceKeypoint.new(1,Color3.fromRGB(200,145,190))})},frame)
-    create("TextLabel",{Text=(icon and (icon.." ") or "")..name,Font=Enum.Font.GothamBold,TextSize=11,TextColor3=colors.Muted,Size=UDim2.new(1,0,0,18),
-        Position=UDim2.fromOffset(0,4),BackgroundTransparency=1,ZIndex=3},frame)
-    return create("TextLabel",{Name=name.."Value",Text="?",Font=Enum.Font.GothamBold,TextSize=16,TextColor3=color,Size=UDim2.new(1,0,0,28),
-        Position=UDim2.fromOffset(0,22),BackgroundTransparency=1,ZIndex=3},frame)
-end
-local bounty,time,kills,earned=card("BOUNTY",colors.Gold,1,"✦"),card("TIME",colors.White,2,"✧"),card("KILLS",colors.Red,3,"❀"),card("EARNED",colors.Green,4,"✿")
-local api,connections,thread,destroyed={}, {},nil,false
+local gui=create("ScreenGui",{Name="CuongBountyHubUI",ResetOnSpawn=false,DisplayOrder=100,ZIndexBehavior=Enum.ZIndexBehavior.Sibling},parent)
+local api,connections,thread,fxThread,destroyed={},{},{},nil,false
 local camera,viewportConnection,dragInput,dragStart,startPos,dragFrame
 local function connect(signal,callback) connections[#connections+1]=signal:Connect(callback) end
-for _,btn in ipairs({debugButton,skipButton,resetButton,autoExecButton}) do
-    connect(btn.MouseEnter,function() btn.BackgroundTransparency=0.68 end)
-    connect(btn.MouseLeave,function() btn.BackgroundTransparency=0.82 end)
+
+local hud=create("CanvasGroup",{Name="HUD",Size=UDim2.fromOffset(560,105),AnchorPoint=Vector2.new(0.5,0),Position=UDim2.new(0.5,0,0,16),
+    BackgroundColor3=colors.Bg,BackgroundTransparency=0.12,BorderSizePixel=0,Active=true,ClipsDescendants=true},gui)
+corner(hud,8)
+local hudStroke=stroke(hud,colors.Cyan,0.4,1.6)
+local hudGradient=create("UIGradient",{Color=ColorSequence.new({
+        ColorSequenceKeypoint.new(0,Color3.fromRGB(10,14,34)),
+        ColorSequenceKeypoint.new(0.5,Color3.fromRGB(28,12,46)),
+        ColorSequenceKeypoint.new(1,Color3.fromRGB(8,10,22))}),Rotation=35},hud)
+local hudStrokeGradient=create("UIGradient",{Color=ColorSequence.new({
+        ColorSequenceKeypoint.new(0,colors.Cyan),ColorSequenceKeypoint.new(0.35,colors.Red),
+        ColorSequenceKeypoint.new(0.7,colors.Purple),ColorSequenceKeypoint.new(1,colors.Cyan)})},hudStroke)
+local function blade(px,py,color)
+    local bx,by=px == 1 and -6 or 6,py == 1 and -5 or 5
+    create("Frame",{AnchorPoint=Vector2.new(px,py),Position=UDim2.new(px,bx,py,by),Size=UDim2.new(0,16,0,2),
+        BackgroundColor3=color,BorderSizePixel=0,ZIndex=4},hud)
+    create("Frame",{AnchorPoint=Vector2.new(px,py),Position=UDim2.new(px,bx,py,by),Size=UDim2.new(0,2,0,16),
+        BackgroundColor3=color,BorderSizePixel=0,ZIndex=4},hud)
 end
-connect(fruitButton.MouseEnter,function() fruitButton.BackgroundTransparency=0.25 end)
-connect(fruitButton.MouseLeave,function() fruitButton.BackgroundTransparency=0.05 end)
-connect(game:GetService("RunService").RenderStepped,function(dt)
-    if destroyed or not gui.Parent then return end
-    local t=os.clock()
-    hudStrokeGrad.Rotation=(t*32)%360
-    for _,p in ipairs(petals) do
-        p.Y=p.Y+p.VY*dt
-        p.X=p.X+p.VX*dt+math.sin(t*2.4+p.Phase)*0.02*dt
-        if p.Y > 1.15 then p.Y=-0.12; p.X=(p.X+0.27)%1 end
-        if p.X > 1.1 then p.X=-0.1 elseif p.X < -0.1 then p.X=1.1 end
-        p.Obj.Position=UDim2.fromScale(p.X,p.Y)
-        p.Obj.Rotation=(p.Obj.Rotation+p.Spin*dt)%360
+blade(0,0,colors.Cyan);blade(1,0,colors.Cyan);blade(0,1,colors.Red);blade(1,1,colors.Red)
+local scan=create("Frame",{Name="Scanline",Size=UDim2.new(1,0,0,2),Position=UDim2.new(0,0,-0.1,0),
+    BackgroundColor3=colors.Cyan,BackgroundTransparency=0.86,BorderSizePixel=0,ZIndex=5},hud)
+create("Frame",{Size=UDim2.new(1,0,0,12),Position=UDim2.new(0,0,0,2),BackgroundColor3=colors.Cyan,
+    BackgroundTransparency=0.93,BorderSizePixel=0,ZIndex=5},scan)
+
+local scale=create("UIScale",{},hud)
+local header=create("Frame",{Size=UDim2.new(1,-24,0,26),Position=UDim2.fromOffset(12,8),BackgroundTransparency=1},hud)
+local dot=create("Frame",{Size=UDim2.fromOffset(10,10),Position=UDim2.new(0,0,0.5,-5),BackgroundColor3=colors.Green,BorderSizePixel=0,ZIndex=2},header)
+circle(dot)
+local title=create("TextLabel",{Text="CUONG BOUNTY HUB",Font=Enum.Font.GothamBlack,TextSize=14,TextColor3=colors.White,
+    TextXAlignment=Enum.TextXAlignment.Left,Position=UDim2.fromOffset(16,0),Size=UDim2.new(0.62,0,1,0),
+    BackgroundTransparency=1,ZIndex=2},header)
+create("UIStroke",{Color=colors.Cyan,Transparency=0.72,Thickness=1},title)
+local under=create("Frame",{Size=UDim2.new(0,40,0,2),Position=UDim2.new(0,16,0,34),BackgroundColor3=colors.White,BorderSizePixel=0,ZIndex=2},hud)
+create("UIGradient",{Color=ColorSequence.new(colors.Cyan,colors.Red)},under)
+local badge=create("Frame",{Size=UDim2.fromOffset(56,20),AnchorPoint=Vector2.new(1,0.5),Position=UDim2.new(1,0,0.5,0),
+    BackgroundColor3=colors.Green,BackgroundTransparency=0.85},header)
+corner(badge,4);stroke(badge,colors.Green,0.5,1)
+local badgeDot=create("Frame",{Size=UDim2.fromOffset(6,6),Position=UDim2.new(0,8,0.5,-3),BackgroundColor3=colors.Green,BorderSizePixel=0},badge)
+circle(badgeDot)
+local live=create("TextLabel",{Name="LiveState",Text="LIVE",Font=Enum.Font.GothamBold,TextSize=10,TextColor3=colors.Green,
+    Position=UDim2.fromOffset(18,0),Size=UDim2.new(1,-18,1,0),BackgroundTransparency=1},badge)
+local function actionButton(name,text,color,offsetX,width)
+    local button=create("TextButton",{Name=name,Text=text,Font=Enum.Font.GothamBold,TextSize=10,TextColor3=color,
+        Size=UDim2.fromOffset(width,20),AnchorPoint=Vector2.new(1,0.5),Position=UDim2.new(1,offsetX,0.5,0),
+        BackgroundColor3=color,BackgroundTransparency=0.88,BorderSizePixel=0,AutoButtonColor=false},header)
+    corner(button,4)
+    local s=stroke(button,color,0.45,1.2)
+    connect(button.MouseEnter,function()
+        TweenService:Create(button,TweenInfo.new(0.15),{BackgroundTransparency=0.5}):Play()
+        TweenService:Create(s,TweenInfo.new(0.15),{Transparency=0.05,Thickness=1.8}):Play()
+    end)
+    connect(button.MouseLeave,function()
+        TweenService:Create(button,TweenInfo.new(0.25),{BackgroundTransparency=0.88}):Play()
+        TweenService:Create(s,TweenInfo.new(0.25),{Transparency=0.45,Thickness=1.2}):Play()
+    end)
+    return button
+end
+local debugButton=actionButton("DebugToggle","DEBUG",colors.Red,-64,62)
+local skipButton=actionButton("SkipTarget","SKIP TARGET",colors.Cyan,-134,90)
+local resetButton=actionButton("ResetStats","RESET",colors.Gold,-232,62)
+
+local grid=create("Frame",{Size=UDim2.new(1,-24,0,56),Position=UDim2.fromOffset(12,38),BackgroundTransparency=1},hud)
+create("UIGridLayout",{CellSize=UDim2.new(0.24,0,1,0),CellPadding=UDim2.new(0.013,0,0,0),SortOrder=Enum.SortOrder.LayoutOrder},grid)
+local punchTrack,lastTexts={},{}
+local function card(name,color,order,punchy)
+    local frame=create("Frame",{Name=name,BackgroundColor3=colors.Card,BackgroundTransparency=0.3,LayoutOrder=order},grid)
+    corner(frame,4)
+    stroke(frame,color,0.72,1)
+    create("Frame",{Size=UDim2.new(0,2,1,-12),Position=UDim2.new(0,6,0,6),BackgroundColor3=color,BackgroundTransparency=0.3,BorderSizePixel=0},frame)
+    create("TextLabel",{Text=name,Font=Enum.Font.GothamBold,TextSize=10,TextColor3=colors.Muted,Size=UDim2.new(1,-16,0,14),
+        Position=UDim2.fromOffset(14,6),TextXAlignment=Enum.TextXAlignment.Left,BackgroundTransparency=1},frame)
+    local value=create("TextLabel",{Name=name.."Value",Text="?",Font=Enum.Font.GothamBlack,TextSize=16,TextColor3=color,
+        Size=UDim2.new(1,-16,0,26),Position=UDim2.fromOffset(14,24),TextXAlignment=Enum.TextXAlignment.Left,
+        BackgroundTransparency=1,TextWrapped=true},frame)
+    if punchy ~= false then
+        punchTrack[value]=create("UIScale",{},frame)
+        lastTexts[value]=""
     end
-    for _,s in ipairs(sparkles) do
-        s.Obj.TextTransparency=0.52+0.34*math.sin(t*s.Speed+s.Phase)
+    return value
+end
+local bounty=card("BOUNTY",colors.Gold,1)
+local time=card("TIME",colors.Cyan,2,false)
+local kills=card("KILLS",colors.Red,3)
+local earned=card("EARNED",colors.Green,4)
+local function spawnMote()
+    if destroyed then return end
+    local size=math.random(2,4)
+    local pick=math.random()
+    local mote=create("Frame",{AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.new(math.random(),0,1.05,0),
+        Size=UDim2.fromOffset(size,size),BackgroundColor3=pick < 0.45 and colors.Cyan or pick < 0.8 and colors.Red or colors.Purple,
+        BackgroundTransparency=0.3,BorderSizePixel=0,ZIndex=0,Rotation=math.random(0,180)},hud)
+    local drift=(math.random()-0.5)*60
+    TweenService:Create(mote,TweenInfo.new(math.random(20,32)/10,Enum.EasingStyle.Linear),
+        {Position=UDim2.new(math.clamp(mote.Position.X.Scale+drift/560,0,1),drift,-0.08,0),BackgroundTransparency=1,Rotation=mote.Rotation+180}):Play()
+    task.delay(3.5,function() if mote.Parent then mote:Destroy() end end)
+end
+local toggle,tRing,tStroke,tScale
+local fxThread=task.spawn(function()
+    local t0=os.clock()
+    local glitchNext,glitchUntil,moteNext=2.5,0,0.4
+    while not destroyed and gui.Parent do
+        local t=os.clock()-t0
+        hudStrokeGradient.Rotation=(t*70)%360
+        hudGradient.Offset=Vector2.new(math.sin(t*0.6)*0.22,math.cos(t*0.45)*0.12)
+        scan.Position=UDim2.new(0,0,(t*0.24)%1.24-0.12,0)
+        local s=10+math.sin(t*3)*1.7
+        dot.Size=UDim2.fromOffset(s,s)
+        under.Size=UDim2.new(0,18+math.abs(math.sin(t*1.3))*44,0,2)
+        if t>=glitchNext then glitchUntil,glitchNext=t+0.26,t+3+math.random()*3 end
+        if t<glitchUntil then
+            title.Position=UDim2.new(0,16+(math.random()-0.5)*5,(math.random()-0.5)*0.08,0)
+            title.TextColor3=math.floor(t*28)%2 == 0 and colors.Cyan or colors.Red
+        else
+            title.Position=UDim2.new(0,16,0,0)
+            title.TextColor3=colors.White
+        end
+        if t>=moteNext then moteNext=t+0.32+math.random()*0.45;spawnMote() end
+        if toggle and tStroke then
+            local hue=(t*90)%360
+            tStroke.Color=Color3.fromRGB(math.floor(127+127*math.sin(math.rad(hue))),
+                math.floor(127+127*math.sin(math.rad(hue+120))),math.floor(127+127*math.sin(math.rad(hue+240))))
+            tScale.Scale=1+math.sin(t*2.2)*0.04
+        end
+        for label,punch in pairs(punchTrack) do
+            local text=label.Text
+            if lastTexts[label] ~= text then
+                lastTexts[label]=text
+                punch.Scale=1.15
+                TweenService:Create(punch,TweenInfo.new(0.24,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{Scale=1}):Play()
+            end
+        end
+        task.wait(0.03)
     end
 end)
+
+-- ═══ NÚT BẬT/TẮT UI — ANIME GIRL ═══
+toggle=create("CanvasGroup",{Name="CuongBountyHubToggle",Size=UDim2.fromOffset(58,58),
+    AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.new(1,-46,0,90),
+    BackgroundTransparency=1,Active=true,GroupTransparency=0},gui)
+corner(toggle,29)
+tRing=create("Frame",{Size=UDim2.fromScale(1,1),BackgroundColor3=colors.Bg,BackgroundTransparency=0.15,BorderSizePixel=0},toggle)
+circle(tRing)
+tStroke=stroke(tRing,colors.Purple,0.25,2)
+create("UIGradient",{Color=ColorSequence.new({ColorSequenceKeypoint.new(0,colors.Cyan),
+    ColorSequenceKeypoint.new(0.5,colors.Purple),ColorSequenceKeypoint.new(1,colors.Red)})},tStroke)
+if type(env.CuongBountyHubGirlImage) == "string" and env.CuongBountyHubGirlImage:match("^rbxassetid://") then
+    create("ImageLabel",{Size=UDim2.fromScale(0.82,0.82),Position=UDim2.fromScale(0.09,0.09),
+        BackgroundTransparency=1,Image=env.CuongBountyHubGirlImage,ScaleType=Enum.ScaleType.Fit},toggle)
+else
+    local face=create("Frame",{AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(0.5,0.56),
+        Size=UDim2.fromScale(0.56,0.56),BackgroundColor3=Color3.fromRGB(255,224,196),BorderSizePixel=0},toggle)
+    circle(face)
+    local hair=create("Frame",{AnchorPoint=Vector2.new(0.5,0),Position=UDim2.fromScale(0.5,-0.02),
+        Size=UDim2.fromScale(0.72,0.52),BackgroundColor3=Color3.fromRGB(120,80,220),BorderSizePixel=0},toggle)
+    create("UICorner",{CornerRadius=UDim.new(0.5,0)},hair)
+    create("Frame",{AnchorPoint=Vector2.new(0,0.5),Position=UDim2.new(0.1,0,0.55,0),
+        Size=UDim2.fromScale(0.16,0.5),BackgroundColor3=Color3.fromRGB(120,80,220),BorderSizePixel=0},toggle)
+    create("Frame",{AnchorPoint=Vector2.new(1,0.5),Position=UDim2.new(0.9,0,0.55,0),
+        Size=UDim2.fromScale(0.16,0.5),BackgroundColor3=Color3.fromRGB(120,80,220),BorderSizePixel=0},toggle)
+    for _,eyeX in ipairs({0.38,0.62}) do
+        create("Frame",{AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(eyeX,0.56),
+            Size=UDim2.fromScale(0.09,0.14),BackgroundColor3=colors.Cyan,BorderSizePixel=0},toggle)
+    end
+    for _,bx in ipairs({0.28,0.72}) do
+        create("Frame",{AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(bx,0.68),
+            Size=UDim2.fromScale(0.08,0.05),BackgroundColor3=Color3.fromRGB(255,105,150),
+            BackgroundTransparency=0.45,BorderSizePixel=0},toggle)
+    end
+end
+tScale=create("UIScale",{},toggle)
+
 local debugOpen=false
-local uiVisible=true
-local UI_ZOOM=1.35
 local windows,handles,details,sections,moved={},{},{},{},{}
 for i=1,2 do
     windows[i]=create("Frame",{Name=i == 1 and "DebugPanel" or "DebugPanelRight",Visible=false,
         AnchorPoint=Vector2.new(i-1,0),Position=UDim2.new(i-1,i == 1 and 12 or -12,0,12),Size=UDim2.fromOffset(500,850),
-        BackgroundColor3=colors.Bg,BackgroundTransparency=0.05,BorderSizePixel=0,Active=true},gui)
-    corner(windows[i],8);stroke(windows[i],colors.Border,0.55,1.2)
+        BackgroundColor3=colors.Bg,BackgroundTransparency=0.04,BorderSizePixel=0,Active=true},gui)
+    corner(windows[i],6)
+    stroke(windows[i],colors.Border,0.5,1.2)
+    create("UIGradient",{Color=ColorSequence.new(Color3.fromRGB(10,13,30),Color3.fromRGB(18,10,38)),Rotation=115},windows[i])
     handles[i]=create("Frame",{Name="DebugHandle"..i,Position=UDim2.fromOffset(0,0),
         Size=UDim2.new(1,0,0,36),BackgroundTransparency=1,Active=true},windows[i])
 end
@@ -6838,13 +5316,15 @@ function api:Destroy()
     if destroyed then return end
     destroyed=true
     if thread and thread ~= coroutine.running() then pcall(task.cancel,thread) end
-    thread=nil;dragInput=nil;dragFrame=nil
+    if fxThread and fxThread ~= coroutine.running() then pcall(task.cancel,fxThread) end
+    thread,fxThread=nil,nil;dragInput=nil;dragFrame=nil
     for _,connection in ipairs(connections) do connection:Disconnect() end
     table.clear(connections)
     if viewportConnection then viewportConnection:Disconnect();viewportConnection=nil end
     gui:Destroy()
     if env.AutoBountyTestUI == self then env.AutoBountyTestUI=nil end
-    if _G.CuongDZHubInstance == self then _G.CuongDZHubInstance=nil end
+    if env.CuongBountyHubUI == self then env.CuongBountyHubUI=nil end
+    if _G.CuongBountyHubInstance == self then _G.CuongBountyHubInstance=nil end
 end
 local function availableSize()
     local size=gui.AbsoluteSize
@@ -6863,7 +5343,7 @@ local function contain(window,viewport)
 end
 local function updateScale()
     local viewport=availableSize()
-    scale.Scale=viewport and math.min(math.clamp(viewport.Y/1080,0.75,1.25)*UI_ZOOM,math.max(0.1,(viewport.X-24)/650)) or UI_ZOOM
+    scale.Scale=viewport and math.min(math.clamp(viewport.Y/1080,0.75,1.25),math.max(0.1,(viewport.X-24)/560)) or 1
     local top=12
     for i,window in ipairs(windows) do
         local limit=i == 1 and 670 or 380
@@ -6906,6 +5386,37 @@ connect(input.InputChanged,function(event)
     if dragFrame ~= hud then contain(dragFrame,availableSize()) end
 end)
 connect(input.InputEnded,function(event) if event == dragInput then dragInput,dragFrame=nil,nil end end)
+local uiVisible=true
+local function setUI(visible)
+    uiVisible=visible
+    hud.Visible=visible
+    if not visible then
+        for _,window in ipairs(windows) do window.Visible=false end
+        debugOpen=false
+        debugButton.Text="DEBUG"
+    elseif debugOpen then
+        for _,window in ipairs(windows) do window.Visible=true end
+    end
+    tScale.Scale=0
+    TweenService:Create(tScale,TweenInfo.new(0.28,Enum.EasingStyle.Back,Enum.EasingDirection.Out),{Scale=1}):Play()
+end
+local tDrag,tDragStart,tDragPos,tMoved
+connect(toggle.InputBegan,function(event)
+    if event.UserInputType == Enum.UserInputType.MouseButton1 or event.UserInputType == Enum.UserInputType.Touch then
+        tDrag,tDragStart,tDragPos,tMoved=event,event.Position,toggle.Position,false
+    end
+end)
+connect(input.InputChanged,function(event)
+    if not tDrag or not (event == tDrag or tDrag.UserInputType == Enum.UserInputType.MouseButton1 and event.UserInputType == Enum.UserInputType.MouseMovement) then return end
+    local delta=event.Position-tDragStart
+    if delta.Magnitude > 6 then tMoved=true end
+    toggle.Position=UDim2.new(tDragPos.X.Scale,tDragPos.X.Offset+delta.X,tDragPos.Y.Scale,tDragPos.Y.Offset+delta.Y)
+end)
+connect(input.InputEnded,function(event)
+    if event ~= tDrag then return end
+    tDrag=nil
+    if not tMoved then setUI(not uiVisible) end
+end)
 local function number(value)
     value=tonumber(value)
     if not value or value ~= value or math.abs(value) == math.huge then return "?" end
@@ -6985,7 +5496,6 @@ local function render(state, tab)
             "V4: " .. show(state.V4Status) .. " | Busy: " .. flag(state.V4Busy),
             "V3: " .. show(state.V3Status) .. " | Combat: " .. flag(state.InCombat),
             "Hop: " .. show(state.HopStatus) .. " | Busy: " .. flag(state.HopBusy),
-            "Fruit: " .. show(state.FruitStatus) .. " | Rolled: " .. (state.RandomFruits or 0) .. " | Stored: " .. (state.StoredFruits or 0),
             "Hop escape: " .. flag(state.HopEscape) .. " | Sky ready: " .. flag(state.HopSkyReady),
             "Bounty risk: " .. show(state.HopRisk) .. " | In combat: " .. flag(state.InCombat),
             "Cache: "..show(state.HopCacheStatus).." | Còn "..(state.HopCached or 0).." | Tuổi "..age(state.HopCacheAt),
@@ -7029,7 +5539,7 @@ local function render(state, tab)
 end
 local function rich(text)
     text=tostring(text):gsub("&","&amp;"):gsub("<","&lt;"):gsub(">","&gt;")
-    return text:gsub("%[([^\n%[%]]+)%]",'<font color="#F59E0B"><b>%1</b></font>')
+    return text:gsub("%[([^\n%[%]]+)%]",'<font color="#00E1FF"><b>%1</b></font>')
 end
 local function refreshDebug()
     if not debugOpen then return end
@@ -7038,9 +5548,9 @@ local function refreshDebug()
     for _,field in ipairs({"HopEscape","HopBusy","HealthRetreat","PvpEnabling","V4Busy","NativeSkillMotion","TravelBusy","PortalHold","GravityTpActive","DodgeBusy","DodgeLocked","Casting"}) do
         if state[field] then locks[#locks+1]=field end
     end
-    local phase=not env.AutoBounty and "CHƯA CÓ RUNTIME" or state.VenomBusy and ("VENOM BOW: "..show(state.VenomStatus)) or state.HopEscape and "ĐANG HOP / RÚT LUI"
+    local phase=not env.AutoBounty and "CHƯA CÓ RUNTIME" or state.HopEscape and "ĐANG HOP / RÚT LUI"
         or not state.Ready and "CHỜ READY" or not state.Target and "CHỜ TARGET" or "ĐANG SĂN TARGET"
-    local reason=state.VenomBusy and state.MovementStatus or state.HopEscape and state.HopStatus or state.AttackMode == "FruitInstantKill" and state.AttackStatus or state.ComboStatus
+    local reason=state.HopEscape and state.HopStatus or state.AttackMode == "FruitInstantKill" and state.AttackStatus or state.ComboStatus
     summary.Text=phase.." • "..show(reason).."\nCờ: "..(#locks > 0 and table.concat(locks,", ") or "không có")
     summary.TextColor3=tostring(reason):find("ERROR",1,true) and colors.Red or state.HopEscape and colors.Gold or state.Ready and colors.Green or colors.Muted
     identity.Text="Executor: "..executor.." | Build: "..show(state.Build).."\nReady: "..flag(state.Ready).." | Target: "..(state.Target and state.Target.Name or "không có")
@@ -7055,7 +5565,7 @@ local function refreshDebug()
 end
 connect(debugButton.Activated,function()
     debugOpen=not debugOpen
-    for _,window in ipairs(windows) do window.Visible=debugOpen and uiVisible end
+    for _,window in ipairs(windows) do window.Visible=debugOpen end
     debugButton.Text=debugOpen and "ĐÓNG" or "DEBUG"
     updateScale();refreshDebug()
 end)
@@ -7065,66 +5575,11 @@ connect(resetButton.Activated,function()
     webhook:Reset()
     time.Text,kills.Text,earned.Text="00:00:00","0","+0"
 end)
-local function syncAutoExec()
-    local cfg=env.Config
-    local on=not (cfg and (cfg.AutoReExec == false or cfg.AutoExec == false))
-    autoExecButton.Text=on and "AUTO: ON" or "AUTO: OFF"
-    local c=on and colors.Pink or colors.Muted
-    autoExecButton.TextColor3=c
-    autoExecButton.BackgroundColor3=on and colors.Pink or colors.Card
-    autoExecStroke.Color=c
-end
-local function syncFruitAuto()
-    local cfg=env.Config
-    local on=not (cfg and cfg.AutoRandomFruit == false and cfg.AutoStoreFruit == false)
-    fruitButton.Text=on and "RANDOM: ON" or "RANDOM: OFF"
-    fruitButton.TextColor3=on and Color3.fromRGB(255,255,255) or colors.Muted
-    fruitButton.BackgroundColor3=on and Color3.fromRGB(124,58,237) or Color3.fromRGB(70,40,70)
-    fruitStroke.Color=on and Color3.fromRGB(255,255,255) or colors.Muted
-end
-syncAutoExec();syncFruitAuto()
-connect(autoExecButton.Activated,function()
-    local cfg=env.Config
-    local current=not (cfg and (cfg.AutoReExec == false or cfg.AutoExec == false))
-    local nextVal=not current
-    if type(cfg) == "table" then cfg.AutoReExec,cfg.AutoExec=nextVal,nextVal end
-    local state=env.AutoBounty
-    if state and type(state.SetAutoExec) == "function" then state:SetAutoExec(nextVal) end
-    syncAutoExec()
-    refreshDebug()
-end)
-connect(fruitButton.Activated,function()
-    local cfg=env.Config
-    local current=not (cfg and cfg.AutoRandomFruit == false and cfg.AutoStoreFruit == false)
-    local nextVal=not current
-    if type(cfg) == "table" then cfg.AutoRandomFruit,cfg.AutoStoreFruit=nextVal,nextVal end
-    local state=env.AutoBounty
-    if state and type(state.SetFruitAuto) == "function" then state:SetFruitAuto(nextVal) end
-    syncFruitAuto()
-    refreshDebug()
-end)
 connect(skipButton.Activated,function()
     local state=env.AutoBounty
     if state and type(state.SkipTarget) == "function" then state:SkipTarget();refreshDebug() end
 end)
-local uiToggle=create("TextButton",{Name="UIToggle",Text="UI: ON",Font=Enum.Font.GothamBlack,TextSize=13,TextColor3=Color3.fromRGB(255,255,255),
-    Size=UDim2.fromOffset(84,34),Position=UDim2.new(0,12,0,64),BackgroundColor3=Color3.fromRGB(124,58,237),BackgroundTransparency=0.05,
-    BorderSizePixel=0,ZIndex=20,AutoButtonColor=true},gui)
-corner(uiToggle,12);stroke(uiToggle,Color3.fromRGB(255,255,255),0.1,1.6)
-local function setUiVisible(on)
-    uiVisible=on==true
-    hud.Visible=uiVisible
-    for _,window in ipairs(windows) do window.Visible=debugOpen and uiVisible end
-    uiToggle.Text=uiVisible and "UI: ON" or "UI: OFF"
-    uiToggle.BackgroundColor3=uiVisible and Color3.fromRGB(124,58,237) or Color3.fromRGB(70,40,70)
-end
-connect(uiToggle.Activated,function() setUiVisible(not uiVisible) end)
-connect(input.InputBegan,function(event,processed)
-    if processed then return end
-    if event.KeyCode == Enum.KeyCode.RightControl or event.KeyCode == Enum.KeyCode.RightShift then setUiVisible(not uiVisible) end
-end)
-env.AutoBountyTestUI=api;_G.CuongDZHubInstance=api
-pcall(print,"[CuongDZ] UI Loaded - Build v3 (RANDOM fruit button)")
+env.AutoBountyTestUI=api;env.CuongBountyHubUI=api;_G.CuongBountyHubInstance=api
 thread=task.defer(function()
     while not destroyed and gui.Parent do
         local state=env.AutoBounty or {}
@@ -7139,25 +5594,12 @@ thread=task.defer(function()
         local seconds=tonumber(webhook.ActiveSeconds or stats.TotalActiveTime) or 0
         seconds=seconds == seconds and math.abs(seconds) < math.huge and math.max(0,math.floor(seconds)) or 0
         time.Text=string.format("%02d:%02d:%02d",math.floor(seconds/3600),math.floor(seconds/60)%60,seconds%60)
-        live.Text=webhook.Status == "STOPPED" and "STOP" or state.VenomBusy and "VENOM" or state.Ready and "LIVE" or "WAIT"
-        local color=live.Text == "LIVE" and colors.Green or live.Text == "VENOM" and colors.Pink or live.Text == "STOP" and colors.Muted or colors.Gold
+        live.Text=webhook.Status == "STOPPED" and "STOP" or state.Ready and "LIVE" or "WAIT"
+        local color=live.Text == "LIVE" and colors.Green or live.Text == "STOP" and colors.Muted or colors.Gold
         live.TextColor3,badge.BackgroundColor3,badgeDot.BackgroundColor3,dot.BackgroundColor3=color,color,color,color
-        syncAutoExec();syncFruitAuto()
         refreshDebug()
         task.wait(0.3)
     end
     api:Destroy()
 end)
 return api
-]======]
-local __env = type(getgenv) == "function" and getgenv() or _G
-local __cfg = type(__env.Config) == "table" and __env.Config or nil
-local __hasUrl = (__cfg and (type(__cfg.ScriptURL) == "string" and __cfg.ScriptURL:match("^https?://") or type(__cfg.AutoExecURL) == "string" and __cfg.AutoExecURL:match("^https?://")))
-    or (type(__env.AutoBountyHopUrl) == "string" and __env.AutoBountyHopUrl:match("^https?://"))
-    or (__cfg and type(__cfg.ScriptFile) == "string" and __cfg.ScriptFile ~= "")
-    or (type(__env.AutoBountyHopFile) == "string" and __env.AutoBountyHopFile ~= "")
-if not __hasUrl then
-    __env.AutoBountyHopSource = __SRC
-end
-local __loader = loadstring or load
-return assert(__loader(__SRC))()
