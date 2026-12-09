@@ -152,6 +152,7 @@ local S = {
   AimTarget = nil,
   AimActive = false,
   PauseNoclip = false,
+  TempHideHud = false,
 }
 local conns = {}
 local function connect(sig, fn)
@@ -2861,41 +2862,56 @@ local function classifyGachaResponse(...)
   end
   return "unknown", nil, priceBeli, clean
 end
-local function isGachaNpcName(name)
+local function getGachaNpcPriority(name)
   local low = tostring(name or ""):lower()
-  if low:find("barista", 1, true) then return false end
-  if low == "blox fruit dealer" then return false end
-  return low == "blox fruit gacha"
-    or low == "zioles"
-    or low == "cousin"
-    or low:find("gacha", 1, true) ~= nil
-    or low:find("zioles", 1, true) ~= nil
-    or low:find("dealer cousin", 1, true) ~= nil
-    or low:find("random surprise", 1, true) ~= nil
-end
-local function findGachaNpc()
-  for _, folder in ipairs({ Workspace:FindFirstChild("NPCs"), Workspace, RS:FindFirstChild("NPCs") }) do
-    if folder then
-      for _, obj in ipairs(folder:GetChildren()) do
-        if obj:IsA("Model") and isGachaNpcName(obj.Name) then
-          local hrp = obj:FindFirstChild("HumanoidRootPart") or obj:FindFirstChild("Head") or obj.PrimaryPart
-          if hrp and hrp:IsA("BasePart") then
-            return obj, hrp.CFrame
-          end
-          local ok, piv = pcall(obj.GetPivot, obj)
-          if ok and typeof(piv) == "CFrame" then
-            return obj, piv
-          end
-        end
-      end
-    end
-  end
-  return nil, nil
+  if low:find("barista", 1, true) then return 0 end
+  if low == "blox fruit dealer" then return 0 end
+  if low == "blox fruit gacha" then return 100 end
+  if low == "zioles" then return 95 end
+  if low == "cousin" or low:find("dealer cousin", 1, true) then return 90 end
+  if low:find("zioles", 1, true) then return 80 end
+  if low:find("blox fruit", 1, true) and low:find("gacha", 1, true) then return 75 end
+  if low:find("random surprise", 1, true) then return 50 end
+  if low:find("gacha", 1, true) then return 25 end
+  return 0
 end
 local function getFallbackZiolesCF()
   if SEA3_PLACES[game.PlaceId] then return ZIOLES_SEA3_CF end
   if game.PlaceId == 4442272183 then return ZIOLES_SEA2_CF end
   return ZIOLES_SEA1_CF
+end
+local function findGachaNpc()
+  local fallbackPos = getFallbackZiolesCF().Position
+  local bestObj, bestCF, bestScore = nil, nil, -1
+  for _, folder in ipairs({ Workspace:FindFirstChild("NPCs"), Workspace, RS:FindFirstChild("NPCs") }) do
+    if folder then
+      for _, obj in ipairs(folder:GetChildren()) do
+        if obj:IsA("Model") then
+          local prio = getGachaNpcPriority(obj.Name)
+          if prio > 0 then
+            local hrp = obj:FindFirstChild("HumanoidRootPart") or obj:FindFirstChild("Head") or obj.PrimaryPart
+            local cf = nil
+            if hrp and hrp:IsA("BasePart") then
+              cf = hrp.CFrame
+            else
+              local ok, piv = pcall(obj.GetPivot, obj)
+              if ok and typeof(piv) == "CFrame" then cf = piv end
+            end
+            if cf then
+              local dist = (cf.Position - fallbackPos).Magnitude
+              local inWsBonus = obj:IsDescendantOf(Workspace) and 20 or 0
+              local nearBonus = dist < 250 and 30 or (dist < 1000 and 10 or 0)
+              local score = prio + inWsBonus + nearBonus - math.min(dist * 0.001, 15)
+              if score > bestScore then
+                bestObj, bestCF, bestScore = obj, cf, score
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+  return bestObj, bestCF
 end
 local function isEffectivelyVisible(guiObj)
   local cur = guiObj
@@ -2924,51 +2940,63 @@ local function extractButtonLabel(btn)
   end
   return table.concat(parts, " "):gsub("<[^>]+>", ""):lower()
 end
-local function clickGuiButtonReliable(btn)
+local function clickGuiButtonReliable(btn, forceVim)
   if not (btn and btn:IsA("GuiButton") and isEffectivelyVisible(btn)) then return false end
   local sz = btn.AbsoluteSize
   local pos = btn.AbsolutePosition
   if sz.X < 4 or sz.Y < 4 then return false end
-  local sg = btn:FindFirstAncestorOfClass("ScreenGui")
-  local insetY = 0
-  if sg and not sg.IgnoreGuiInset then
-    local okIn, ins = pcall(function() return GuiService:GetGuiInset() end)
-    if okIn and typeof(ins) == "Vector2" then insetY = ins.Y end
-  end
-  if VIM then
-    local cx = math.floor(pos.X + sz.X * 0.5)
-    local cy = math.floor(pos.Y + sz.Y * 0.5 + insetY)
-    pcall(function()
-      VIM:SendMouseMoveEvent(cx, cy, game)
-      task.wait(0.02)
-      VIM:SendMouseButtonEvent(cx, cy, 0, true, game, 1)
-      task.wait(0.05)
-      VIM:SendMouseButtonEvent(cx, cy, 0, false, game, 1)
-    end)
-  end
-  local fireSig = env.firesignal or firesignal
-  local getConns = env.getconnections or getconnections
-  local getId = getthreadidentity or getidentity
-  local setId = setthreadidentity or setidentity
-  local prevId, switched = nil, false
-  if type(getId) == "function" and type(setId) == "function" then
-    local ok, cur = pcall(getId)
-    if ok and type(cur) == "number" and cur ~= 2 and pcall(setId, 2) then
-      prevId, switched = cur, true
-    end
-  end
-  if type(fireSig) == "function" then
-    pcall(fireSig, btn.Activated)
-    pcall(fireSig, btn.MouseButton1Click)
-  elseif type(getConns) == "function" then
-    for _, sig in ipairs({ btn.Activated, btn.MouseButton1Click }) do
-      local ok, list = pcall(getConns, sig)
-      if ok and type(list) == "table" then
-        for _, c in ipairs(list) do pcall(function() c:Fire() end) end
+  local firedViaSignal = false
+  if not forceVim then
+    local fireSig = env.firesignal or firesignal
+    local getConns = env.getconnections or getconnections
+    local getId = getthreadidentity or getidentity
+    local setId = setthreadidentity or setidentity
+    local prevId, switched = nil, false
+    if type(getId) == "function" and type(setId) == "function" then
+      local ok, cur = pcall(getId)
+      if ok and type(cur) == "number" and cur ~= 2 and pcall(setId, 2) then
+        prevId, switched = cur, true
       end
     end
+    if type(getConns) == "function" then
+      for _, sig in ipairs({ btn.Activated, btn.MouseButton1Click }) do
+        local ok, list = pcall(getConns, sig)
+        if ok and type(list) == "table" and #list > 0 then
+          for _, c in ipairs(list) do pcall(function() c:Fire() end) end
+          firedViaSignal = true
+          break
+        end
+      end
+    elseif type(fireSig) == "function" then
+      if pcall(fireSig, btn.Activated) then
+        firedViaSignal = true
+      elseif pcall(fireSig, btn.MouseButton1Click) then
+        firedViaSignal = true
+      end
+    end
+    if switched then pcall(setId, prevId) end
   end
-  if switched then pcall(setId, prevId) end
+  if (forceVim or not firedViaSignal) and VIM then
+    local sg = btn:FindFirstAncestorOfClass("ScreenGui")
+    local insetY = 0
+    if sg and not sg.IgnoreGuiInset then
+      local okIn, ins = pcall(function() return GuiService:GetGuiInset() end)
+      if okIn and typeof(ins) == "Vector2" then insetY = ins.Y end
+    end
+    local cx = math.floor(pos.X + sz.X * 0.5)
+    local cy = math.floor(pos.Y + sz.Y * 0.5 + insetY)
+    local prevHide = S.TempHideHud
+    S.TempHideHud = true
+    task.wait(0.03)
+    pcall(function()
+      VIM:SendMouseMoveEvent(cx, cy, game)
+      task.wait(0.03)
+      VIM:SendMouseButtonEvent(cx, cy, 0, true, game, 1)
+      task.wait(0.06)
+      VIM:SendMouseButtonEvent(cx, cy, 0, false, game, 1)
+    end)
+    S.TempHideHud = prevHide
+  end
   return true
 end
 local function snapshotVisibleGuiObjects()
@@ -2986,9 +3014,86 @@ local function snapshotVisibleGuiObjects()
   end
   return map
 end
-local function driveOpenGachaUI(preVisibleMap)
+local function isDialogueOpen()
   local pg = lp:FindFirstChildOfClass("PlayerGui")
-  if not pg then return false, "" end
+  local main = pg and pg:FindFirstChild("Main")
+  local dlg = main and main:FindFirstChild("Dialogue")
+  return dlg ~= nil and dlg:IsA("GuiObject") and isEffectivelyVisible(dlg)
+end
+local function readDialogueCooldownText()
+  local pg = lp:FindFirstChildOfClass("PlayerGui")
+  local main = pg and pg:FindFirstChild("Main")
+  local dlg = main and main:FindFirstChild("Dialogue")
+  if not (dlg and dlg:IsA("GuiObject") and isEffectivelyVisible(dlg)) then return "" end
+  local chunks = {}
+  for _, d in ipairs(dlg:GetDescendants()) do
+    if d:IsA("TextLabel") and isEffectivelyVisible(d) and type(d.Text) == "string" and d.Text ~= "" then
+      local clean = d.Text:gsub("<[^>]+>", "")
+      local low = clean:lower()
+      if low:find("come back", 1, true)
+        or low:find("cooldown", 1, true)
+        or low:find("please wait", 1, true)
+        or low:find("you must wait", 1, true)
+        or low:find("have to wait", 1, true)
+        or low:find("try again in", 1, true)
+        or low:find("already bought", 1, true)
+        or low:find("not enough", 1, true)
+        or low:find("money", 1, true)
+        or low:find("level 50", 1, true)
+        or clean:match("%d+:%d+") then
+        chunks[#chunks + 1] = clean
+      end
+    end
+  end
+  return table.concat(chunks, " | ")
+end
+local function scoreGachaButton(obj, lbl)
+  local forbidden = lbl:find("bank", 1, true)
+    or lbl:find("save", 1, true)
+    or lbl:find("robux", 1, true)
+    or lbl:find("r$", 1, true)
+    or lbl:find("gift", 1, true)
+    or lbl:find("cancel", 1, true)
+    or lbl:find("nevermind", 1, true)
+    or lbl:find("close", 1, true)
+    or lbl:find("exit", 1, true)
+    or lbl:find("back", 1, true)
+    or lbl:find("odds", 1, true)
+    or lbl:find("info", 1, true)
+    or lbl:find("store", 1, true)
+    or lbl:find("drop", 1, true)
+    or lbl:find("pass", 1, true)
+    or lbl:find("2x", 1, true)
+    or lbl:find("okay", 1, true)
+    or lbl:find("ok!", 1, true)
+    or lbl:find("aw", 1, true)
+    or (lbl:match("%f[%a]no%f[%A]") ~= nil)
+  if forbidden then return 0 end
+  if lbl:find("roll a fruit", 1, true) or lbl:find("random fruit", 1, true) then
+    return 100
+  elseif lbl:find("purchase", 1, true) or lbl:find("buy", 1, true) or lbl:find("roll", 1, true)
+    or lbl:find("spin", 1, true) or lbl:find("random", 1, true) or lbl:find("mua", 1, true)
+    or lbl:find("quay", 1, true) then
+    return 90
+  elseif lbl:match("%$%s*[%d,]+") or lbl:match("[%d,]+%s*beli") then
+    return 88
+  elseif lbl:find("confirm", 1, true) or lbl:find("agree", 1, true) or lbl:find("yes", 1, true)
+    or lbl:find("accept", 1, true) or lbl:find("sure", 1, true) or lbl:find("beli", 1, true)
+    or lbl:find("gacha", 1, true) then
+    return 80
+  elseif lbl:find("talk", 1, true) or lbl:find("standard", 1, true) or lbl:find("normal", 1, true)
+    or lbl:find("fruit", 1, true) then
+    return 72
+  elseif obj.Name == "Option1" then
+    return 65
+  elseif obj.Name == "Option2" then
+    return 55
+  end
+  return 0
+end
+local function driveOpenGachaUI(preVisibleMap, forceVim)
+  local pg = lp:FindFirstChildOfClass("PlayerGui")
+  if not pg then return false, "", nil end
   local uiTexts = {}
   local candidates = {}
   local function isGachaRelatedContainer(obj)
@@ -2996,12 +3101,13 @@ local function driveOpenGachaUI(preVisibleMap)
     while cur and cur ~= pg do
       local nm = cur.Name:lower()
       if nm == "dialogue" or nm:find("gacha", 1, true) or nm:find("zioles", 1, true)
-        or nm:find("cousin", 1, true) or nm:find("fruitshop", 1, true) or nm:find("roll", 1, true) then
+        or nm:find("cousin", 1, true) or nm:find("fruitshop", 1, true) or nm:find("roll", 1, true)
+        or nm:find("prompt", 1, true) then
         return true
       end
       cur = cur.Parent
     end
-    return not preVisibleMap[obj]
+    return preVisibleMap ~= nil and not preVisibleMap[obj]
   end
   for _, sg in ipairs(pg:GetChildren()) do
     if sg:IsA("ScreenGui") and sg.Enabled and sg.Name ~= "CuongDzHubUI" then
@@ -3013,34 +3119,9 @@ local function driveOpenGachaUI(preVisibleMap)
           end
         elseif obj:IsA("GuiButton") and isEffectivelyVisible(obj) and isGachaRelatedContainer(obj) then
           local lbl = extractButtonLabel(obj)
-          local forbidden = lbl:find("bank", 1, true)
-            or lbl:find("save", 1, true)
-            or lbl:find("robux", 1, true)
-            or lbl:find("gift", 1, true)
-            or lbl:find("cancel", 1, true)
-            or lbl:find("nevermind", 1, true)
-            or lbl:find("close", 1, true)
-            or lbl:find("exit", 1, true)
-            or lbl:find("back", 1, true)
-            or lbl:find("odds", 1, true)
-            or lbl:find("info", 1, true)
-            or (lbl:match("%f[%a]no%f[%A]") ~= nil)
-          if not forbidden then
-            local score = 0
-            if lbl:find("roll a fruit", 1, true) or lbl:find("random fruit", 1, true) then
-              score = 100
-            elseif lbl:find("buy", 1, true) or lbl:find("roll", 1, true) or lbl:find("spin", 1, true)
-              or lbl:find("random", 1, true) or lbl:find("mua", 1, true) or lbl:find("quay", 1, true) then
-              score = 85
-            elseif lbl:find("confirm", 1, true) or lbl:find("agree", 1, true) or lbl:find("yes", 1, true)
-              or lbl:find("accept", 1, true) or lbl:find("sure", 1, true) or lbl:find("beli", 1, true) then
-              score = 75
-            elseif obj.Name == "Option1" and not lbl:find("okay", 1, true) and not lbl:find("aw", 1, true) then
-              score = 65
-            end
-            if score > 0 then
-              candidates[#candidates + 1] = { Btn = obj, Score = score, Label = lbl }
-            end
+          local score = scoreGachaButton(obj, lbl)
+          if score > 0 then
+            candidates[#candidates + 1] = { Btn = obj, Score = score, Label = lbl }
           end
         end
       end
@@ -3048,10 +3129,12 @@ local function driveOpenGachaUI(preVisibleMap)
   end
   table.sort(candidates, function(a, b) return a.Score > b.Score end)
   local clickedAny = false
+  local clickedLbl = nil
   if #candidates > 0 then
-    clickedAny = clickGuiButtonReliable(candidates[1].Btn)
+    clickedLbl = candidates[1].Label
+    clickedAny = clickGuiButtonReliable(candidates[1].Btn, forceVim)
   end
-  return clickedAny, table.concat(uiTexts, " | ")
+  return clickedAny, table.concat(uiTexts, " | "), clickedLbl
 end
 local function closeOpenGachaUI(preVisibleMap)
   local pg = lp:FindFirstChildOfClass("PlayerGui")
@@ -3062,10 +3145,10 @@ local function closeOpenGachaUI(preVisibleMap)
         if obj:IsA("GuiButton") and isEffectivelyVisible(obj) then
           local lbl = extractButtonLabel(obj)
           local inDlg = obj:FindFirstAncestor("Dialogue") ~= nil
-            or not preVisibleMap[obj]
+            or (preVisibleMap ~= nil and not preVisibleMap[obj])
           if inDlg and (obj.Name == "Cancel" or lbl:find("close", 1, true) or lbl:find("cancel", 1, true)
             or lbl:find("exit", 1, true) or lbl:find("nevermind", 1, true) or lbl:find("okay", 1, true)) then
-            clickGuiButtonReliable(obj)
+            clickGuiButtonReliable(obj, false)
             task.wait(0.1)
           end
         end
@@ -3073,38 +3156,139 @@ local function closeOpenGachaUI(preVisibleMap)
     end
   end
 end
-local function tryInvokeModernNetGacha()
+local function invokeAnyRemoteTimeout(remote, timeoutSec, ...)
+  if not remote then return false, nil end
+  local done, packed = false, nil
+  local args = table.pack(...)
+  local th = task.spawn(function()
+    packed = table.pack(pcall(function()
+      if remote:IsA("RemoteFunction") then
+        return remote:InvokeServer(table.unpack(args, 1, args.n))
+      elseif remote:IsA("RemoteEvent") then
+        remote:FireServer(table.unpack(args, 1, args.n))
+        return true
+      end
+    end))
+    done = true
+  end)
+  local deadline = os.clock() + (timeoutSec or 2.5)
+  while not done and not S.Destroyed and os.clock() < deadline do
+    task.wait(0.05)
+  end
+  if not done then
+    pcall(task.cancel, th)
+    return false, "TIMEOUT"
+  end
+  return table.unpack(packed, 1, packed.n)
+end
+local function tryInvokeModernNetGacha(beforeSet, startBeli)
+  local containers = {}
   local mods = RS:FindFirstChild("Modules")
   local net = mods and mods:FindFirstChild("Net")
-  if not net then return end
-  for _, child in ipairs(net:GetChildren()) do
-    if child:IsA("RemoteFunction") then
-      local low = child.Name:lower()
-      if (low:find("gacha", 1, true) or low:find("zioles", 1, true) or low:find("cousin", 1, true) or low:find("rollfruit", 1, true))
-        and not low:find("robux", 1, true) and not low:find("dlc", 1, true) and not low:find("bank", 1, true) then
-        pcall(function()
-          task.spawn(function()
-            pcall(function() child:InvokeServer("Roll") end)
-            pcall(function() child:InvokeServer("Buy") end)
-            pcall(function() child:InvokeServer() end)
-          end)
-        end)
+  if net then containers[#containers + 1] = net end
+  if Remotes then containers[#containers + 1] = Remotes end
+  local lastReply = nil
+  for _, rootBox in ipairs(containers) do
+    for _, child in ipairs(rootBox:GetDescendants()) do
+      if child:IsA("RemoteFunction") or child:IsA("RemoteEvent") then
+        local low = child.Name:lower()
+        local isGacha = low:find("gacha", 1, true) or low:find("zioles", 1, true)
+          or low:find("cousin", 1, true) or low:find("rollfruit", 1, true)
+        local isUnsafe = low:find("robux", 1, true) or low:find("dlc", 1, true)
+          or low:find("bank", 1, true) or low:find("gift", 1, true) or low:find("stock", 1, true)
+        if isGacha and not isUnsafe then
+          for _, argList in ipairs({ { "Buy" }, { "Roll" }, { "Spin" }, { "Random" }, {} }) do
+            local ok, r1 = invokeAnyRemoteTimeout(child, 2.2, table.unpack(argList))
+            if ok and r1 ~= nil and r1 ~= "TIMEOUT" then lastReply = r1 end
+            task.wait(0.15)
+            local nfNow = findNewPhysicalFruit(beforeSet)
+            local bCur = readBeliAndLevel()
+            if nfNow or (startBeli > 0 and bCur < startBeli) then
+              return true, lastReply
+            end
+          end
+        end
       end
     end
   end
+  return false, lastReply
+end
+local function lockCameraOnNpc(npcPos, frontDir)
+  local cam = Workspace.CurrentCamera
+  if not cam then return nil end
+  local saved = { Type = cam.CameraType, CF = cam.CFrame }
+  local fDir = (frontDir and frontDir.Magnitude > 0.1) and frontDir.Unit or Vector3.new(0, 0, 1)
+  local rightDir = fDir:Cross(Vector3.new(0, 1, 0))
+  rightDir = rightDir.Magnitude > 0.1 and rightDir.Unit or Vector3.new(1, 0, 0)
+  local lookAtPos = npcPos + Vector3.new(0, 1.35, 0)
+  local camPos = npcPos + fDir * 6.0 + rightDir * 1.4 + Vector3.new(0, 2.1, 0)
+  pcall(function()
+    cam.CameraType = Enum.CameraType.Scriptable
+    cam.CFrame = CFrame.lookAt(camPos, lookAtPos)
+  end)
+  return saved
+end
+local function restoreCameraState(saved)
+  if not saved then return end
+  local cam = Workspace.CurrentCamera
+  if not cam then return end
+  pcall(function()
+    cam.CameraType = saved.Type or Enum.CameraType.Custom
+  end)
+end
+local function clickNpcOnScreen(npcModel, npcCF)
+  if not VIM then return false end
+  local cam = Workspace.CurrentCamera
+  if not cam then return false end
+  local aimPoints = {}
+  if npcModel then
+    for _, partName in ipairs({ "UpperTorso", "Torso", "HumanoidRootPart", "Head" }) do
+      local p = npcModel:FindFirstChild(partName)
+      if p and p:IsA("BasePart") then
+        aimPoints[#aimPoints + 1] = p.Position
+      end
+    end
+  end
+  if #aimPoints == 0 and npcCF then
+    aimPoints[1] = npcCF.Position + Vector3.new(0, 1.4, 0)
+    aimPoints[2] = npcCF.Position + Vector3.new(0, 0.4, 0)
+  end
+  local prevHide = S.TempHideHud
+  S.TempHideHud = true
+  task.wait(0.05)
+  local clicked = false
+  for _, pt in ipairs(aimPoints) do
+    local vpt, onScreen = cam:WorldToViewportPoint(pt)
+    if onScreen and vpt.Z > 0.5 then
+      pcall(function()
+        VIM:SendMouseMoveEvent(math.floor(vpt.X), math.floor(vpt.Y), game)
+        task.wait(0.03)
+        VIM:SendMouseButtonEvent(math.floor(vpt.X), math.floor(vpt.Y), 0, true, game, 1)
+        task.wait(0.07)
+        VIM:SendMouseButtonEvent(math.floor(vpt.X), math.floor(vpt.Y), 0, false, game, 1)
+      end)
+      clicked = true
+      task.wait(0.28)
+      if isDialogueOpen() then break end
+    end
+  end
+  S.TempHideHud = prevHide
+  return clicked
 end
 local function executeGachaRollAttempt(nearNpcModel, nearNpcCF)
   local beforeSet, _ = snapshotPhysicalFruits()
   local beliBefore, lv = readBeliAndLevel()
   if lv > 0 and lv < 50 then
-    return "low_level", nil
+    return "low_level", nil, "lv<50"
   end
   if beliBefore > 0 and beliBefore < 20000 then
-    return "lack_beli", nil
+    return "lack_beli", nil, "beli<20k"
   end
   local sinceClock = os.clock()
   local preVisibleMap = nearNpcCF and snapshotVisibleGuiObjects() or nil
-  local collectedUiText = ""
+  local dialogueCdText = ""
+  local lastUiBtn = nil
+  local uiOpened = false
   local function waitRollReplication(maxWait)
     local nf = nil
     local bNow = beliBefore
@@ -3122,7 +3306,37 @@ local function executeGachaRollAttempt(nearNpcModel, nearNpcCF)
     return nf, bNow
   end
   local startBeli = beliBefore
-  if nearNpcCF then
+  local okBuy, b1, b2, b3 = false, nil, nil, nil
+  local okChk, c1, c2, c3 = false, nil, nil, nil
+  local netReply = nil
+  -- 1. Thử gọi Remote Cousin + Modern Net trước (kể cả khi đang đứng cạnh NPC)
+  okChk, c1, c2, c3 = invokeCommTimeout(3.5, "Cousin", "Check")
+  local chkNotify = readRecentNotificationText(sinceClock)
+  local chkKind, chkCd, chkPrice = classifyGachaResponse(c1, c2, c3, chkNotify)
+  if chkPrice and startBeli > 0 and startBeli < chkPrice then
+    return "lack_beli", nil, "thiếu " .. tostring(chkPrice)
+  end
+  if chkKind == "cooldown" then
+    return "cooldown", chkCd, "check_cd"
+  end
+  if chkKind == "lack_beli" or chkKind == "low_level" then
+    return chkKind, nil, "check_" .. chkKind
+  end
+  okBuy, b1, b2, b3 = invokeCommTimeout(3.8, "Cousin", "Buy")
+  local newFruit, beliAfter = waitRollReplication(0.8)
+  local rolledOk = (newFruit ~= nil)
+    or (startBeli > 0 and beliAfter < startBeli)
+    or (okBuy and b1 == true)
+  if not rolledOk then
+    local netOk
+    netOk, netReply = tryInvokeModernNetGacha(beforeSet, startBeli)
+    if netOk then
+      newFruit, beliAfter = waitRollReplication(1.5)
+      rolledOk = (newFruit ~= nil) or (startBeli > 0 and beliAfter < startBeli)
+    end
+  end
+  -- 2. Nếu đang đứng cạnh NPC Zioles và Remote chưa quay được -> tương tác trực tiếp mở UI Zioles
+  if not rolledOk and nearNpcCF then
     local firePrompt = env.fireproximityprompt or fireproximityprompt
     local fireClick = env.fireclickdetector or fireclickdetector
     local function fireNearbyPromptsAndDetectors()
@@ -3147,75 +3361,63 @@ local function executeGachaRollAttempt(nearNpcModel, nearNpcCF)
         end
       end
     end
-    fireNearbyPromptsAndDetectors()
-    if VIM then
-      pcall(function()
-        VIM:SendKeyEvent(true, Enum.KeyCode.E, false, game)
-        task.wait(0.12)
-        VIM:SendKeyEvent(false, Enum.KeyCode.E, false, game)
-      end)
-    end
-    task.wait(0.45)
-    local clickedUi, uiTxt = driveOpenGachaUI(preVisibleMap)
-    if uiTxt ~= "" then collectedUiText = collectedUiText .. " | " .. uiTxt end
-    if not clickedUi and VIM then
-      local cam = Workspace.CurrentCamera
-      if cam then
-        local vpt, onScreen = cam:WorldToViewportPoint(nearNpcCF.Position + Vector3.new(0, 1.5, 0))
-        if onScreen then
-          pcall(function()
-            VIM:SendMouseMoveEvent(math.floor(vpt.X), math.floor(vpt.Y), game)
-            task.wait(0.03)
-            VIM:SendMouseButtonEvent(math.floor(vpt.X), math.floor(vpt.Y), 0, true, game, 1)
-            task.wait(0.06)
-            VIM:SendMouseButtonEvent(math.floor(vpt.X), math.floor(vpt.Y), 0, false, game, 1)
-          end)
+    local savedCam = lockCameraOnNpc(nearNpcCF.Position, nearNpcCF.LookVector)
+    local okInteract = pcall(function()
+      fireNearbyPromptsAndDetectors()
+      if VIM then
+        pcall(function()
+          VIM:SendKeyEvent(true, Enum.KeyCode.E, false, game)
+          task.wait(0.15)
+          VIM:SendKeyEvent(false, Enum.KeyCode.E, false, game)
+        end)
+      end
+      task.wait(0.45)
+      local didClick, _, btnLbl = driveOpenGachaUI(preVisibleMap, false)
+      if didClick then
+        uiOpened = true
+        lastUiBtn = btnLbl
+      else
+        -- Khóa lại camera và click trực tiếp lên model Zioles trên màn hình
+        lockCameraOnNpc(nearNpcCF.Position, nearNpcCF.LookVector)
+        clickNpcOnScreen(nearNpcModel, nearNpcCF)
+        task.wait(0.45)
+        if isDialogueOpen() then uiOpened = true end
+      end
+      for step = 1, 6 do
+        local dCd = readDialogueCooldownText()
+        if dCd ~= "" then dialogueCdText = dCd end
+        local useVim = (step % 2 == 0)
+        local stepClick, _, stepBtn = driveOpenGachaUI(preVisibleMap, useVim)
+        if stepClick then
+          uiOpened = true
+          lastUiBtn = stepBtn
+        end
+        local nfNow = findNewPhysicalFruit(beforeSet)
+        local bCur = readBeliAndLevel()
+        if nfNow or (startBeli > 0 and bCur < startBeli) then
+          break
+        end
+        if not stepClick then
+          if step == 1 then
+            lockCameraOnNpc(nearNpcCF.Position, nearNpcCF.LookVector)
+            clickNpcOnScreen(nearNpcModel, nearNpcCF)
+            task.wait(0.45)
+          else
+            break
+          end
+        else
+          task.wait(0.6)
         end
       end
-      pcall(function()
-        VIM:SendKeyEvent(true, Enum.KeyCode.E, false, game)
-        task.wait(0.15)
-        VIM:SendKeyEvent(false, Enum.KeyCode.E, false, game)
-      end)
-      task.wait(0.45)
-    end
-    for _ = 1, 4 do
-      local didClick, stepTxt = driveOpenGachaUI(preVisibleMap)
-      if stepTxt ~= "" then collectedUiText = collectedUiText .. " | " .. stepTxt end
-      local nfNow = findNewPhysicalFruit(beforeSet)
-      local bCur = readBeliAndLevel()
-      if nfNow or (startBeli > 0 and bCur < startBeli) then
-        break
-      end
-      if not didClick then break end
-      task.wait(0.55)
-    end
-    tryInvokeModernNetGacha()
-  end
-  local newFruit, beliAfter = waitRollReplication(nearNpcCF and 1.2 or 0.5)
-  local okBuy, b1, b2, b3 = false, nil, nil, nil
-  local okChk, c1, c2, c3 = false, nil, nil, nil
-  local rolledOk = (newFruit ~= nil) or (startBeli > 0 and beliAfter < startBeli)
-  if not rolledOk then
-    okBuy, b1, b2, b3 = invokeCommTimeout(3.8, "Cousin", "Buy")
-    newFruit, beliAfter = waitRollReplication(0.65)
-    rolledOk = (newFruit ~= nil)
-      or (startBeli > 0 and beliAfter < startBeli)
-      or (okBuy and b1 == true)
-  end
-  if not rolledOk then
-    local preNotify = readRecentNotificationText(sinceClock)
-    local preKind = classifyGachaResponse(b1, b2, b3, preNotify)
-    if preKind ~= "cooldown" and preKind ~= "lack_beli" and preKind ~= "low_level" then
-      task.wait(0.6)
-      okChk, c1, c2, c3 = invokeCommTimeout(3.5, "Cousin", "Check")
-      task.wait(0.9)
-      okBuy, b1, b2, b3 = invokeCommTimeout(3.8, "Cousin", "Buy")
-      if preVisibleMap then
-        local _, stepTxt = driveOpenGachaUI(preVisibleMap)
-        if stepTxt ~= "" then collectedUiText = collectedUiText .. " | " .. stepTxt end
-      end
-      newFruit, beliAfter = waitRollReplication(0.9)
+      local dCdFinal = readDialogueCooldownText()
+      if dCdFinal ~= "" then dialogueCdText = dCdFinal end
+    end)
+    restoreCameraState(savedCam)
+    newFruit, beliAfter = waitRollReplication(2.0)
+    rolledOk = (newFruit ~= nil) or (startBeli > 0 and beliAfter < startBeli)
+    if not rolledOk and okInteract then
+      okBuy, b1, b2, b3 = invokeCommTimeout(3.5, "Cousin", "Buy")
+      newFruit, beliAfter = waitRollReplication(0.8)
       rolledOk = (newFruit ~= nil)
         or (startBeli > 0 and beliAfter < startBeli)
         or (okBuy and b1 == true)
@@ -3245,17 +3447,23 @@ local function executeGachaRollAttempt(nearNpcModel, nearNpcCF)
         task.wait(0.3)
       end
     end
-    return "rolled", nil
+    return "rolled", nil, "ok"
   end
-  if b1 == "TIMEOUT" or (not okBuy and not okChk) then
-    return "timeout", nil
+  if b1 == "TIMEOUT" and c1 == "TIMEOUT" and not uiOpened then
+    return "timeout", nil, "timeout"
   end
   local notifyText = readRecentNotificationText(sinceClock)
-  local kind, cdSec, priceBeli = classifyGachaResponse(b1, b2, b3, c1, c2, c3, notifyText)
-  if priceBeli and startBeli > 0 and startBeli < priceBeli then
-    return "lack_beli", nil
+  if dialogueCdText ~= "" then
+    notifyText = notifyText ~= "" and (notifyText .. " | " .. dialogueCdText) or dialogueCdText
   end
-  return kind, cdSec
+  local kind, cdSec, priceBeli = classifyGachaResponse(b1, b2, b3, c1, c2, c3, netReply, notifyText)
+  if priceBeli and startBeli > 0 and startBeli < priceBeli then
+    return "lack_beli", nil, "thiếu " .. tostring(priceBeli)
+  end
+  local diag = nearNpcCF
+    and (uiOpened and ("UI:" .. tostring(lastUiBtn or "mở"):sub(1, 14)) or ("UI chưa mở|C=" .. tostring(b1 or c1 or "nil"):sub(1, 12)))
+    or ("C=" .. tostring(b1 or c1 or "nil"):sub(1, 14))
+  return kind, cdSec, diag
 end
 local function probeRemoteGacha()
   if Cfg.AutoRandomFruit == false or S.Hopping or visitingNpc or not lp.Team then return end
@@ -3361,11 +3569,11 @@ local function visitNpcAndRollIfDue(callerStage)
     say(stageLabel, "Bay tới đứng cạnh NPC Zioles (Blox Fruit Gacha)...")
     S.FruitRandomInfo = "đang tới NPC Zioles..."
     refreshFruitDisplay()
-    local standOffset = targetCF.LookVector.Magnitude > 0.1 and (targetCF.LookVector * 4.2) or Vector3.new(0, 0, 4.2)
-    local standCF = CFrame.new(targetCF.Position + standOffset + Vector3.new(0, 1.5, 0))
+    local standOffset = targetCF.LookVector.Magnitude > 0.1 and (targetCF.LookVector * 3.5) or Vector3.new(0, 0, 3.5)
+    local standCF = CFrame.new(targetCF.Position + standOffset + Vector3.new(0, 1.0, 0))
     travel(standCF)
     local npcModel, liveCF = nil, nil
-    local streamEnd = os.clock() + 2.5
+    local streamEnd = os.clock() + 3.0
     while S.Running and not S.Destroyed and not S.Hopping and os.clock() < streamEnd do
       npcModel, liveCF = findGachaNpc()
       if npcModel and liveCF and npcModel:IsDescendantOf(Workspace) then break end
@@ -3373,12 +3581,13 @@ local function visitNpcAndRollIfDue(callerStage)
     end
     if liveCF then
       targetCF = liveCF
-      local frontOff = liveCF.LookVector.Magnitude > 0.1 and (liveCF.LookVector * 4.0) or Vector3.new(0, 0, 4.0)
-      local exactFrontPos = liveCF.Position + frontOff + Vector3.new(0, 1.0, 0)
-      local rNow = root()
-      if rNow and (rNow.Position - exactFrontPos).Magnitude > 6 then
-        travel(CFrame.new(exactFrontPos))
-      end
+    end
+    local frontDir = targetCF.LookVector.Magnitude > 0.1 and Vector3.new(targetCF.LookVector.X, 0, targetCF.LookVector.Z) or Vector3.new(0, 0, 1)
+    frontDir = frontDir.Magnitude > 0.1 and frontDir.Unit or Vector3.new(0, 0, 1)
+    local exactFrontPos = targetCF.Position + frontDir * 3.3 + Vector3.new(0, 0.5, 0)
+    local rNow = root()
+    if rNow and (rNow.Position - exactFrontPos).Magnitude > 14 then
+      travel(CFrame.new(exactFrontPos))
     end
     S.PauseNoclip = true
     clearHoldPosition()
@@ -3394,27 +3603,23 @@ local function visitNpcAndRollIfDue(callerStage)
       end)
     end
     if rCheck then
-      local flatLook = Vector3.new(targetCF.Position.X, rCheck.Position.Y, targetCF.Position.Z)
-      if (flatLook - rCheck.Position).Magnitude > 0.2 then
-        pcall(function() rCheck.CFrame = CFrame.lookAt(rCheck.Position, flatLook) end)
-      end
-      local cam = Workspace.CurrentCamera
-      if cam then
-        local dirToNpc = (targetCF.Position - rCheck.Position)
-        local unitDir = dirToNpc.Magnitude > 0.2 and dirToNpc.Unit or Vector3.new(0, 0, -1)
-        local camPos = rCheck.Position - unitDir * 6.5 + Vector3.new(0, 3.2, 0)
-        pcall(function() cam.CFrame = CFrame.lookAt(camPos, targetCF.Position + Vector3.new(0, 1.5, 0)) end)
-      end
+      -- Đặt nhân vật đứng chính xác cách Zioles ~3.3 studs và quay mặt thẳng vào NPC
+      local flatNpcPos = Vector3.new(targetCF.Position.X, exactFrontPos.Y, targetCF.Position.Z)
+      pcall(function()
+        rCheck.AssemblyLinearVelocity = Vector3.zero
+        rCheck.AssemblyAngularVelocity = Vector3.zero
+        rCheck.CFrame = CFrame.lookAt(exactFrontPos, flatNpcPos)
+      end)
     end
-    task.wait(0.4)
+    task.wait(0.35)
     rCheck = root()
     local distToNpc = rCheck and (rCheck.Position - targetCF.Position).Magnitude or 999
-    if distToNpc <= 22 and S.Running and not S.Destroyed and not S.Hopping then
+    if distToNpc <= 18 and S.Running and not S.Destroyed and not S.Hopping then
       say(stageLabel, "Đang tương tác trực tiếp với NPC Zioles để Random Fruit...")
-      local outcome, cdSec = executeGachaRollAttempt(npcModel, targetCF)
+      local outcome, cdSec, diag = executeGachaRollAttempt(npcModel, targetCF)
       if outcome == "unknown" then
-        task.wait(0.4)
-        outcome, cdSec = executeGachaRollAttempt(npcModel, targetCF)
+        task.wait(0.5)
+        outcome, cdSec, diag = executeGachaRollAttempt(npcModel, targetCF)
       end
       if outcome == "rolled" then
         say(stageLabel, "Random trái thành công: " .. S.FruitRandomInfo)
@@ -3431,14 +3636,15 @@ local function visitNpcAndRollIfDue(callerStage)
         nextGachaProbeAt = os.clock() + 30
       else
         needNpcVisit = false
-        S.FruitRandomInfo = outcome == "timeout" and "mạng trễ, thử lại sau 25s..." or "chưa quay được, thử lại sau 30s..."
-        nextGachaProbeAt = os.clock() + (outcome == "timeout" and 25 or 30)
+        S.FruitRandomInfo = string.format("chưa quay (%s), thử lại 45s", tostring(diag or outcome))
+        nextGachaProbeAt = os.clock() + 45
       end
     else
-      S.FruitRandomInfo = "chưa tới gần NPC Zioles"
+      S.FruitRandomInfo = string.format("xa NPC Zioles (%.0fm)", distToNpc)
       nextGachaProbeAt = os.clock() + 20
     end
   end)
+  S.TempHideHud = false
   S.PauseNoclip = false
   clearLodAnchor()
   clearHoldPosition()
@@ -4092,6 +4298,7 @@ end)
 local farmThread = nil
 local function stopRuntimeState()
   S.PauseNoclip = false
+  S.TempHideHud = false
   clearLodAnchor()
   clearHoldPosition()
   cancelTween()
@@ -4158,6 +4365,10 @@ end)
 local animT = 0
 connect(RunService.RenderStepped, function(dt)
   animT += dt
+  local wantHud = uiVisible and not S.TempHideHud
+  if hud.Visible ~= wantHud then
+    hud.Visible = wantHud
+  end
   if hud.Visible then
     bgGrad.Rotation = 20 + animT * 24
     strokeGrad.Rotation = animT * 85
