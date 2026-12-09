@@ -151,6 +151,7 @@ local S = {
   ConfirmedSpawnValues = {},
   AimTarget = nil,
   AimActive = false,
+  PauseNoclip = false,
 }
 local conns = {}
 local function connect(sig, fn)
@@ -323,10 +324,12 @@ connect(RunService.PreSimulation, function()
   if S.Destroyed or not S.Running then return end
   local c = char()
   if not c or not alive() then return end
-  for _, p in ipairs(c:GetDescendants()) do
-    if p:IsA("BasePart") then
-      if savedCollide[p] == nil then savedCollide[p] = p.CanCollide end
-      if p.CanCollide then p.CanCollide = false end
+  if not S.PauseNoclip then
+    for _, p in ipairs(c:GetDescendants()) do
+      if p:IsA("BasePart") then
+        if savedCollide[p] == nil then savedCollide[p] = p.CanCollide end
+        if p.CanCollide then p.CanCollide = false end
+      end
     end
   end
   local goalPos = S.FlightGoalPos or (S.HoldCFrame and S.HoldCFrame.Position)
@@ -2544,9 +2547,9 @@ local nextStoreAt, nextGachaProbeAt = 0, os.clock() + 3
 local needNpcVisit = false
 local visitingNpc = false
 local lastRemoteProbed = false
-if env._CuongGachaV3 ~= true then
+if env._CuongGachaV4 ~= true then
   env._CuongGachaUntilUnix = 0
-  env._CuongGachaV3 = true
+  env._CuongGachaV4 = true
 end
 local cooldownUntilUnix = tonumber(env._CuongGachaUntilUnix) or 0
 local lastNotifyMsg, lastNotifyAt = "", 0
@@ -2555,7 +2558,7 @@ if cooldownUntilUnix <= 0 and type(isfile) == "function" and type(readfile) == "
   pcall(function()
     if isfile(gachaFile) then
       local data = HttpService:JSONDecode(readfile(gachaFile))
-      if type(data) == "table" and data.Version == 3 and type(data.Until) == "number"
+      if type(data) == "table" and data.Version == 4 and type(data.Until) == "number"
         and data.Until > os.time() and data.Until <= os.time() + 7500 then
         cooldownUntilUnix = data.Until
         env._CuongGachaUntilUnix = cooldownUntilUnix
@@ -2573,7 +2576,7 @@ local function saveCooldownUntil(unixTs)
   env._CuongGachaUntilUnix = cooldownUntilUnix
   if type(writefile) == "function" then
     pcall(function()
-      writefile(gachaFile, HttpService:JSONEncode({ Version = 3, Until = cooldownUntilUnix }))
+      writefile(gachaFile, HttpService:JSONEncode({ Version = 4, Until = cooldownUntilUnix }))
     end)
   end
 end
@@ -2656,9 +2659,9 @@ local function invokeCommTimeout(timeoutSec, ...)
 end
 local function isPhysicalFruit(tool)
   if not (tool and tool:IsA("Tool")) then return false end
-  if tostring(tool.ToolTip or "") == "Blox Fruit" then return false end
   if tool:FindFirstChild("EatRemote") ~= nil then return true end
   if tool:GetAttribute("OriginalName") ~= nil then return true end
+  if tostring(tool.ToolTip or "") == "Blox Fruit" then return false end
   if tool.Name:find("Fruit", 1, true) and tool:FindFirstChild("Fruit") ~= nil then return true end
   return tool.Name:match("%s+[Ff]ruit$") ~= nil
 end
@@ -2800,14 +2803,15 @@ end
 local function classifyGachaResponse(...)
   local texts = {}
   local exactCooldownSec = nil
+  local numericCandidate = nil
   local priceBeli = nil
   for i = 1, select("#", ...) do
     local v = select(i, ...)
     if type(v) == "number" then
       if v >= 20000 then
         priceBeli = v
-      elseif v > 0 and v <= 7500 then
-        exactCooldownSec = math.floor(v)
+      elseif v >= 30 and v <= 7500 then
+        numericCandidate = math.floor(v)
       end
     elseif type(v) == "string" and v ~= "" and v ~= "TIMEOUT" then
       texts[#texts + 1] = v
@@ -2831,7 +2835,14 @@ local function classifyGachaResponse(...)
       exactCooldownSec = tonumber(m2) * 60 + tonumber(s2)
     end
   end
-  if not exactCooldownSec then
+  local hasCooldownPhrase = low:find("come back", 1, true)
+    or low:find("cooldown", 1, true)
+    or low:find("please wait", 1, true)
+    or low:find("you must wait", 1, true)
+    or low:find("try again in", 1, true)
+    or low:find("already bought", 1, true)
+    or low:find("not ready", 1, true)
+  if not exactCooldownSec and hasCooldownPhrase then
     local hWord = tonumber(low:match("(%d+)%s*hour")) or 0
     local mWord = tonumber(low:match("(%d+)%s*minute")) or 0
     local sWord = tonumber(low:match("(%d+)%s*second")) or 0
@@ -2842,8 +2853,10 @@ local function classifyGachaResponse(...)
   if exactCooldownSec and exactCooldownSec > 0 then
     return "cooldown", exactCooldownSec, priceBeli, clean
   end
-  if low:find("wait", 1, true) or low:find("cooldown", 1, true) or low:find("come back", 1, true)
-    or low:find("hour", 1, true) or low:find("minute", 1, true) or low:find("time", 1, true) then
+  if numericCandidate and (hasCooldownPhrase or clean == "") then
+    return "cooldown", numericCandidate, priceBeli, clean
+  end
+  if hasCooldownPhrase then
     return "cooldown", 600, priceBeli, clean
   end
   return "unknown", nil, priceBeli, clean
@@ -3011,7 +3024,7 @@ local function driveOpenGachaUI(preVisibleMap)
             or lbl:find("back", 1, true)
             or lbl:find("odds", 1, true)
             or lbl:find("info", 1, true)
-            or lbl:find("no", 1, true)
+            or (lbl:match("%f[%a]no%f[%A]") ~= nil)
           if not forbidden then
             local score = 0
             if lbl:find("roll a fruit", 1, true) or lbl:find("random fruit", 1, true) then
@@ -3191,7 +3204,7 @@ local function executeGachaRollAttempt(nearNpcModel, nearNpcCF)
       or (okBuy and b1 == true)
   end
   if not rolledOk then
-    local preNotify = readRecentNotificationText(sinceClock) .. " | " .. collectedUiText
+    local preNotify = readRecentNotificationText(sinceClock)
     local preKind = classifyGachaResponse(b1, b2, b3, preNotify)
     if preKind ~= "cooldown" and preKind ~= "lack_beli" and preKind ~= "low_level" then
       task.wait(0.6)
@@ -3234,10 +3247,10 @@ local function executeGachaRollAttempt(nearNpcModel, nearNpcCF)
     end
     return "rolled", nil
   end
-  if b1 == "TIMEOUT" or (not okBuy and not okChk and collectedUiText == "") then
+  if b1 == "TIMEOUT" or (not okBuy and not okChk) then
     return "timeout", nil
   end
-  local notifyText = readRecentNotificationText(sinceClock) .. " | " .. collectedUiText
+  local notifyText = readRecentNotificationText(sinceClock)
   local kind, cdSec, priceBeli = classifyGachaResponse(b1, b2, b3, c1, c2, c3, notifyText)
   if priceBeli and startBeli > 0 and startBeli < priceBeli then
     return "lack_beli", nil
@@ -3367,6 +3380,7 @@ local function visitNpcAndRollIfDue(callerStage)
         travel(CFrame.new(exactFrontPos))
       end
     end
+    S.PauseNoclip = true
     clearHoldPosition()
     cancelTween()
     releaseFlightMover()
@@ -3416,16 +3430,16 @@ local function visitNpcAndRollIfDue(callerStage)
         S.FruitRandomInfo = formatWaitSec(waitS)
         nextGachaProbeAt = os.clock() + 30
       else
-        saveCooldownUntil(os.time() + 600)
         needNpcVisit = false
-        S.FruitRandomInfo = "hồi chiêu (thử lại 10p)"
-        nextGachaProbeAt = os.clock() + 30
+        S.FruitRandomInfo = outcome == "timeout" and "mạng trễ, thử lại sau 25s..." or "chưa quay được, thử lại sau 30s..."
+        nextGachaProbeAt = os.clock() + (outcome == "timeout" and 25 or 30)
       end
     else
       S.FruitRandomInfo = "chưa tới gần NPC Zioles"
       nextGachaProbeAt = os.clock() + 20
     end
   end)
+  S.PauseNoclip = false
   clearLodAnchor()
   clearHoldPosition()
   visitingNpc = false
@@ -4077,6 +4091,7 @@ connect(UIS.InputBegan, function(e, gp)
 end)
 local farmThread = nil
 local function stopRuntimeState()
+  S.PauseNoclip = false
   clearLodAnchor()
   clearHoldPosition()
   cancelTween()
