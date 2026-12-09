@@ -19,6 +19,10 @@ if Cfg._SafeFlightV3 ~= true then
   end
   Cfg._SafeFlightV3 = true
 end
+if Cfg._BowSkillsV1 ~= true then
+  Cfg.BowUseSkills = true
+  Cfg._BowSkillsV1 = true
+end
 def("SelectTeam", "Pirates")
 def("AutoHaki", true)
 def("AutoTravelSea3", true)
@@ -31,8 +35,10 @@ def("BossUseSkills", false)
 def("BossSkillKeys", {"Z", "X", "C"})
 def("BuddyUseSkills", false)
 def("BuddySkillKeys", {"Z"})
-def("BowUseSkills", false)
+def("BowUseSkills", true)
 def("BowSkillKeys", {"Z", "X"})
+def("BowSkillHoldTime", 0.14)
+def("BowSkillFinishHpPct", 0.40)
 def("AutoStats", true)
 def("StatMaxCap", 2800)
 def("AutoRefundStats", true)
@@ -1227,40 +1233,103 @@ local function performBowNormalAttack(tool, mob)
   end
 end
 local skillNextTry = {}
-local function isSkillReadyOnHUD(tool, key)
+local cachedSkillReqs = {}
+local FALLBACK_SKILL_REQS = {
+  ["Venom Bow"]   = { Z = 125, X = 250 },
+  ["Serpent Bow"] = { Z = 125, X = 250 },
+  ["Buddy Sword"] = { Z = 150, X = 300 },
+}
+local function getSkillUnlockReq(toolName, key)
+  local map = cachedSkillReqs[toolName]
+  if map == nil then
+    map = {}
+    local pg = lp:FindFirstChildOfClass("PlayerGui")
+    local movesets = pg and pg:FindFirstChild("MovesetModules")
+    local folder = movesets and movesets:FindFirstChild(toolName)
+    local agg = folder and folder:FindFirstChild("LegacyDataAggregate")
+    if agg and agg:IsA("ModuleScript") then
+      local ok, data = pcall(require, agg)
+      if ok and type(data) == "table" and type(data.Lvl) == "table" then
+        for k, v in pairs(data.Lvl) do
+          if tonumber(v) then map[tostring(k)] = tonumber(v) end
+        end
+      end
+    end
+    cachedSkillReqs[toolName] = map
+  end
+  if map[key] ~= nil then return map[key] end
+  local fb = FALLBACK_SKILL_REQS[toolName]
+  return fb and fb[key] or 0
+end
+local function isSkillUnlocked(toolName, key)
+  local req = getSkillUnlockReq(toolName, key)
+  if req <= 0 then return true end
+  return getMastery(toolName) >= req
+end
+local function isSkillReadyOnHUD(toolOrName, key)
+  local tName = type(toolOrName) == "string" and toolOrName or (toolOrName and toolOrName.Name)
+  if not tName or not isSkillUnlocked(tName, key) then return false end
   local pg = lp:FindFirstChildOfClass("PlayerGui")
   local main = pg and pg:FindFirstChild("Main")
   local skills = main and main:FindFirstChild("Skills")
-  local frame = skills and skills:FindFirstChild(tool.Name)
+  local frame = skills and skills:FindFirstChild(tName)
   if not frame then return true end
   local slot = frame:FindFirstChild(key)
   if not slot then return false end
+  if slot:IsA("GuiObject") and not slot.Visible then return false end
+  local lockObj = slot:FindFirstChild("Lock") or slot:FindFirstChild("Locked")
+  if lockObj and lockObj:IsA("GuiObject") and lockObj.Visible then return false end
   local cd = slot:FindFirstChild("Cooldown")
-  if cd and cd:IsA("GuiObject") and cd.Size.X.Scale > 0.05 then
+  if cd and cd:IsA("GuiObject") and cd.Visible ~= false and cd.Size.X.Scale > 0.05 then
     return false
   end
   return true
 end
-local function tryCastAimedSkills(tool, targetPart, keys)
-  if not (VIM and tool and tool.Parent == char() and targetPart and type(keys) == "table") then return end
-  local c = char()
-  if c and (c:GetAttribute("Busy") == true or c:GetAttribute("Stun") == true) then return end
+local function hasAnyReadySkill(toolName, keys)
+  if type(keys) ~= "table" or not toolName then return false end
+  local now = os.clock()
   for _, k in ipairs(keys) do
+    local id = toolName .. "_" .. k
+    if now >= (skillNextTry[id] or 0) and isSkillReadyOnHUD(toolName, k) then
+      return true
+    end
+  end
+  return false
+end
+local function tryCastAimedSkills(tool, targetPart, keys, holdSec)
+  if not (VIM and tool and tool.Parent == char() and targetPart and type(keys) == "table") then return nil end
+  local c = char()
+  if c and (c:GetAttribute("Busy") == true or c:GetAttribute("Stun") == true) then return nil end
+  local holdDur = math.clamp(tonumber(holdSec) or 0.06, 0.04, 0.45)
+  local useAim = (not isMeleeTool(tool)) or (Cfg.MeleeAim == true)
+  for _, k in ipairs(keys) do
+    local keyCode = Enum.KeyCode[k]
     local id = tool.Name .. "_" .. k
-    if os.clock() >= (skillNextTry[id] or 0) and isSkillReadyOnHUD(tool, k) then
-      skillNextTry[id] = os.clock() + 1.4
-      if not isMeleeTool(tool) or Cfg.MeleeAim == true then
+    if keyCode and os.clock() >= (skillNextTry[id] or 0) and isSkillReadyOnHUD(tool, k) then
+      skillNextTry[id] = os.clock() + 1.25
+      if useAim then
         AimEngine:Lock(targetPart)
       else
         AimEngine:Clear()
       end
-      heldKey = Enum.KeyCode[k]
+      heldKey = keyCode
       pcall(function() VIM:SendKeyEvent(true, heldKey, false, game) end)
-      task.wait(0.06)
+      local releaseAt = os.clock() + holdDur
+      while os.clock() < releaseAt and S.Running and not S.Destroyed do
+        if useAim and targetPart and targetPart.Parent then
+          AimEngine:Lock(targetPart)
+        end
+        task.wait(0.03)
+      end
       releaseHeldInput()
-      break
+      if useAim and targetPart and targetPart.Parent then
+        AimEngine:Lock(targetPart)
+        task.wait(0.06)
+      end
+      return k
     end
   end
+  return nil
 end
 local mobBlacklist = setmetatable({}, { __mode = "k" })
 local function isMobBlacklisted(m)
@@ -2257,7 +2326,10 @@ local function stageFarmMastery(stageTitle, toolCandidates, fallbackMastery, mod
           end
           task.wait(0.08)
         else
-          local finishPct = math.clamp(tonumber(Cfg.MasteryBowFinishHpPct) or 0.25, 0.05, 0.8)
+          local baseFinishPct = math.clamp(tonumber(Cfg.MasteryBowFinishHpPct) or 0.25, 0.05, 0.8)
+          local bowSkillReady = (Cfg.BowUseSkills ~= false) and hasAnyReadySkill(toolName, Cfg.BowSkillKeys)
+          local skillFinishPct = math.clamp(tonumber(Cfg.BowSkillFinishHpPct) or 0.40, baseFinishPct, 0.85)
+          local finishPct = bowSkillReady and skillFinishPct or baseFinishPct
           local lowHpMob = nil
           local lowHpPct = 1
           for _, m in ipairs(activeCluster) do
@@ -2300,15 +2372,29 @@ local function stageFarmMastery(stageTitle, toolCandidates, fallbackMastery, mod
             local bowHz = tonumber(Cfg.HorizBow) or 10
             local fPct = math.floor((finishMob.Humanoid.Health / math.max(1, finishMob.Humanoid.MaxHealth)) * 100)
 
-            say(stageTitle, string.format("Kết liễu Cung M1 (%d%% HP) [cụm %d] %s", fPct, broughtNow, finishMob.Name))
             positionNearTarget(finishPos, bowH, bowHz, true)
             if bowTool then
-              performBowNormalAttack(bowTool, finishMob)
-              if Cfg.BowUseSkills == true then
-                tryCastAimedSkills(bowTool, finishMob.HumanoidRootPart, Cfg.BowSkillKeys)
+              local castKey = nil
+              if Cfg.BowUseSkills ~= false then
+                castKey = tryCastAimedSkills(
+                  bowTool,
+                  finishMob.HumanoidRootPart,
+                  Cfg.BowSkillKeys,
+                  tonumber(Cfg.BowSkillHoldTime) or 0.14
+                )
               end
+              if castKey then
+                say(stageTitle, string.format("Chiêu %s [%s] (%d%% HP) [cụm %d] %s",
+                  toolName, castKey, fPct, broughtNow, finishMob.Name))
+                task.wait(0.14)
+              else
+                say(stageTitle, string.format("Kết liễu Cung M1 (%d%% HP) [cụm %d] %s", fPct, broughtNow, finishMob.Name))
+                performBowNormalAttack(bowTool, finishMob)
+                task.wait(0.11)
+              end
+            else
+              task.wait(0.11)
             end
-            task.wait(0.11)
           end
         end
 
