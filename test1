@@ -58,6 +58,12 @@ def("MobHitboxSize", 36)
 def("LowHpEscapePct", 0.35)
 def("SafeHpResumePct", 0.75)
 def("KillAuraRange", 60)
+def("MasterySwordKillAura", true)
+def("SwordKillAuraRange", 65)
+def("SwordKillAuraDelay", 0.075)
+def("MasterySwordWeakenForBow", true)
+def("MasteryBowFinishHpPct", 0.25)
+def("MasterySwordName", "Buddy Sword")
 def("BringPairRadius", 240)
 def("TikiSearchRadius", 1600)
 def("CameraAim", true)
@@ -766,6 +772,32 @@ local function isMeleeTool(tool)
   local wt = tostring(tool:GetAttribute("WeaponType") or "")
   return tip == "Melee" or tip == "Combat" or wt == "Melee"
 end
+local function isSwordTool(tool)
+  if not (tool and tool:IsA("Tool")) then return false end
+  local tip = tostring(tool.ToolTip or "")
+  local wt = tostring(tool:GetAttribute("WeaponType") or "")
+  return tip == "Sword" or wt == "Sword"
+end
+local function equipBestMasterySword(preferredName)
+  local tryList = {}
+  if type(preferredName) == "string" and preferredName ~= "" then
+    tryList[#tryList + 1] = preferredName
+  end
+  if type(Cfg.MasterySwordName) == "string" and Cfg.MasterySwordName ~= "" and Cfg.MasterySwordName ~= preferredName then
+    tryList[#tryList + 1] = Cfg.MasterySwordName
+  end
+  for _, name in ipairs(tryList) do
+    if hasItem(name, false) then
+      local eq = ensureEquipped(name)
+      if eq then return eq end
+    end
+  end
+  local anySword = findToolByTip("Sword")
+  if anySword then
+    return ensureEquipped(anySword.Name)
+  end
+  return nil
+end
 local AimEngine = { InstalledMouse = false, InstalledShoot = false }
 local function getAimPart()
   local c = lp.Character
@@ -1073,6 +1105,82 @@ local function performMeleeKillAura(tool, priorityMobs, isBossFight)
     local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
     pcall(function() VU:ClickButton1(Vector2.new(vp.X * 0.5, vp.Y * 0.85)) end)
   end
+end
+local lastSwordAuraAt = 0
+local lastSwordSwing = 0
+local function performSwordKillAura(swordTool, priorityMobs, opts)
+  opts = type(opts) == "table" and opts or {}
+  local r = root()
+  if not (r and swordTool and swordTool.Parent == char()) then return 0 end
+  local now = os.clock()
+  local delay = math.max(0.05, tonumber(Cfg.SwordKillAuraDelay) or 0.075)
+  if now - lastSwordAuraAt < delay then return -1 end
+  lastSwordAuraAt = now
+  ensureBusoHaki()
+  local range = tonumber(Cfg.SwordKillAuraRange) or tonumber(Cfg.KillAuraRange) or 65
+  local isBossFight = opts.IsBoss == true
+  local minHpPct = tonumber(opts.MinHpPct) or 0
+  local blacklist = opts.Blacklist
+  local seen, hitList = {}, {}
+  local function addMob(m)
+    if not (m and not seen[m] and isValidMob(m)) then return end
+    if blacklist and blacklist[m] and now < blacklist[m] then return end
+    if not isBossFight and m.Name:find("Boss", 1, true) ~= nil then return end
+    local mr = m.HumanoidRootPart
+    local mh = m:FindFirstChildOfClass("Humanoid")
+    if not (mr and mh) then return end
+    if (mr.Position - r.Position).Magnitude > range then return end
+    if minHpPct > 0 then
+      local hpPct = mh.Health / math.max(1, mh.MaxHealth)
+      if hpPct <= minHpPct then return end
+    end
+    seen[m] = true
+    expandMobHitbox(m, isBossFight)
+    local hitPart = mr or m:FindFirstChild("Head")
+    hitList[#hitList + 1] = { m, hitPart }
+  end
+  if type(priorityMobs) == "table" then
+    for _, m in ipairs(priorityMobs) do addMob(m) end
+  end
+  local enemies = Workspace:FindFirstChild("Enemies")
+  if enemies then
+    for _, m in ipairs(enemies:GetChildren()) do addMob(m) end
+  end
+  if #hitList == 0 then return 0 end
+  AimEngine:Clear()
+  local nativeOk = false
+  if now - lastSwordSwing >= 0.10 then
+    lastSwordSwing = now
+    nativeOk = callNativeAttack(swordTool)
+  end
+  local regAtk, regHit = resolveNetRemotes()
+  if regAtk and regHit then
+    pcall(function()
+      local extraTargets = {}
+      for i = 2, #hitList do extraTargets[#extraTargets + 1] = hitList[i] end
+      regAtk:FireServer(0)
+      regHit:FireServer(hitList[1][2], #extraTargets > 0 and extraTargets or hitList)
+    end)
+  end
+  pcall(function()
+    local ps = lp:FindFirstChild("PlayerScripts")
+    local cfScript = ps and ps:FindFirstChild("CombatFramework")
+    if cfScript and type(getsenv) == "function" then
+      local senv = getsenv(cfScript)
+      if senv and senv._G and type(senv._G.SendHitsToServer) == "function" then
+        local parts = {}
+        for _, item in ipairs(hitList) do parts[#parts + 1] = item[2] end
+        senv._G.SendHitsToServer(parts[1], { table.unpack(parts, 2) })
+      end
+    end
+  end)
+  pcall(function() swordTool:Activate() end)
+  if not nativeOk and VU then
+    local cam = Workspace.CurrentCamera
+    local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
+    pcall(function() VU:ClickButton1(Vector2.new(vp.X * 0.5, vp.Y * 0.85)) end)
+  end
+  return #hitList
 end
 local lastBowShot = 0
 local function performBowNormalAttack(tool, mob)
@@ -1964,9 +2072,10 @@ local function stageFarmMastery(stageTitle, toolCandidates, fallbackMastery, mod
     end
   end
   toolName = toolName or toolCandidates[1]
+  local isSwordMode = (mode == "sword" or mode == "melee")
   local function currentTargetCap()
     local cap = getAllSkillsMasteryCap(toolName, fallbackMastery)
-    if mode == "melee" then S.BuddyTarget = cap else S.BowTarget = cap end
+    if isSwordMode then S.BuddyTarget = cap else S.BowTarget = cap end
     return cap
   end
   updateMasteryDisplay()
@@ -1987,11 +2096,13 @@ local function stageFarmMastery(stageTitle, toolCandidates, fallbackMastery, mod
       task.wait(2)
       continue
     end
-    local tool = ensureEquipped(toolName)
-    if not tool then
-      say(stageTitle, "Đang lấy " .. toolName .. " từ kho ra tay...")
-      task.wait(0.8)
-      continue
+    if isSwordMode or Cfg.MasterySwordWeakenForBow == false then
+      local initTool = ensureEquipped(toolName)
+      if not initTool then
+        say(stageTitle, "Đang lấy " .. toolName .. " từ kho ra tay...")
+        task.wait(0.8)
+        continue
+      end
     end
     local mobs = getAliveTikiMobs()
     local a, b = pickMobPair(mobs, nil)
@@ -2011,7 +2122,12 @@ local function stageFarmMastery(stageTitle, toolCandidates, fallbackMastery, mod
         say(stageTitle, "Đang bay tới bãi quái " .. a.Name .. "...")
         travel(CFrame.new(anchorPos + Vector3.new(0, 24, 0)))
       end
-      local lastHp = a.Humanoid.Health
+      local function getPairHp()
+        local total = isValidMob(a) and a.Humanoid.Health or 0
+        if b and isValidMob(b) then total += b.Humanoid.Health end
+        return total
+      end
+      local lastPairHp = getPairHp()
       local lastDmgAt = os.clock()
       local useSafeLower = false
       while S.Running and not S.Destroyed and alive() and isValidMob(a) and getMastery(toolName) < currentTargetCap() do
@@ -2026,16 +2142,19 @@ local function stageFarmMastery(stageTitle, toolCandidates, fallbackMastery, mod
           break
         end
         if not (b and isValidMob(b)) then
+          local hadB = (b ~= nil)
           local _, newB = pickMobPair(getAliveTikiMobs(), a)
           b = newB
+          lastPairHp = getPairHp()
+          if hadB then lastDmgAt = os.clock() end
         end
-        tool = ensureEquipped(toolName) or tool
         maintainBuffs(true)
         bringMobPair(a, b, anchorPos)
         local countNow = (b and isValidMob(b)) and 2 or 1
         local curHp = a.Humanoid.Health
-        if curHp < lastHp - 0.5 then
-          lastHp = curHp
+        local pairHp = getPairHp()
+        if pairHp < lastPairHp - 0.5 then
+          lastPairHp = pairHp
           lastDmgAt = os.clock()
         elseif os.clock() - lastDmgAt > 9 then
           mobBlacklist[a] = os.clock() + 18
@@ -2050,7 +2169,8 @@ local function stageFarmMastery(stageTitle, toolCandidates, fallbackMastery, mod
             midPos = (posA + posB) * 0.5
           end
         end
-        if mode == "melee" then
+        if isSwordMode then
+          local swordTool = ensureEquipped(toolName)
           if not useSafeLower and (os.clock() - lastDmgAt) > (tonumber(Cfg.FarNoDamageTimeout) or 4.0) then
             useSafeLower = true
           end
@@ -2058,28 +2178,69 @@ local function stageFarmMastery(stageTitle, toolCandidates, fallbackMastery, mod
             and math.max(13.5, tonumber(Cfg.HoverMeleeSafeMin) or 14.5)
             or math.max(14.5, tonumber(Cfg.HoverMelee) or 19.5)
           local standHz = tonumber(Cfg.HorizMelee) or 1.5
-          say(stageTitle, string.format("Kill Aura TRÊN CAO %.1fm [%d quái] %s (%d HP)",
-            standH, countNow, a.Name, math.floor(curHp)))
           positionNearTarget(midPos, standH, standHz)
-          if tool then
-            performMeleeKillAura(tool, b and { a, b } or { a }, false)
+          if swordTool then
+            if Cfg.MasterySwordKillAura ~= false then
+              local hitN = performSwordKillAura(swordTool, b and { a, b } or { a }, {
+                IsBoss = false,
+                MinHpPct = 0,
+                Blacklist = mobBlacklist,
+              })
+              local shownHits = hitN >= 0 and hitN or countNow
+              say(stageTitle, string.format("Kill Aura Kiếm %.1fm [%d quái] %s (%d HP)",
+                standH, shownHits, a.Name, math.floor(curHp)))
+            else
+              say(stageTitle, string.format("Đánh Kiếm %.1fm [%d quái] %s (%d HP)",
+                standH, countNow, a.Name, math.floor(curHp)))
+              performMeleeKillAura(swordTool, b and { a, b } or { a }, false)
+            end
             if Cfg.BuddyUseSkills == true then
-              tryCastAimedSkills(tool, a.HumanoidRootPart, Cfg.BuddySkillKeys)
+              tryCastAimedSkills(swordTool, a.HumanoidRootPart, Cfg.BuddySkillKeys)
             end
           end
-          task.wait(0.09)
+          task.wait(0.08)
         else
-          local bowH = math.max(18, tonumber(Cfg.HoverBow) or 24)
-          local bowHz = tonumber(Cfg.HorizBow) or 10
-          say(stageTitle, string.format("Aim Cung M1 [%d quái] %s (%d HP)", countNow, a.Name, math.floor(curHp)))
-          positionNearTarget(midPos, bowH, bowHz, true)
-          if tool then
-            performBowNormalAttack(tool, a)
-            if Cfg.BowUseSkills == true then
-              tryCastAimedSkills(tool, a.HumanoidRootPart, Cfg.BowSkillKeys)
+          local finishPct = math.clamp(tonumber(Cfg.MasteryBowFinishHpPct) or 0.25, 0.05, 0.8)
+          local hpPctA = a.Humanoid.Health / math.max(1, a.Humanoid.MaxHealth)
+          local hpPctB = (b and isValidMob(b)) and (b.Humanoid.Health / math.max(1, b.Humanoid.MaxHealth)) or 1
+          local lowHpMob = (hpPctA <= finishPct) and a or ((b and isValidMob(b) and hpPctB <= finishPct) and b or nil)
+          local useSwordWeaken = (Cfg.MasterySwordKillAura ~= false)
+            and (Cfg.MasterySwordWeakenForBow ~= false)
+            and (lowHpMob == nil)
+          local auraSword = useSwordWeaken and equipBestMasterySword(Cfg.MasterySwordName) or nil
+          if auraSword then
+            if not useSafeLower and (os.clock() - lastDmgAt) > (tonumber(Cfg.FarNoDamageTimeout) or 4.0) then
+              useSafeLower = true
             end
+            local standH = useSafeLower
+              and math.max(13.5, tonumber(Cfg.HoverMeleeSafeMin) or 14.5)
+              or math.max(14.5, tonumber(Cfg.HoverMelee) or 19.5)
+            local standHz = tonumber(Cfg.HorizMelee) or 1.5
+            positionNearTarget(midPos, standH, standHz)
+            performSwordKillAura(auraSword, b and { a, b } or { a }, {
+              IsBoss = false,
+              MinHpPct = finishPct,
+              Blacklist = mobBlacklist,
+            })
+            say(stageTitle, string.format("Kill Aura Kiếm rút máu (%d%% -> %d%%) [%d quái] %s",
+              math.floor(hpPctA * 100), math.floor(finishPct * 100), countNow, a.Name))
+            task.wait(0.08)
+          else
+            local bowTool = ensureEquipped(toolName)
+            local finishMob = lowHpMob or a
+            local bowH = math.max(18, tonumber(Cfg.HoverBow) or 24)
+            local bowHz = tonumber(Cfg.HorizBow) or 10
+            local fPct = math.floor((finishMob.Humanoid.Health / math.max(1, finishMob.Humanoid.MaxHealth)) * 100)
+            say(stageTitle, string.format("Kết liễu Cung M1 (%d%% HP) [%d quái] %s", fPct, countNow, finishMob.Name))
+            positionNearTarget(midPos, bowH, bowHz, true)
+            if bowTool then
+              performBowNormalAttack(bowTool, finishMob)
+              if Cfg.BowUseSkills == true then
+                tryCastAimedSkills(bowTool, finishMob.HumanoidRootPart, Cfg.BowSkillKeys)
+              end
+            end
+            task.wait(0.11)
           end
-          task.wait(0.11)
         end
         updateMasteryDisplay()
       end
@@ -3232,7 +3393,7 @@ local function runPipeline()
   if not S.Running or S.Hopping then return end
   S.BuddyTarget = tonumber(Cfg.BuddyMastery) or 300
   S.BowTarget = tonumber(Cfg.BowMastery) or 250
-  stageFarmMastery("5/6 Mastery Buddy Sword", { "Buddy Sword" }, S.BuddyTarget, "melee")
+  stageFarmMastery("5/6 Mastery Buddy Sword", { "Buddy Sword" }, S.BuddyTarget, "sword")
   if not S.Running or S.Hopping then return end
   stageFarmMastery("6/6 Mastery Venom Bow", { "Venom Bow", "Serpent Bow" }, S.BowTarget, "bow")
   if S.Running and not S.Hopping then
