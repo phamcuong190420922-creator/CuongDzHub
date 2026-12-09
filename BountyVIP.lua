@@ -1,4 +1,46 @@
-getgenv().config = {}
+getgenv().Config = getgenv().Config or (type(getgenv().config) == "table" and next(getgenv().config) and getgenv().config) or {
+    SelectTeam = "Pirates",
+    Mode = "Skill",
+    Region = "Singapore",
+    TweenSpeed = 220,
+    LowHp = 4000,
+    UseM1 = true,
+    UseM1Gun = false,
+    InstallTpGravity = true,
+    AutoDodge = true,
+    AutoV3 = true,
+    AutoV4 = true,
+    AutoHop = true,
+    BoostFPS = true,
+    -- AnimeImage = "rbxassetid://ID_ANH_CUA_BAN", -- Bỏ comment nếu muốn thay ảnh nhân vật riêng
+    -- ToggleUIKey = Enum.KeyCode.RightShift,      -- Phím bật/tắt nhanh UI trên PC
+    Skills = {
+        Melee = {
+            Enable = true,
+            Z = { Enable = true, HoldTime = 0.06, Priority = 1 },
+            X = { Enable = true, HoldTime = 0.06, Priority = 4 },
+            C = { Enable = true, HoldTime = 0.06, Priority = 2 },
+        },
+        Fruit = {
+            Enable = true,
+            Z = { Enable = true, HoldTime = 0.06, Priority = 3 },
+            X = { Enable = true, HoldTime = 0.06, Priority = 5 },
+            C = { Enable = true, HoldTime = 0.06, Priority = 6 },
+            V = { Enable = true, HoldTime = 0.06, Priority = 7 },
+            F = { Enable = false, HoldTime = 0.06, Priority = 10 },
+        },
+        Sword = {
+            Enable = true,
+            Z = { Enable = true, HoldTime = 0.06, Priority = 8 },
+            X = { Enable = true, HoldTime = 0.06, Priority = 9 },
+        },
+        Gun = {
+            Enable = false,
+            Z = { Enable = true, HoldTime = 0.06, Priority = 11 },
+            X = { Enable = true, HoldTime = 0.06, Priority = 12 },
+        },
+    },
+};
 (function()
 local env = getgenv()
 local config = env.Config
@@ -3504,7 +3546,7 @@ return function(player,storage,state,config,prepare,recover)
     local teleport=game:GetService("TeleportService")
     local env=getgenv()
     local scope=tostring(player.UserId).."_"..tostring(game.PlaceId)
-    local historyFile,runtimeFile,payloadFile="CuongBountyHopHistory_"..scope..".json","CuongBountyHopRuntime_"..scope..".lua","CuongBountyHopPayload_"..scope..".lua"
+    local historyFile,runtimeFile,payloadFile="AutoBountyHopHistory_"..scope..".json","AutoBountyHopRuntime_"..scope..".lua","AutoBountyHopPayload_"..scope..".lua"
     local history,queries,connections={}, {},{}
     local worker,stopped,attempt,queued,savedPayload=nil,false,nil,false,nil
     local scanSerial,inFlight=0,0
@@ -3842,7 +3884,7 @@ return function(player,state,config,sea)
     local env=getgenv()
     local publicURL="https://discord.com/api/webhooks/1570803331830652999/f7adA5SC9Bl2do7A-BF3aavObkLsHjy_7kEZjp5OTPTkAMnVWw3CWhuJ7TDEKf4zFV8n"
     local api={Status="DISABLED",Public={Status="WAIT REWARD"},Stats={EarnedBounty=0,TotalKills=0,TotalActiveTime=0},Dropped=0}
-    local file="CuongBountyStats_"..player.UserId..".json"
+    local file="AutoBountyStats_"..player.UserId..".json"
     local started,lastSave,stopped,worker=os.clock(),os.clock(),false,nil
     local queue,processed,recent={},setmetatable({},{__mode="k"}),{}
     local sourceRewards={}
@@ -3912,8 +3954,8 @@ return function(player,state,config,sea)
         return name:sub(1,visible).."****"
     end
     local function payload(fields)
-        return {username="CuongBountyHub",allowed_mentions={parse={}},
-            embeds={{title="CuongBountyHub",color=16753920,fields=fields}}}
+        return {username="Trash Hub Webhook",allowed_mentions={parse={}},
+            embeds={{title="Trash Hub Webhook",color=16753920,fields=fields}}}
     end
     local function notifications()
         local pg=player:FindFirstChild("PlayerGui")
@@ -4329,6 +4371,7 @@ function FruitM1.Effect(tool, index, dir)
         schedule(0.1, function()
             local ok, err = pcall(function()
                 local Effect = require(game.ReplicatedStorage:WaitForChild("Effect", 5))
+                local container = game.ReplicatedStorage:FindFirstChild("EffectContainer")
                 local dragon2 = container and container:FindFirstChild("Dragon2")
                 local tmpl = dragon2 and dragon2:FindFirstChild("M1")
                 Effect.new(tmpl):replicate({
@@ -4460,7 +4503,7 @@ local function step()
             for _, player in pairs(Players:GetPlayers()) do
                 if player ~= LocalPlayer and player.Character then
                     local targetHRP = player.Character:FindFirstChild("HumanoidRootPart")
-                    local hum       = player.Character:FindFirstChildOfClass("Humanoid")
+                    local hum       = player.Character:FindFirstChild("Humanoid")
                     if targetHRP and hum and hum.Health > 0 and (targetHRP.Position - myHRP.Position).Magnitude > 0.001 and (targetHRP.Position - myHRP.Position).Magnitude < range
                         and (not settings.IsAllowedPlayer or settings.IsAllowedPlayer(player)) then
                         table.insert(targets, targetHRP)
@@ -4474,7 +4517,7 @@ local function step()
             if enemiesFolder then
                 for _, npc in pairs(enemiesFolder:GetChildren()) do
                     local targetHRP = npc:FindFirstChild("HumanoidRootPart")
-                    local hum       = npc:FindFirstChildOfClass("Humanoid")
+                    local hum       = npc:FindFirstChild("Humanoid")
                     if targetHRP and hum and hum.Health > 0 and (targetHRP.Position - myHRP.Position).Magnitude < range then
                         table.insert(targets, targetHRP)
                     end
@@ -5075,378 +5118,1044 @@ local previous = env.AutoBounty
 if type(previous) == "table" and type(previous.Stop) == "function" then previous:Stop() end
 local startup = createStartup(team, config, createCombo, makeSkillState)
 env.AutoBounty = startup
-local env=getgenv()
-local player=game:GetService("Players").LocalPlayer
-local world,input=game:GetService("Workspace"),game:GetService("UserInputService")
-local TweenService=game:GetService("TweenService")
+return startup
+end)()
+-- ═══════════════════════════════════════════════════════════════════════════
+-- SHADOW MONARCH // ANIME MALE CYBER HUD (WITH EFFECTS & UI TOGGLE)
+-- Thay thế phần UI ở cuối script (từ dòng `local env=getgenv()` ngay sau `end)()`)
+-- Phím tắt bật/tắt nhanh: RightShift (hoặc bấm nút nổi SHADOW UI trên màn hình)
+-- Tùy chọn ảnh nhân vật riêng: getgenv().AnimeImage = "rbxassetid://ID_ANH"
+-- ═══════════════════════════════════════════════════════════════════════════
+local env = getgenv()
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+local world = game:GetService("Workspace")
+local input = game:GetService("UserInputService")
+local player = Players.LocalPlayer
+
 local parent
-if type(gethui) == "function" then local ok,value=pcall(gethui);if ok then parent=value end end
-parent=parent or player and player:WaitForChild("PlayerGui",5)
+if type(gethui) == "function" then
+    local ok, value = pcall(gethui)
+    if ok then parent = value end
+end
+parent = parent or (player and player:WaitForChild("PlayerGui", 5))
 if not parent then return end
-for _,old in pairs({env.AutoBountyTestUI,env.CuongBountyHubUI,_G.CuongBountyHubInstance}) do
-    if type(old) == "table" and type(old.Destroy) == "function" then pcall(old.Destroy,old) end
-end
-local old=parent:FindFirstChild("CuongBountyHubUI")
-if old then old:Destroy() end
 
-local colors={
-    Bg=Color3.fromRGB(8,10,22),Card=Color3.fromRGB(14,18,36),Border=Color3.fromRGB(0,225,255),
-    Gold=Color3.fromRGB(255,180,50),Green=Color3.fromRGB(0,255,170),Red=Color3.fromRGB(255,45,90),
-    White=Color3.fromRGB(235,242,255),Muted=Color3.fromRGB(112,132,175),
-    Cyan=Color3.fromRGB(0,225,255),Purple=Color3.fromRGB(168,92,255)}
-local function create(class,props,parent)
-    local object=Instance.new(class)
-    if class == "TextLabel" or class == "TextButton" or class == "TextBox" or class == "ScreenGui" then object.AutoLocalize=false end
-    for key,value in pairs(props) do object[key]=value end
-    object.Parent=parent;return object
-end
-local function corner(parent,radius) create("UICorner",{CornerRadius=UDim.new(0,radius)},parent) end
-local function circle(parent) create("UICorner",{CornerRadius=UDim.new(0.5,0)},parent) end
-local function stroke(parent,color,transparency,thickness)
-    return create("UIStroke",{Color=color or colors.Border,Transparency=transparency or 0.82,Thickness=thickness or 1.2},parent)
-end
-local gui=create("ScreenGui",{Name="CuongBountyHubUI",ResetOnSpawn=false,DisplayOrder=100,ZIndexBehavior=Enum.ZIndexBehavior.Sibling},parent)
-local api,connections,thread,fxThread,destroyed={},{},{},nil,false
-local camera,viewportConnection,dragInput,dragStart,startPos,dragFrame
-local function connect(signal,callback) connections[#connections+1]=signal:Connect(callback) end
-
-local hud=create("CanvasGroup",{Name="HUD",Size=UDim2.fromOffset(560,105),AnchorPoint=Vector2.new(0.5,0),Position=UDim2.new(0.5,0,0,16),
-    BackgroundColor3=colors.Bg,BackgroundTransparency=0.12,BorderSizePixel=0,Active=true,ClipsDescendants=true},gui)
-corner(hud,8)
-local hudStroke=stroke(hud,colors.Cyan,0.4,1.6)
-local hudGradient=create("UIGradient",{Color=ColorSequence.new({
-        ColorSequenceKeypoint.new(0,Color3.fromRGB(10,14,34)),
-        ColorSequenceKeypoint.new(0.5,Color3.fromRGB(28,12,46)),
-        ColorSequenceKeypoint.new(1,Color3.fromRGB(8,10,22))}),Rotation=35},hud)
-local hudStrokeGradient=create("UIGradient",{Color=ColorSequence.new({
-        ColorSequenceKeypoint.new(0,colors.Cyan),ColorSequenceKeypoint.new(0.35,colors.Red),
-        ColorSequenceKeypoint.new(0.7,colors.Purple),ColorSequenceKeypoint.new(1,colors.Cyan)})},hudStroke)
-local function blade(px,py,color)
-    local bx,by=px == 1 and -6 or 6,py == 1 and -5 or 5
-    create("Frame",{AnchorPoint=Vector2.new(px,py),Position=UDim2.new(px,bx,py,by),Size=UDim2.new(0,16,0,2),
-        BackgroundColor3=color,BorderSizePixel=0,ZIndex=4},hud)
-    create("Frame",{AnchorPoint=Vector2.new(px,py),Position=UDim2.new(px,bx,py,by),Size=UDim2.new(0,2,0,16),
-        BackgroundColor3=color,BorderSizePixel=0,ZIndex=4},hud)
-end
-blade(0,0,colors.Cyan);blade(1,0,colors.Cyan);blade(0,1,colors.Red);blade(1,1,colors.Red)
-local scan=create("Frame",{Name="Scanline",Size=UDim2.new(1,0,0,2),Position=UDim2.new(0,0,-0.1,0),
-    BackgroundColor3=colors.Cyan,BackgroundTransparency=0.86,BorderSizePixel=0,ZIndex=5},hud)
-create("Frame",{Size=UDim2.new(1,0,0,12),Position=UDim2.new(0,0,0,2),BackgroundColor3=colors.Cyan,
-    BackgroundTransparency=0.93,BorderSizePixel=0,ZIndex=5},scan)
-
-local scale=create("UIScale",{},hud)
-local header=create("Frame",{Size=UDim2.new(1,-24,0,26),Position=UDim2.fromOffset(12,8),BackgroundTransparency=1},hud)
-local dot=create("Frame",{Size=UDim2.fromOffset(10,10),Position=UDim2.new(0,0,0.5,-5),BackgroundColor3=colors.Green,BorderSizePixel=0,ZIndex=2},header)
-circle(dot)
-local title=create("TextLabel",{Text="CUONG BOUNTY HUB",Font=Enum.Font.GothamBlack,TextSize=14,TextColor3=colors.White,
-    TextXAlignment=Enum.TextXAlignment.Left,Position=UDim2.fromOffset(16,0),Size=UDim2.new(0.62,0,1,0),
-    BackgroundTransparency=1,ZIndex=2},header)
-create("UIStroke",{Color=colors.Cyan,Transparency=0.72,Thickness=1},title)
-local under=create("Frame",{Size=UDim2.new(0,40,0,2),Position=UDim2.new(0,16,0,34),BackgroundColor3=colors.White,BorderSizePixel=0,ZIndex=2},hud)
-create("UIGradient",{Color=ColorSequence.new(colors.Cyan,colors.Red)},under)
-local badge=create("Frame",{Size=UDim2.fromOffset(56,20),AnchorPoint=Vector2.new(1,0.5),Position=UDim2.new(1,0,0.5,0),
-    BackgroundColor3=colors.Green,BackgroundTransparency=0.85},header)
-corner(badge,4);stroke(badge,colors.Green,0.5,1)
-local badgeDot=create("Frame",{Size=UDim2.fromOffset(6,6),Position=UDim2.new(0,8,0.5,-3),BackgroundColor3=colors.Green,BorderSizePixel=0},badge)
-circle(badgeDot)
-local live=create("TextLabel",{Name="LiveState",Text="LIVE",Font=Enum.Font.GothamBold,TextSize=10,TextColor3=colors.Green,
-    Position=UDim2.fromOffset(18,0),Size=UDim2.new(1,-18,1,0),BackgroundTransparency=1},badge)
-local function actionButton(name,text,color,offsetX,width)
-    local button=create("TextButton",{Name=name,Text=text,Font=Enum.Font.GothamBold,TextSize=10,TextColor3=color,
-        Size=UDim2.fromOffset(width,20),AnchorPoint=Vector2.new(1,0.5),Position=UDim2.new(1,offsetX,0.5,0),
-        BackgroundColor3=color,BackgroundTransparency=0.88,BorderSizePixel=0,AutoButtonColor=false},header)
-    corner(button,4)
-    local s=stroke(button,color,0.45,1.2)
-    connect(button.MouseEnter,function()
-        TweenService:Create(button,TweenInfo.new(0.15),{BackgroundTransparency=0.5}):Play()
-        TweenService:Create(s,TweenInfo.new(0.15),{Transparency=0.05,Thickness=1.8}):Play()
-    end)
-    connect(button.MouseLeave,function()
-        TweenService:Create(button,TweenInfo.new(0.25),{BackgroundTransparency=0.88}):Play()
-        TweenService:Create(s,TweenInfo.new(0.25),{Transparency=0.45,Thickness=1.2}):Play()
-    end)
-    return button
-end
-local debugButton=actionButton("DebugToggle","DEBUG",colors.Red,-64,62)
-local skipButton=actionButton("SkipTarget","SKIP TARGET",colors.Cyan,-134,90)
-local resetButton=actionButton("ResetStats","RESET",colors.Gold,-232,62)
-
-local grid=create("Frame",{Size=UDim2.new(1,-24,0,56),Position=UDim2.fromOffset(12,38),BackgroundTransparency=1},hud)
-create("UIGridLayout",{CellSize=UDim2.new(0.24,0,1,0),CellPadding=UDim2.new(0.013,0,0,0),SortOrder=Enum.SortOrder.LayoutOrder},grid)
-local punchTrack,lastTexts={},{}
-local function card(name,color,order,punchy)
-    local frame=create("Frame",{Name=name,BackgroundColor3=colors.Card,BackgroundTransparency=0.3,LayoutOrder=order},grid)
-    corner(frame,4)
-    stroke(frame,color,0.72,1)
-    create("Frame",{Size=UDim2.new(0,2,1,-12),Position=UDim2.new(0,6,0,6),BackgroundColor3=color,BackgroundTransparency=0.3,BorderSizePixel=0},frame)
-    create("TextLabel",{Text=name,Font=Enum.Font.GothamBold,TextSize=10,TextColor3=colors.Muted,Size=UDim2.new(1,-16,0,14),
-        Position=UDim2.fromOffset(14,6),TextXAlignment=Enum.TextXAlignment.Left,BackgroundTransparency=1},frame)
-    local value=create("TextLabel",{Name=name.."Value",Text="?",Font=Enum.Font.GothamBlack,TextSize=16,TextColor3=color,
-        Size=UDim2.new(1,-16,0,26),Position=UDim2.fromOffset(14,24),TextXAlignment=Enum.TextXAlignment.Left,
-        BackgroundTransparency=1,TextWrapped=true},frame)
-    if punchy ~= false then
-        punchTrack[value]=create("UIScale",{},frame)
-        lastTexts[value]=""
+for _, old in pairs({env.AutoBountyTestUI, _G.TrashHubInstance}) do
+    if type(old) == "table" and type(old.Destroy) == "function" then
+        pcall(old.Destroy, old)
     end
-    return value
 end
-local bounty=card("BOUNTY",colors.Gold,1)
-local time=card("TIME",colors.Cyan,2,false)
-local kills=card("KILLS",colors.Red,3)
-local earned=card("EARNED",colors.Green,4)
-local function spawnMote()
+local oldGui = parent:FindFirstChild("TrashHubUI")
+if oldGui then oldGui:Destroy() end
+
+-- Bảng màu Anime Nam Ngầu (Shadow Monarch x Crimson Shinobi)
+local colors = {
+    Bg         = Color3.fromRGB(9, 10, 18),
+    BgDeep     = Color3.fromRGB(5, 6, 12),
+    Card       = Color3.fromRGB(16, 19, 32),
+    CardHi     = Color3.fromRGB(24, 28, 48),
+    Crimson    = Color3.fromRGB(244, 37, 89),
+    Violet     = Color3.fromRGB(139, 92, 246),
+    Cyan       = Color3.fromRGB(0, 229, 255),
+    Gold       = Color3.fromRGB(251, 191, 36),
+    Green      = Color3.fromRGB(16, 217, 145),
+    Red        = Color3.fromRGB(244, 63, 94),
+    White      = Color3.fromRGB(244, 247, 255),
+    Muted      = Color3.fromRGB(138, 148, 178),
+    PureWhite  = Color3.fromRGB(255, 255, 255),
+}
+
+local function create(class, props, targetParent)
+    local object = Instance.new(class)
+    if class == "TextLabel" or class == "TextButton" or class == "TextBox" or class == "ScreenGui" then
+        object.AutoLocalize = false
+    end
+    for key, val in pairs(props) do
+        object[key] = val
+    end
+    object.Parent = targetParent
+    return object
+end
+
+local function corner(targetParent, radius)
+    return create("UICorner", {CornerRadius = UDim.new(0, radius)}, targetParent)
+end
+
+local function stroke(targetParent, color, transparency, thickness)
+    return create("UIStroke", {
+        Color = color or colors.PureWhite,
+        Transparency = transparency or 0.35,
+        Thickness = thickness or 1.4,
+        ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+    }, targetParent)
+end
+
+local animeBorderSeq = ColorSequence.new({
+    ColorSequenceKeypoint.new(0.00, colors.Crimson),
+    ColorSequenceKeypoint.new(0.35, colors.Violet),
+    ColorSequenceKeypoint.new(0.65, colors.Cyan),
+    ColorSequenceKeypoint.new(1.00, colors.Crimson),
+})
+
+local gui = create("ScreenGui", {
+    Name = "TrashHubUI",
+    ResetOnSpawn = false,
+    IgnoreGuiInset = false,
+    DisplayOrder = 100,
+    ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+}, parent)
+
+-- ═══════════════════════════════════════════════════════════════════════════
+-- NÚT NỔI BẬT / TẮT UI (FLOATING ANIME EMBLEM TOGGLE - KÉO THẢ ĐƯỢC)
+-- ═══════════════════════════════════════════════════════════════════════════
+local toggleBtn = create("TextButton", {
+    Name = "AnimeToggleUI",
+    Text = "",
+    AutoButtonColor = false,
+    Size = UDim2.fromOffset(132, 38),
+    Position = UDim2.fromOffset(16, 16),
+    BackgroundColor3 = colors.Bg,
+    BackgroundTransparency = 0.08,
+    BorderSizePixel = 0,
+    Active = true,
+    ZIndex = 50,
+}, gui)
+corner(toggleBtn, 10)
+create("UIGradient", {
+    Rotation = 35,
+    Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(22, 16, 38)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(10, 12, 22)),
+    }),
+}, toggleBtn)
+local toggleStroke = stroke(toggleBtn, colors.PureWhite, 0.15, 1.6)
+local toggleStrokeGrad = create("UIGradient", {Color = animeBorderSeq, Rotation = 0}, toggleStroke)
+
+-- Biểu tượng Mắt Anime Sắc Lạnh trên nút Toggle
+local toggleCrest = create("Frame", {
+    Size = UDim2.fromOffset(26, 26),
+    Position = UDim2.new(0, 7, 0.5, -13),
+    BackgroundColor3 = Color3.fromRGB(18, 14, 30),
+    BorderSizePixel = 0,
+    ZIndex = 51,
+}, toggleBtn)
+corner(toggleCrest, 7)
+stroke(toggleCrest, colors.Crimson, 0.35, 1)
+
+local crestEyeL = create("Frame", {
+    Size = UDim2.fromOffset(8, 3),
+    Position = UDim2.fromOffset(4, 12),
+    Rotation = 16,
+    BackgroundColor3 = colors.Cyan,
+    BorderSizePixel = 0,
+    ZIndex = 52,
+}, toggleCrest)
+corner(crestEyeL, 2)
+
+local crestEyeR = create("Frame", {
+    Size = UDim2.fromOffset(8, 3),
+    Position = UDim2.fromOffset(14, 12),
+    Rotation = -16,
+    BackgroundColor3 = colors.Crimson,
+    BorderSizePixel = 0,
+    ZIndex = 52,
+}, toggleCrest)
+corner(crestEyeR, 2)
+
+local toggleTitle = create("TextLabel", {
+    Text = "HIDE UI",
+    Font = Enum.Font.GothamBlack,
+    TextSize = 11,
+    TextColor3 = colors.White,
+    TextXAlignment = Enum.TextXAlignment.Left,
+    Position = UDim2.fromOffset(40, 5),
+    Size = UDim2.new(1, -46, 0, 15),
+    BackgroundTransparency = 1,
+    ZIndex = 52,
+}, toggleBtn)
+
+local toggleSub = create("TextLabel", {
+    Text = "[R-SHIFT] • ON",
+    Font = Enum.Font.Code,
+    TextSize = 9,
+    TextColor3 = colors.Cyan,
+    TextXAlignment = Enum.TextXAlignment.Left,
+    Position = UDim2.fromOffset(40, 20),
+    Size = UDim2.new(1, -46, 0, 12),
+    BackgroundTransparency = 1,
+    ZIndex = 52,
+}, toggleBtn)
+
+-- ═══════════════════════════════════════════════════════════════════════════
+-- MAIN ANIME HUD (SHADOW MONARCH EDITION)
+-- ═══════════════════════════════════════════════════════════════════════════
+local hud = create("CanvasGroup", {
+    Name = "HUD",
+    Size = UDim2.fromOffset(650, 122),
+    AnchorPoint = Vector2.new(0.5, 0),
+    Position = UDim2.new(0.5, 0, 0, 14),
+    BackgroundColor3 = colors.Bg,
+    BackgroundTransparency = 0.06,
+    GroupTransparency = 0,
+    BorderSizePixel = 0,
+    Active = true,
+}, gui)
+corner(hud, 14)
+
+create("UIGradient", {
+    Rotation = 25,
+    Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0.0, Color3.fromRGB(18, 13, 33)),
+        ColorSequenceKeypoint.new(0.5, Color3.fromRGB(10, 12, 22)),
+        ColorSequenceKeypoint.new(1.0, Color3.fromRGB(24, 11, 24)),
+    }),
+}, hud)
+
+local hudStroke = stroke(hud, colors.PureWhite, 0.12, 1.8)
+local hudStrokeGrad = create("UIGradient", {Color = animeBorderSeq, Rotation = 0}, hudStroke)
+
+local scale = create("UIScale", {}, hud)
+
+-- Dải năng lượng chéo (Katana Slash Shimmer) quét ngang HUD
+local slashBeam = create("Frame", {
+    Name = "KatanaSlash",
+    Size = UDim2.new(0, 110, 1.8, 0),
+    Position = UDim2.new(-0.3, 0, -0.4, 0),
+    Rotation = 24,
+    BackgroundColor3 = colors.PureWhite,
+    BackgroundTransparency = 0.9,
+    BorderSizePixel = 0,
+    ZIndex = 2,
+}, hud)
+create("UIGradient", {
+    Transparency = NumberSequence.new({
+        NumberSequenceKeypoint.new(0.0, 1),
+        NumberSequenceKeypoint.new(0.45, 0.72),
+        NumberSequenceKeypoint.new(0.5, 0.45),
+        NumberSequenceKeypoint.new(0.55, 0.72),
+        NumberSequenceKeypoint.new(1.0, 1),
+    }),
+    Color = ColorSequence.new(colors.Cyan, colors.Violet),
+}, slashBeam)
+
+-- Hạt Aura Bóng Tối bay lên (Shadow Aura Embers)
+local particleLayer = create("Frame", {
+    Name = "AuraParticles",
+    Size = UDim2.fromScale(1, 1),
+    BackgroundTransparency = 1,
+    ClipsDescendants = true,
+    ZIndex = 1,
+}, hud)
+
+local particles = {}
+for i = 1, 12 do
+    local isCrimson = (i % 3 == 0)
+    local isCyan = (i % 4 == 0)
+    local pColor = isCrimson and colors.Crimson or (isCyan and colors.Cyan or colors.Violet)
+    local sz = (i % 3) + 2
+    local p = create("Frame", {
+        Size = UDim2.fromOffset(sz, sz),
+        Position = UDim2.fromScale(math.random() * 0.96 + 0.02, math.random()),
+        BackgroundColor3 = pColor,
+        BackgroundTransparency = 0.35,
+        BorderSizePixel = 0,
+    }, particleLayer)
+    corner(p, sz)
+    particles[i] = {
+        Frame = p,
+        X = math.random() * 0.94 + 0.03,
+        Y = math.random(),
+        Speed = 0.16 + math.random() * 0.24,
+        Sway = 0.012 + math.random() * 0.018,
+        Phase = math.random() * math.pi * 2,
+    }
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════
+-- KHUNG AVATAR NHÂN VẬT ANIME NAM NGẦU (PROCEDURAL SHADOW HUNTER + CUSTOM ID)
+-- ═══════════════════════════════════════════════════════════════════════════
+local portrait = create("Frame", {
+    Name = "AnimePortrait",
+    Size = UDim2.fromOffset(88, 98),
+    Position = UDim2.fromOffset(12, 12),
+    BackgroundColor3 = colors.BgDeep,
+    BorderSizePixel = 0,
+    ClipsDescendants = true,
+    ZIndex = 3,
+}, hud)
+corner(portrait, 11)
+local portraitStroke = stroke(portrait, colors.PureWhite, 0.18, 1.5)
+local portraitStrokeGrad = create("UIGradient", {Color = animeBorderSeq, Rotation = 120}, portraitStroke)
+
+-- Hào quang nền sau lưng nhân vật
+local auraBack = create("Frame", {
+    Size = UDim2.fromScale(1.3, 1.3),
+    AnchorPoint = Vector2.new(0.5, 0.5),
+    Position = UDim2.fromScale(0.5, 0.55),
+    BackgroundColor3 = colors.PureWhite,
+    BackgroundTransparency = 0.35,
+    BorderSizePixel = 0,
+    ZIndex = 3,
+}, portrait)
+create("UIGradient", {
+    Rotation = -45,
+    Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0.0, Color3.fromRGB(12, 10, 26)),
+        ColorSequenceKeypoint.new(0.5, Color3.fromRGB(58, 22, 92)),
+        ColorSequenceKeypoint.new(1.0, Color3.fromRGB(130, 18, 56)),
+    }),
+}, auraBack)
+
+-- Vector Silhouette Anime Nam Lạnh Lùng (Áo choàng cổ dựng + Tóc nhọn + Mắt phát sáng)
+local vectorArt = create("Frame", {
+    Name = "ShadowHunterArt",
+    Size = UDim2.fromScale(1, 1),
+    BackgroundTransparency = 1,
+    ZIndex = 4,
+}, portrait)
+
+-- Vai & Cổ áo choàng cao (High-collar Dark Cloak)
+local cloakShoulders = create("Frame", {
+    Size = UDim2.fromOffset(78, 36),
+    AnchorPoint = Vector2.new(0.5, 1),
+    Position = UDim2.new(0.5, 0, 1, 6),
+    BackgroundColor3 = Color3.fromRGB(11, 12, 20),
+    BorderSizePixel = 0,
+    ZIndex = 5,
+}, vectorArt)
+corner(cloakShoulders, 14)
+stroke(cloakShoulders, colors.Violet, 0.55, 1)
+
+local collarL = create("Frame", {
+    Size = UDim2.fromOffset(22, 32),
+    Position = UDim2.fromOffset(14, 56),
+    Rotation = -18,
+    BackgroundColor3 = Color3.fromRGB(15, 16, 28),
+    BorderSizePixel = 0,
+    ZIndex = 6,
+}, vectorArt)
+corner(collarL, 4)
+
+local collarR = create("Frame", {
+    Size = UDim2.fromOffset(22, 32),
+    Position = UDim2.fromOffset(52, 56),
+    Rotation = 18,
+    BackgroundColor3 = Color3.fromRGB(15, 16, 28),
+    BorderSizePixel = 0,
+    ZIndex = 6,
+}, vectorArt)
+corner(collarR, 4)
+
+-- Khuôn mặt góc cạnh trong bóng tối
+local headBase = create("Frame", {
+    Size = UDim2.fromOffset(38, 44),
+    AnchorPoint = Vector2.new(0.5, 0),
+    Position = UDim2.new(0.5, 0, 0, 24),
+    BackgroundColor3 = Color3.fromRGB(22, 20, 34),
+    BorderSizePixel = 0,
+    ZIndex = 6,
+}, vectorArt)
+corner(headBase, 14)
+create("UIGradient", {
+    Rotation = 90,
+    Color = ColorSequence.new(Color3.fromRGB(14, 13, 24), Color3.fromRGB(36, 30, 52)),
+}, headBase)
+
+-- Tóc Anime Nam Nhọn (Spiky Shadow Bangs)
+local hairSpecs = {
+    {w = 46, h = 22, x = 21, y = 12, r = 0},
+    {w = 16, h = 28, x = 16, y = 18, r = 22},
+    {w = 16, h = 28, x = 56, y = 18, r = -22},
+    {w = 11, h = 24, x = 28, y = 20, r = 10},
+    {w = 11, h = 26, x = 41, y = 19, r = -8},
+    {w = 10, h = 22, x = 49, y = 21, r = -16},
+    {w = 18, h = 14, x = 14, y = 10, r = -28},
+    {w = 18, h = 14, x = 56, y = 10, r = 28},
+}
+for _, hs in ipairs(hairSpecs) do
+    local lock = create("Frame", {
+        Size = UDim2.fromOffset(hs.w, hs.h),
+        Position = UDim2.fromOffset(hs.x, hs.y),
+        Rotation = hs.r,
+        BackgroundColor3 = Color3.fromRGB(10, 11, 19),
+        BorderSizePixel = 0,
+        ZIndex = 7,
+    }, vectorArt)
+    corner(lock, 5)
+end
+
+-- Đôi mắt Thợ Săn Phát Sáng + Tia Năng Lượng (Glowing Hunter Eyes + Eye Trail)
+local eyeLeft = create("Frame", {
+    Size = UDim2.fromOffset(10, 3),
+    Position = UDim2.fromOffset(29, 44),
+    Rotation = 15,
+    BackgroundColor3 = colors.Cyan,
+    BorderSizePixel = 0,
+    ZIndex = 8,
+}, vectorArt)
+corner(eyeLeft, 2)
+
+local eyeRight = create("Frame", {
+    Size = UDim2.fromOffset(10, 3),
+    Position = UDim2.fromOffset(49, 44),
+    Rotation = -15,
+    BackgroundColor3 = colors.Crimson,
+    BorderSizePixel = 0,
+    ZIndex = 8,
+}, vectorArt)
+corner(eyeRight, 2)
+
+local eyeTrail = create("Frame", {
+    Size = UDim2.fromOffset(30, 2),
+    Position = UDim2.fromOffset(48, 39),
+    Rotation = -22,
+    BackgroundColor3 = colors.Crimson,
+    BackgroundTransparency = 0.2,
+    BorderSizePixel = 0,
+    ZIndex = 9,
+}, vectorArt)
+corner(eyeTrail, 2)
+create("UIGradient", {
+    Transparency = NumberSequence.new({
+        NumberSequenceKeypoint.new(0, 0),
+        NumberSequenceKeypoint.new(1, 1),
+    }),
+}, eyeTrail)
+
+-- Vệt kiếm Katana chéo góc Avatar
+local katanaLine = create("Frame", {
+    Size = UDim2.fromOffset(110, 2),
+    Position = UDim2.fromOffset(-10, 76),
+    Rotation = -32,
+    BackgroundColor3 = colors.Cyan,
+    BackgroundTransparency = 0.35,
+    BorderSizePixel = 0,
+    ZIndex = 9,
+}, portrait)
+create("UIGradient", {
+    Transparency = NumberSequence.new({
+        NumberSequenceKeypoint.new(0, 1),
+        NumberSequenceKeypoint.new(0.5, 0.15),
+        NumberSequenceKeypoint.new(1, 1),
+    }),
+}, katanaLine)
+
+-- Hỗ trợ ảnh nhân vật tùy chỉnh nếu người dùng đặt getgenv().AnimeImage
+local customImgId = (type(env.Config) == "table" and env.Config.AnimeImage) or env.AnimeImage
+if type(customImgId) == "string" and customImgId ~= "" then
+    create("ImageLabel", {
+        Size = UDim2.fromScale(1, 1),
+        BackgroundTransparency = 1,
+        Image = customImgId,
+        ScaleType = Enum.ScaleType.Crop,
+        ZIndex = 10,
+    }, portrait)
+end
+
+-- Nhãn RANK S dưới chân Avatar
+local rankTag = create("TextLabel", {
+    Text = "RANK • S",
+    Font = Enum.Font.GothamBlack,
+    TextSize = 9,
+    TextColor3 = colors.Gold,
+    Size = UDim2.new(1, 0, 0, 14),
+    Position = UDim2.new(0, 0, 1, -15),
+    BackgroundColor3 = Color3.fromRGB(6, 7, 14),
+    BackgroundTransparency = 0.25,
+    BorderSizePixel = 0,
+    ZIndex = 11,
+}, portrait)
+
+-- ═══════════════════════════════════════════════════════════════════════════
+-- HEADER & CÁC NÚT ĐIỀU KHIỂN (PHẦN BÊN PHẢI AVATAR)
+-- ═══════════════════════════════════════════════════════════════════════════
+local contentArea = create("Frame", {
+    Name = "ContentArea",
+    Position = UDim2.fromOffset(112, 10),
+    Size = UDim2.new(1, -124, 1, -20),
+    BackgroundTransparency = 1,
+    ZIndex = 4,
+}, hud)
+
+local header = create("Frame", {
+    Size = UDim2.new(1, 0, 0, 28),
+    BackgroundTransparency = 1,
+}, contentArea)
+
+-- Chấm trạng thái có vòng Aura tỏa sáng
+local dotHalo = create("Frame", {
+    Size = UDim2.fromOffset(16, 16),
+    AnchorPoint = Vector2.new(0.5, 0.5),
+    Position = UDim2.new(0, 8, 0.5, 0),
+    BackgroundColor3 = colors.Green,
+    BackgroundTransparency = 0.72,
+    BorderSizePixel = 0,
+}, header)
+corner(dotHalo, 8)
+
+local dot = create("Frame", {
+    Size = UDim2.fromOffset(8, 8),
+    AnchorPoint = Vector2.new(0.5, 0.5),
+    Position = UDim2.new(0, 8, 0.5, 0),
+    BackgroundColor3 = colors.Green,
+    BorderSizePixel = 0,
+}, header)
+corner(dot, 4)
+
+local titleLabel = create("TextLabel", {
+    Text = "SHADOW MONARCH",
+    Font = Enum.Font.GothamBlack,
+    TextSize = 15,
+    TextColor3 = colors.PureWhite,
+    TextXAlignment = Enum.TextXAlignment.Left,
+    Position = UDim2.fromOffset(22, 0),
+    Size = UDim2.fromOffset(175, 18),
+    BackgroundTransparency = 1,
+}, header)
+create("UIGradient", {
+    Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0.0, colors.PureWhite),
+        ColorSequenceKeypoint.new(0.6, Color3.fromRGB(216, 180, 254)),
+        ColorSequenceKeypoint.new(1.0, colors.Cyan),
+    }),
+}, titleLabel)
+
+create("TextLabel", {
+    Text = "AUTO BOUNTY // CRIMSON EDITION",
+    Font = Enum.Font.Code,
+    TextSize = 9,
+    TextColor3 = colors.Muted,
+    TextXAlignment = Enum.TextXAlignment.Left,
+    Position = UDim2.fromOffset(22, 17),
+    Size = UDim2.fromOffset(200, 11),
+    BackgroundTransparency = 1,
+}, header)
+
+-- Hàm tạo nút bấm phong cách Cyber Anime có hiệu ứng Hover & Click
+local connections = {}
+local function connect(signal, callback)
+    connections[#connections + 1] = signal:Connect(callback)
+end
+
+local function makeActionBtn(name, text, accent, width, rightOffset)
+    local btn = create("TextButton", {
+        Name = name,
+        Text = text,
+        AutoButtonColor = false,
+        Font = Enum.Font.GothamBold,
+        TextSize = 10,
+        TextColor3 = accent,
+        Size = UDim2.fromOffset(width, 22),
+        AnchorPoint = Vector2.new(1, 0.5),
+        Position = UDim2.new(1, -rightOffset, 0.5, 0),
+        BackgroundColor3 = accent,
+        BackgroundTransparency = 0.86,
+        BorderSizePixel = 0,
+    }, header)
+    corner(btn, 6)
+    local st = stroke(btn, accent, 0.42, 1.1)
+
+    connect(btn.MouseEnter, function()
+        TweenService:Create(btn, TweenInfo.new(0.16, Enum.EasingStyle.Quad), {
+            BackgroundTransparency = 0.68,
+            TextColor3 = colors.PureWhite,
+        }):Play()
+        TweenService:Create(st, TweenInfo.new(0.16, Enum.EasingStyle.Quad), {
+            Transparency = 0.05,
+        }):Play()
+    end)
+    connect(btn.MouseLeave, function()
+        TweenService:Create(btn, TweenInfo.new(0.18, Enum.EasingStyle.Quad), {
+            BackgroundTransparency = 0.86,
+            TextColor3 = accent,
+        }):Play()
+        TweenService:Create(st, TweenInfo.new(0.18, Enum.EasingStyle.Quad), {
+            Transparency = 0.42,
+        }):Play()
+    end)
+    return btn
+end
+
+-- Badge trạng thái LIVE
+local badge = create("Frame", {
+    Size = UDim2.fromOffset(56, 22),
+    AnchorPoint = Vector2.new(1, 0.5),
+    Position = UDim2.new(1, -30, 0.5, 0),
+    BackgroundColor3 = colors.Green,
+    BackgroundTransparency = 0.85,
+}, header)
+corner(badge, 6)
+local badgeStroke = stroke(badge, colors.Green, 0.45, 1.1)
+local badgeDot = create("Frame", {
+    Size = UDim2.fromOffset(6, 6),
+    Position = UDim2.new(0, 8, 0.5, -3),
+    BackgroundColor3 = colors.Green,
+    BorderSizePixel = 0,
+}, badge)
+corner(badgeDot, 3)
+local live = create("TextLabel", {
+    Name = "LiveState",
+    Text = "LIVE",
+    Font = Enum.Font.GothamBlack,
+    TextSize = 10,
+    TextColor3 = colors.Green,
+    Position = UDim2.fromOffset(17, 0),
+    Size = UDim2.new(1, -17, 1, 0),
+    BackgroundTransparency = 1,
+}, badge)
+
+-- Nút thu gọn nhanh ngay trên góc phải HUD
+local minimizeButton = makeActionBtn("HideHUD", "—", colors.Cyan, 24, 0)
+local debugButton    = makeActionBtn("DebugToggle", "DEBUG", colors.Crimson, 60, 92)
+local skipButton     = makeActionBtn("SkipTarget", "SKIP", colors.Violet, 56, 158)
+local resetButton    = makeActionBtn("ResetStats", "RESET", colors.Gold, 56, 220)
+
+-- ═══════════════════════════════════════════════════════════════════════════
+-- 4 THẺ CHỈ SỐ ANIME (BOUNTY / TIME / KILLS / EARNED)
+-- ═══════════════════════════════════════════════════════════════════════════
+local grid = create("Frame", {
+    Size = UDim2.new(1, 0, 0, 62),
+    Position = UDim2.fromOffset(0, 38),
+    BackgroundTransparency = 1,
+}, contentArea)
+
+create("UIGridLayout", {
+    CellSize = UDim2.new(0.238, 0, 1, 0),
+    CellPadding = UDim2.new(0.016, 0, 0, 0),
+    SortOrder = Enum.SortOrder.LayoutOrder,
+}, grid)
+
+local cardStrokes = {}
+local function card(name, subTag, accent, order)
+    local frame = create("Frame", {
+        Name = name,
+        BackgroundColor3 = colors.Card,
+        BackgroundTransparency = 0.18,
+        BorderSizePixel = 0,
+        LayoutOrder = order,
+        ClipsDescendants = true,
+    }, grid)
+    corner(frame, 8)
+    cardStrokes[name] = stroke(frame, accent, 0.65, 1)
+
+    -- Thanh neon dọc bên trái thẻ
+    local bar = create("Frame", {
+        Size = UDim2.new(0, 3, 1, -12),
+        Position = UDim2.fromOffset(0, 6),
+        BackgroundColor3 = accent,
+        BorderSizePixel = 0,
+    }, frame)
+    corner(bar, 2)
+
+    create("TextLabel", {
+        Text = subTag .. " // " .. name,
+        Font = Enum.Font.GothamBold,
+        TextSize = 9,
+        TextColor3 = colors.Muted,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        Size = UDim2.new(1, -14, 0, 16),
+        Position = UDim2.fromOffset(10, 5),
+        BackgroundTransparency = 1,
+    }, frame)
+
+    local valLabel = create("TextLabel", {
+        Name = name .. "Value",
+        Text = "?",
+        Font = Enum.Font.GothamBlack,
+        TextSize = 15,
+        TextScaled = true,
+        TextColor3 = accent,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        Size = UDim2.new(1, -16, 0, 28),
+        Position = UDim2.fromOffset(10, 24),
+        BackgroundTransparency = 1,
+    }, frame)
+    create("UITextSizeConstraint", {MinTextSize = 10, MaxTextSize = 16}, valLabel)
+    return valLabel
+end
+
+local bounty = card("BOUNTY", "01", colors.Gold, 1)
+local time   = card("TIME",   "02", colors.Cyan, 2)
+local kills  = card("KILLS",  "03", colors.Crimson, 3)
+local earned = card("EARNED", "04", colors.Green, 4)
+
+-- ═══════════════════════════════════════════════════════════════════════════
+-- BẢNG DEBUG ĐỒNG BỘ PHONG CÁCH DARK ANIME
+-- ═══════════════════════════════════════════════════════════════════════════
+local api, thread, destroyed = {}, nil, false
+local camera, viewportConnection
+local dragInput, dragStart, startPos, dragFrame
+local debugOpen = false
+local uiVisible = true
+local baseScale = 1
+local openProgress = create("NumberValue", {Value = 1}, gui)
+
+local windows, handles, details, sections, moved = {}, {}, {}, {}, {}
+for i = 1, 2 do
+    windows[i] = create("Frame", {
+        Name = i == 1 and "DebugPanel" or "DebugPanelRight",
+        Visible = false,
+        AnchorPoint = Vector2.new(i - 1, 0),
+        Position = UDim2.new(i - 1, i == 1 and 12 or -12, 0, 62),
+        Size = UDim2.fromOffset(500, 820),
+        BackgroundColor3 = colors.Bg,
+        BackgroundTransparency = 0.04,
+        BorderSizePixel = 0,
+        Active = true,
+    }, gui)
+    corner(windows[i], 10)
+    local wStroke = stroke(windows[i], colors.PureWhite, 0.25, 1.3)
+    create("UIGradient", {Color = animeBorderSeq, Rotation = i * 90}, wStroke)
+
+    handles[i] = create("Frame", {
+        Name = "DebugHandle" .. i,
+        Position = UDim2.fromOffset(0, 0),
+        Size = UDim2.new(1, 0, 0, 38),
+        BackgroundTransparency = 1,
+        Active = true,
+    }, windows[i])
+end
+
+local panel = windows[1]
+local summary = create("TextLabel", {
+    Name = "DebugSummary",
+    Text = "",
+    Font = Enum.Font.GothamBold,
+    TextSize = 13,
+    TextColor3 = colors.Gold,
+    Position = UDim2.fromOffset(10, 8),
+    Size = UDim2.new(1, -20, 0, 40),
+    TextWrapped = true,
+    TextScaled = true,
+    TextXAlignment = Enum.TextXAlignment.Left,
+    TextYAlignment = Enum.TextYAlignment.Top,
+    BackgroundTransparency = 1,
+}, panel)
+
+local identity = create("TextLabel", {
+    Name = "DebugIdentity",
+    Text = "",
+    Font = Enum.Font.Code,
+    TextSize = 12,
+    TextColor3 = colors.Muted,
+    Position = UDim2.fromOffset(10, 8),
+    Size = UDim2.new(1, -20, 0, 40),
+    TextWrapped = true,
+    TextScaled = true,
+    TextXAlignment = Enum.TextXAlignment.Left,
+    TextYAlignment = Enum.TextYAlignment.Top,
+    BackgroundTransparency = 1,
+}, windows[2])
+
+create("UITextSizeConstraint", {MinTextSize = 1, MaxTextSize = 13}, summary)
+create("UITextSizeConstraint", {MinTextSize = 1, MaxTextSize = 12}, identity)
+
+for i = 1, 4 do
+    local section = create("Frame", {
+        Name = "DebugSection" .. i,
+        Position = UDim2.fromOffset(10, 106),
+        Size = UDim2.new(1, -20, 0.5, -62),
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+    }, windows[i <= 2 and 1 or 2])
+    sections[i] = section
+    local suffix = i == 1 and "" or tostring(i)
+    details[i] = create("TextLabel", {
+        Name = "DebugDetails" .. suffix,
+        Text = "",
+        Font = Enum.Font.Code,
+        TextSize = 13,
+        TextScaled = true,
+        TextColor3 = colors.White,
+        RichText = true,
+        LineHeight = 1.05,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        TextYAlignment = Enum.TextYAlignment.Top,
+        TextWrapped = true,
+        Position = UDim2.fromOffset(0, 0),
+        Size = UDim2.new(1, 0, 1, 0),
+        BackgroundTransparency = 1,
+    }, section)
+    create("UITextSizeConstraint", {MinTextSize = 1, MaxTextSize = 13}, details[i])
+end
+
+-- ═══════════════════════════════════════════════════════════════════════════
+-- HÀM BẬT / TẮT UI MƯỢT MÀ VỚI HIỆU ỨNG TWEEN
+-- ═══════════════════════════════════════════════════════════════════════════
+local activeToggleTween
+local function applyOpenProgress()
+    local p = openProgress.Value
+    hud.GroupTransparency = math.clamp(1 - p, 0, 1)
+    scale.Scale = baseScale * (0.86 + 0.14 * p)
+    hud.Visible = p > 0.01
+end
+
+connect(openProgress.Changed, applyOpenProgress)
+
+function api:SetUIVisible(visible)
     if destroyed then return end
-    local size=math.random(2,4)
-    local pick=math.random()
-    local mote=create("Frame",{AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.new(math.random(),0,1.05,0),
-        Size=UDim2.fromOffset(size,size),BackgroundColor3=pick < 0.45 and colors.Cyan or pick < 0.8 and colors.Red or colors.Purple,
-        BackgroundTransparency=0.3,BorderSizePixel=0,ZIndex=0,Rotation=math.random(0,180)},hud)
-    local drift=(math.random()-0.5)*60
-    TweenService:Create(mote,TweenInfo.new(math.random(20,32)/10,Enum.EasingStyle.Linear),
-        {Position=UDim2.new(math.clamp(mote.Position.X.Scale+drift/560,0,1),drift,-0.08,0),BackgroundTransparency=1,Rotation=mote.Rotation+180}):Play()
-    task.delay(3.5,function() if mote.Parent then mote:Destroy() end end)
-end
-local toggle,tRing,tStroke,tScale
-local fxThread=task.spawn(function()
-    local t0=os.clock()
-    local glitchNext,glitchUntil,moteNext=2.5,0,0.4
-    while not destroyed and gui.Parent do
-        local t=os.clock()-t0
-        hudStrokeGradient.Rotation=(t*70)%360
-        hudGradient.Offset=Vector2.new(math.sin(t*0.6)*0.22,math.cos(t*0.45)*0.12)
-        scan.Position=UDim2.new(0,0,(t*0.24)%1.24-0.12,0)
-        local s=10+math.sin(t*3)*1.7
-        dot.Size=UDim2.fromOffset(s,s)
-        under.Size=UDim2.new(0,18+math.abs(math.sin(t*1.3))*44,0,2)
-        if t>=glitchNext then glitchUntil,glitchNext=t+0.26,t+3+math.random()*3 end
-        if t<glitchUntil then
-            title.Position=UDim2.new(0,16+(math.random()-0.5)*5,(math.random()-0.5)*0.08,0)
-            title.TextColor3=math.floor(t*28)%2 == 0 and colors.Cyan or colors.Red
-        else
-            title.Position=UDim2.new(0,16,0,0)
-            title.TextColor3=colors.White
-        end
-        if t>=moteNext then moteNext=t+0.32+math.random()*0.45;spawnMote() end
-        if toggle and tStroke then
-            local hue=(t*90)%360
-            tStroke.Color=Color3.fromRGB(math.floor(127+127*math.sin(math.rad(hue))),
-                math.floor(127+127*math.sin(math.rad(hue+120))),math.floor(127+127*math.sin(math.rad(hue+240))))
-            tScale.Scale=1+math.sin(t*2.2)*0.04
-        end
-        for label,punch in pairs(punchTrack) do
-            local text=label.Text
-            if lastTexts[label] ~= text then
-                lastTexts[label]=text
-                punch.Scale=1.15
-                TweenService:Create(punch,TweenInfo.new(0.24,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{Scale=1}):Play()
-            end
-        end
-        task.wait(0.03)
-    end
-end)
+    uiVisible = (visible == true)
+    if activeToggleTween then activeToggleTween:Cancel() end
 
--- ═══ NÚT BẬT/TẮT UI — ANIME GIRL ═══
-toggle=create("CanvasGroup",{Name="CuongBountyHubToggle",Size=UDim2.fromOffset(58,58),
-    AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.new(1,-46,0,90),
-    BackgroundTransparency=1,Active=true,GroupTransparency=0},gui)
-corner(toggle,29)
-tRing=create("Frame",{Size=UDim2.fromScale(1,1),BackgroundColor3=colors.Bg,BackgroundTransparency=0.15,BorderSizePixel=0},toggle)
-circle(tRing)
-tStroke=stroke(tRing,colors.Purple,0.25,2)
-create("UIGradient",{Color=ColorSequence.new({ColorSequenceKeypoint.new(0,colors.Cyan),
-    ColorSequenceKeypoint.new(0.5,colors.Purple),ColorSequenceKeypoint.new(1,colors.Red)})},tStroke)
-if type(env.CuongBountyHubGirlImage) == "string" and env.CuongBountyHubGirlImage:match("^rbxassetid://") then
-    create("ImageLabel",{Size=UDim2.fromScale(0.82,0.82),Position=UDim2.fromScale(0.09,0.09),
-        BackgroundTransparency=1,Image=env.CuongBountyHubGirlImage,ScaleType=Enum.ScaleType.Fit},toggle)
-else
-    local face=create("Frame",{AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(0.5,0.56),
-        Size=UDim2.fromScale(0.56,0.56),BackgroundColor3=Color3.fromRGB(255,224,196),BorderSizePixel=0},toggle)
-    circle(face)
-    local hair=create("Frame",{AnchorPoint=Vector2.new(0.5,0),Position=UDim2.fromScale(0.5,-0.02),
-        Size=UDim2.fromScale(0.72,0.52),BackgroundColor3=Color3.fromRGB(120,80,220),BorderSizePixel=0},toggle)
-    create("UICorner",{CornerRadius=UDim.new(0.5,0)},hair)
-    create("Frame",{AnchorPoint=Vector2.new(0,0.5),Position=UDim2.new(0.1,0,0.55,0),
-        Size=UDim2.fromScale(0.16,0.5),BackgroundColor3=Color3.fromRGB(120,80,220),BorderSizePixel=0},toggle)
-    create("Frame",{AnchorPoint=Vector2.new(1,0.5),Position=UDim2.new(0.9,0,0.55,0),
-        Size=UDim2.fromScale(0.16,0.5),BackgroundColor3=Color3.fromRGB(120,80,220),BorderSizePixel=0},toggle)
-    for _,eyeX in ipairs({0.38,0.62}) do
-        create("Frame",{AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(eyeX,0.56),
-            Size=UDim2.fromScale(0.09,0.14),BackgroundColor3=colors.Cyan,BorderSizePixel=0},toggle)
+    if uiVisible then
+        hud.Visible = true
+        for _, window in ipairs(windows) do
+            window.Visible = debugOpen
+        end
+        toggleTitle.Text = "HIDE UI"
+        toggleSub.Text = "[R-SHIFT] • ON"
+        toggleSub.TextColor3 = colors.Cyan
+        activeToggleTween = TweenService:Create(
+            openProgress,
+            TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+            {Value = 1}
+        )
+    else
+        for _, window in ipairs(windows) do
+            window.Visible = false
+        end
+        toggleTitle.Text = "SHOW UI"
+        toggleSub.Text = "[R-SHIFT] • OFF"
+        toggleSub.TextColor3 = colors.Crimson
+        activeToggleTween = TweenService:Create(
+            openProgress,
+            TweenInfo.new(0.22, Enum.EasingStyle.Quart, Enum.EasingDirection.In),
+            {Value = 0}
+        )
     end
-    for _,bx in ipairs({0.28,0.72}) do
-        create("Frame",{AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(bx,0.68),
-            Size=UDim2.fromScale(0.08,0.05),BackgroundColor3=Color3.fromRGB(255,105,150),
-            BackgroundTransparency=0.45,BorderSizePixel=0},toggle)
-    end
+    activeToggleTween:Play()
 end
-tScale=create("UIScale",{},toggle)
 
-local debugOpen=false
-local windows,handles,details,sections,moved={},{},{},{},{}
-for i=1,2 do
-    windows[i]=create("Frame",{Name=i == 1 and "DebugPanel" or "DebugPanelRight",Visible=false,
-        AnchorPoint=Vector2.new(i-1,0),Position=UDim2.new(i-1,i == 1 and 12 or -12,0,12),Size=UDim2.fromOffset(500,850),
-        BackgroundColor3=colors.Bg,BackgroundTransparency=0.04,BorderSizePixel=0,Active=true},gui)
-    corner(windows[i],6)
-    stroke(windows[i],colors.Border,0.5,1.2)
-    create("UIGradient",{Color=ColorSequence.new(Color3.fromRGB(10,13,30),Color3.fromRGB(18,10,38)),Rotation=115},windows[i])
-    handles[i]=create("Frame",{Name="DebugHandle"..i,Position=UDim2.fromOffset(0,0),
-        Size=UDim2.new(1,0,0,36),BackgroundTransparency=1,Active=true},windows[i])
+function api:ToggleUI()
+    self:SetUIVisible(not uiVisible)
 end
-local panel=windows[1]
-local summary=create("TextLabel",{Name="DebugSummary",Text="",Font=Enum.Font.GothamBold,TextSize=13,TextColor3=colors.Gold,
-    Position=UDim2.fromOffset(10,8),Size=UDim2.new(1,-20,0,40),TextWrapped=true,TextScaled=true,TextXAlignment=Enum.TextXAlignment.Left,
-    TextYAlignment=Enum.TextYAlignment.Top,BackgroundTransparency=1},panel)
-local identity=create("TextLabel",{Name="DebugIdentity",Text="",Font=Enum.Font.Code,TextSize=12,TextColor3=colors.Muted,
-    Position=UDim2.fromOffset(10,8),Size=UDim2.new(1,-20,0,40),TextWrapped=true,TextScaled=true,TextXAlignment=Enum.TextXAlignment.Left,
-    TextYAlignment=Enum.TextYAlignment.Top,BackgroundTransparency=1},windows[2])
-create("UITextSizeConstraint",{MinTextSize=1,MaxTextSize=13},summary)
-create("UITextSizeConstraint",{MinTextSize=1,MaxTextSize=12},identity)
-for i=1,4 do
-    local section=create("Frame",{Name="DebugSection"..i,Position=UDim2.fromOffset(10,106),
-        Size=UDim2.new(1,-20,0.5,-62),BackgroundTransparency=1,BorderSizePixel=0},windows[i <= 2 and 1 or 2])
-    sections[i]=section
-    local suffix=i == 1 and "" or tostring(i)
-    details[i]=create("TextLabel",{Name="DebugDetails"..suffix,Text="",Font=Enum.Font.Code,TextSize=13,TextScaled=true,TextColor3=colors.White,RichText=true,LineHeight=1.05,
-        TextXAlignment=Enum.TextXAlignment.Left,TextYAlignment=Enum.TextYAlignment.Top,TextWrapped=true,
-        Position=UDim2.fromOffset(0,0),Size=UDim2.new(1,0,1,0),BackgroundTransparency=1},section)
-    create("UITextSizeConstraint",{MinTextSize=1,MaxTextSize=13},details[i])
-end
+
 function api:Destroy()
     if destroyed then return end
-    destroyed=true
-    if thread and thread ~= coroutine.running() then pcall(task.cancel,thread) end
-    if fxThread and fxThread ~= coroutine.running() then pcall(task.cancel,fxThread) end
-    thread,fxThread=nil,nil;dragInput=nil;dragFrame=nil
-    for _,connection in ipairs(connections) do connection:Disconnect() end
+    destroyed = true
+    if activeToggleTween then activeToggleTween:Cancel() end
+    if thread and thread ~= coroutine.running() then pcall(task.cancel, thread) end
+    thread = nil
+    dragInput, dragFrame = nil, nil
+    for _, connection in ipairs(connections) do connection:Disconnect() end
     table.clear(connections)
-    if viewportConnection then viewportConnection:Disconnect();viewportConnection=nil end
+    if viewportConnection then viewportConnection:Disconnect(); viewportConnection = nil end
     gui:Destroy()
-    if env.AutoBountyTestUI == self then env.AutoBountyTestUI=nil end
-    if env.CuongBountyHubUI == self then env.CuongBountyHubUI=nil end
-    if _G.CuongBountyHubInstance == self then _G.CuongBountyHubInstance=nil end
+    if env.AutoBountyTestUI == self then env.AutoBountyTestUI = nil end
+    if _G.TrashHubInstance == self then _G.TrashHubInstance = nil end
 end
+
+-- ═══════════════════════════════════════════════════════════════════════════
+-- TỰ ĐỘNG CO GIÃN THEO MÀN HÌNH & KÉO THẢ (HUD, DEBUG, NÚT TOGGLE)
+-- ═══════════════════════════════════════════════════════════════════════════
 local function availableSize()
-    local size=gui.AbsoluteSize
+    local size = gui.AbsoluteSize
     if size and size.X > 0 and size.Y > 0 then return size end
     return camera and camera.ViewportSize
 end
-local function contain(window,viewport)
+
+local function contain(window, viewport)
     if not viewport then return end
-    local position,anchor,size=window.Position,window.AnchorPoint,window.Size
-    local x=position.X.Scale*viewport.X+position.X.Offset-anchor.X*size.X.Offset
-    local y=position.Y.Scale*viewport.Y+position.Y.Offset-anchor.Y*size.Y.Offset
-    x=math.clamp(x,12,math.max(12,viewport.X-size.X.Offset-12))
-    y=math.clamp(y,12,math.max(12,viewport.Y-size.Y.Offset-12))
-    window.Position=UDim2.new(position.X.Scale,x+anchor.X*size.X.Offset-position.X.Scale*viewport.X,
-        position.Y.Scale,y+anchor.Y*size.Y.Offset-position.Y.Scale*viewport.Y)
+    local position, anchor, size = window.Position, window.AnchorPoint, window.Size
+    local x = position.X.Scale * viewport.X + position.X.Offset - anchor.X * size.X.Offset
+    local y = position.Y.Scale * viewport.Y + position.Y.Offset - anchor.Y * size.Y.Offset
+    x = math.clamp(x, 8, math.max(8, viewport.X - size.X.Offset - 8))
+    y = math.clamp(y, 8, math.max(8, viewport.Y - size.Y.Offset - 8))
+    window.Position = UDim2.new(
+        position.X.Scale,
+        x + anchor.X * size.X.Offset - position.X.Scale * viewport.X,
+        position.Y.Scale,
+        y + anchor.Y * size.Y.Offset - position.Y.Scale * viewport.Y
+    )
 end
+
 local function updateScale()
-    local viewport=availableSize()
-    scale.Scale=viewport and math.min(math.clamp(viewport.Y/1080,0.75,1.25),math.max(0.1,(viewport.X-24)/560)) or 1
-    local top=12
-    for i,window in ipairs(windows) do
-        local limit=i == 1 and 670 or 380
-        window.Size=UDim2.fromOffset(viewport and math.min(500,math.max(120,(viewport.X-36)/2)) or 500,
-            viewport and math.min(limit,math.max(180,viewport.Y-top-12)) or limit)
-        local start=52
-        local height=window.Size.Y.Offset-start-18
-        local upper=i == 1 and math.floor(height*0.62) or math.max(36,height-40)
-        local first=(i-1)*2+1
-        sections[first].Position=UDim2.fromOffset(10,start)
-        sections[first].Size=UDim2.new(1,-20,0,upper)
-        sections[first+1].Position=UDim2.fromOffset(10,start+8+upper)
-        sections[first+1].Size=UDim2.new(1,-20,0,height-upper)
-        if not moved[window] then window.Position=UDim2.new(i-1,i == 1 and 12 or -12,0,top) end
-        contain(window,viewport)
+    local viewport = availableSize()
+    baseScale = viewport and math.min(math.clamp(viewport.Y / 1080, 0.72, 1.2), math.max(0.1, (viewport.X - 24) / 650)) or 1
+    applyOpenProgress()
+    local top = 62
+    for i, window in ipairs(windows) do
+        local limit = i == 1 and 650 or 380
+        window.Size = UDim2.fromOffset(
+            viewport and math.min(500, math.max(120, (viewport.X - 36) / 2)) or 500,
+            viewport and math.min(limit, math.max(180, viewport.Y - top - 12)) or limit
+        )
+        local start = 52
+        local height = window.Size.Y.Offset - start - 18
+        local upper = i == 1 and math.floor(height * 0.62) or math.max(36, height - 40)
+        local first = (i - 1) * 2 + 1
+        sections[first].Position = UDim2.fromOffset(10, start)
+        sections[first].Size = UDim2.new(1, -20, 0, upper)
+        sections[first + 1].Position = UDim2.fromOffset(10, start + 8 + upper)
+        sections[first + 1].Size = UDim2.new(1, -20, 0, height - upper)
+        if not moved[window] then
+            window.Position = UDim2.new(i - 1, i == 1 and 12 or -12, 0, top)
+        end
+        contain(window, viewport)
     end
+    contain(toggleBtn, viewport)
 end
+
 local function bindCamera()
-    if viewportConnection then viewportConnection:Disconnect();viewportConnection=nil end
-    camera=world.CurrentCamera
-    if camera then viewportConnection=camera:GetPropertyChangedSignal("ViewportSize"):Connect(updateScale) end
+    if viewportConnection then viewportConnection:Disconnect(); viewportConnection = nil end
+    camera = world.CurrentCamera
+    if camera then
+        viewportConnection = camera:GetPropertyChangedSignal("ViewportSize"):Connect(updateScale)
+    end
     updateScale()
 end
-connect(gui:GetPropertyChangedSignal("AbsoluteSize"),updateScale)
-connect(world:GetPropertyChangedSignal("CurrentCamera"),bindCamera);bindCamera()
-local function draggable(handle,frame)
-    connect(handle.InputBegan,function(event)
+
+connect(gui:GetPropertyChangedSignal("AbsoluteSize"), updateScale)
+connect(world:GetPropertyChangedSignal("CurrentCamera"), bindCamera)
+bindCamera()
+
+local toggleWasDragged = false
+local function draggable(handle, frame, isToggle)
+    connect(handle.InputBegan, function(event)
         if event.UserInputType == Enum.UserInputType.MouseButton1 or event.UserInputType == Enum.UserInputType.Touch then
-            dragInput,dragStart,startPos,dragFrame=event,event.Position,frame.Position,frame
+            dragInput, dragStart, startPos, dragFrame = event, event.Position, frame.Position, frame
+            if isToggle then toggleWasDragged = false end
         end
     end)
 end
-draggable(hud,hud)
-for i,handle in ipairs(handles) do draggable(handle,windows[i]) end
-connect(input.InputChanged,function(event)
-    if not dragInput or not (event == dragInput or dragInput.UserInputType == Enum.UserInputType.MouseButton1 and event.UserInputType == Enum.UserInputType.MouseMovement) then return end
-    local delta=event.Position-dragStart
-    moved[dragFrame]=true
-    dragFrame.Position=UDim2.new(startPos.X.Scale,startPos.X.Offset+delta.X,startPos.Y.Scale,startPos.Y.Offset+delta.Y)
-    if dragFrame ~= hud then contain(dragFrame,availableSize()) end
-end)
-connect(input.InputEnded,function(event) if event == dragInput then dragInput,dragFrame=nil,nil end end)
-local uiVisible=true
-local function setUI(visible)
-    uiVisible=visible
-    hud.Visible=visible
-    if not visible then
-        for _,window in ipairs(windows) do window.Visible=false end
-        debugOpen=false
-        debugButton.Text="DEBUG"
-    elseif debugOpen then
-        for _,window in ipairs(windows) do window.Visible=true end
-    end
-    tScale.Scale=0
-    TweenService:Create(tScale,TweenInfo.new(0.28,Enum.EasingStyle.Back,Enum.EasingDirection.Out),{Scale=1}):Play()
+
+draggable(hud, hud, false)
+draggable(toggleBtn, toggleBtn, true)
+for i, handle in ipairs(handles) do
+    draggable(handle, windows[i], false)
 end
-local tDrag,tDragStart,tDragPos,tMoved
-connect(toggle.InputBegan,function(event)
-    if event.UserInputType == Enum.UserInputType.MouseButton1 or event.UserInputType == Enum.UserInputType.Touch then
-        tDrag,tDragStart,tDragPos,tMoved=event,event.Position,toggle.Position,false
+
+connect(input.InputChanged, function(event)
+    if not dragInput or not (event == dragInput or (dragInput.UserInputType == Enum.UserInputType.MouseButton1 and event.UserInputType == Enum.UserInputType.MouseMovement)) then
+        return
+    end
+    local delta = event.Position - dragStart
+    if dragFrame == toggleBtn and delta.Magnitude > 6 then
+        toggleWasDragged = true
+    end
+    moved[dragFrame] = true
+    dragFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+    if dragFrame ~= hud then
+        contain(dragFrame, availableSize())
     end
 end)
-connect(input.InputChanged,function(event)
-    if not tDrag or not (event == tDrag or tDrag.UserInputType == Enum.UserInputType.MouseButton1 and event.UserInputType == Enum.UserInputType.MouseMovement) then return end
-    local delta=event.Position-tDragStart
-    if delta.Magnitude > 6 then tMoved=true end
-    toggle.Position=UDim2.new(tDragPos.X.Scale,tDragPos.X.Offset+delta.X,tDragPos.Y.Scale,tDragPos.Y.Offset+delta.Y)
+
+connect(input.InputEnded, function(event)
+    if event == dragInput then
+        dragInput, dragFrame = nil, nil
+    end
 end)
-connect(input.InputEnded,function(event)
-    if event ~= tDrag then return end
-    tDrag=nil
-    if not tMoved then setUI(not uiVisible) end
+
+-- Sự kiện click nút Bật/Tắt UI + Phím tắt RightShift
+connect(toggleBtn.Activated, function()
+    if toggleWasDragged then
+        toggleWasDragged = false
+        return
+    end
+    api:ToggleUI()
 end)
-local function number(value)
-    value=tonumber(value)
-    if not value or value ~= value or math.abs(value) == math.huge then return "?" end
-    local first,digits=string.format("%.0f",math.floor(value)):match("^([^%d]*%d)(%d*)$")
-    return first..digits:reverse():gsub("(%d%d%d)","%1,"):reverse()
+
+connect(minimizeButton.Activated, function()
+    api:SetUIVisible(false)
+end)
+
+connect(input.InputBegan, function(event, gameProcessed)
+    if gameProcessed then return end
+    local toggleKey = (type(env.Config) == "table" and env.Config.ToggleUIKey) or Enum.KeyCode.RightShift
+    if event.KeyCode == toggleKey then
+        api:ToggleUI()
+    end
+end)
+
+-- ═══════════════════════════════════════════════════════════════════════════
+-- VÒNG LẶP HIỆU ỨNG ANIME REALTIME (VIỀN NEON XOAY, SLASH, HẠT AURA, MẮT SÁNG)
+-- ═══════════════════════════════════════════════════════════════════════════
+local fxClock = 0
+local slashCooldown = 1.2
+connect(RunService.RenderStepped, function(dt)
+    dt = math.min(dt, 0.1)
+    fxClock = fxClock + dt
+    local rot = (fxClock * 85) % 360
+    toggleStrokeGrad.Rotation = rot
+
+    if not hud.Visible then return end
+
+    hudStrokeGrad.Rotation = rot
+    portraitStrokeGrad.Rotation = (rot + 140) % 360
+
+    -- Nhịp thở đôi mắt Anime & vòng Halo trạng thái
+    local pulse = 0.5 + 0.5 * math.sin(fxClock * 4.2)
+    eyeTrail.BackgroundTransparency = 0.08 + 0.45 * (1 - pulse)
+    eyeTrail.Size = UDim2.fromOffset(24 + 10 * pulse, 2)
+    dotHalo.Size = UDim2.fromOffset(13 + 6 * pulse, 13 + 6 * pulse)
+    dotHalo.BackgroundTransparency = 0.58 + 0.3 * (1 - pulse)
+
+    -- Quét tia kiếm ánh sáng (Katana Shimmer) mỗi ~3.5 giây
+    slashCooldown = slashCooldown - dt
+    if slashCooldown <= 0 then
+        slashCooldown = 3.6
+        slashBeam.Position = UDim2.new(-0.25, 0, -0.4, 0)
+        TweenService:Create(
+            slashBeam,
+            TweenInfo.new(0.75, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+            {Position = UDim2.new(1.18, 0, -0.4, 0)}
+        ):Play()
+    end
+
+    -- Chuyển động hạt Aura bóng tối bay lên
+    for i = 1, #particles do
+        local pt = particles[i]
+        pt.Y = pt.Y - pt.Speed * dt
+        if pt.Y < -0.05 then
+            pt.Y = 1.05
+            pt.X = math.random() * 0.94 + 0.03
+        end
+        local xOffset = pt.X + math.sin(fxClock * 2.4 + pt.Phase) * pt.Sway
+        pt.Frame.Position = UDim2.fromScale(xOffset, pt.Y)
+        pt.Frame.BackgroundTransparency = math.clamp(0.25 + (1 - pt.Y) * 0.72, 0.2, 0.96)
+    end
+end)
+
+-- ═══════════════════════════════════════════════════════════════════════════
+-- DỮ LIỆU THỐNG KÊ & DEBUG (GIỮ NGUYÊN 100% TÍNH NĂNG GỐC)
+-- ═══════════════════════════════════════════════════════════════════════════
+local function number(val)
+    val = tonumber(val)
+    if not val or val ~= val or math.abs(val) == math.huge then return "?" end
+    local first, digits = string.format("%.0f", math.floor(val)):match("^([^%d]*%d)(%d*)$")
+    return first .. digits:reverse():gsub("(%d%d%d)", "%1,"):reverse()
 end
-local executor="Không xác định"
-local identify=type(identifyexecutor) == "function" and identifyexecutor or type(getexecutorname) == "function" and getexecutorname
+
+local executor = "Không xác định"
+local identify = type(identifyexecutor) == "function" and identifyexecutor or type(getexecutorname) == "function" and getexecutorname
 if identify then
-    local ok,name,version=pcall(identify)
-    if ok and type(name) == "string" and name ~= "" then executor=name..(version and " "..tostring(version) or "") end
+    local ok, name, version = pcall(identify)
+    if ok and type(name) == "string" and name ~= "" then
+        executor = name .. (version and " " .. tostring(version) or "")
+    end
 end
-local function flag(value, yes, no) return value == true and (yes or "ON") or value == false and (no or "OFF") or "?" end
-local function show(value) return value == nil and "?" or tostring(value) end
-local function metric(value) return type(value) == "number" and value == value and math.abs(value) < math.huge and string.format("%.1f",value) or "?" end
-local function age(at) return type(at) == "number" and string.format("%.2fs", math.max(0, os.clock()-at)) or "?" end
+
+local function flag(val, yes, no) return val == true and (yes or "ON") or val == false and (no or "OFF") or "?" end
+local function show(val) return val == nil and "?" or tostring(val) end
+local function metric(val) return type(val) == "number" and val == val and math.abs(val) < math.huge and string.format("%.1f", val) or "?" end
+local function age(at) return type(at) == "number" and string.format("%.2fs", math.max(0, os.clock() - at)) or "?" end
 local function level(who)
     local data = who and who:FindFirstChild("Data")
-    local value = data and data:FindFirstChild("Level")
-    return value and value.Value or "?"
+    local val = data and data:FindFirstChild("Level")
+    return val and val.Value or "?"
 end
 local function root(who) return who and who.Character and who.Character:FindFirstChild("HumanoidRootPart") end
 local function hp(who)
     local hum = who and who.Character and who.Character:FindFirstChildOfClass("Humanoid")
     return hum and string.format("%.0f/%.0f", hum.Health, hum.MaxHealth) or "?"
 end
-local function value(parent, name)
-    local object = parent and parent:FindFirstChild(name)
+local function value(targetParent, name)
+    local object = targetParent and targetParent:FindFirstChild(name)
     return object and object:IsA("ValueBase") and show(object.Value) or "?"
 end
+
 local function render(state, tab)
     local debug = state.ComboDebug or {}
     local character, target = player.Character, state.Target
@@ -5454,52 +6163,55 @@ local function render(state, tab)
     local tool = character and character:FindFirstChildOfClass("Tool")
     local humanoid = character and character:FindFirstChildOfClass("Humanoid")
     local head = character and character:FindFirstChild("Head")
-    local camera = game:GetService("Workspace").CurrentCamera
+    local cam = world.CurrentCamera
     local mover = mine and mine:FindFirstChild("AlignPosition")
     local humanoidState = humanoid and type(humanoid.GetState) == "function" and humanoid:GetState()
     if tab == 1 then
-        local collidable,total,names=0,0,{}
+        local collidable, total, names = 0, 0, {}
         if character then
-            for _,part in ipairs(character:GetDescendants()) do
-                if part:IsA("BasePart") then
-                    total+=1
-                    if part.CanCollide then collidable+=1;if #names < 5 then names[#names+1]=part.Name end end
+            for _, p in ipairs(character:GetDescendants()) do
+                if p:IsA("BasePart") then
+                    total += 1
+                    if p.CanCollide then
+                        collidable += 1
+                        if #names < 5 then names[#names + 1] = p.Name end
+                    end
                 end
             end
         end
         return table.concat({
             "Target: " .. (target and target.Name or "không có") .. " | Lv " .. level(target) .. " | HP " .. hp(target),
-            "Khoảng cách: " .. (mine and part and string.format("%.1f studs",(mine.Position-part.Position).Magnitude) or "?"),
+            "Khoảng cách: " .. (mine and part and string.format("%.1f studs", (mine.Position - part.Position).Magnitude) or "?"),
             "Mode: " .. show(state.AttackMode) .. " | Attack: " .. show(state.AttackStatus),
             "AIM: " .. flag(state.AimReady) .. " | Fruit M1: " .. (state.AttackMode == "FruitInstantKill" and show(state.M1Tool) or "không dùng"),
             "Target water: " .. (state.AttackMode == "FruitInstantKill" and show(state.M1WaterStatus) .. " | Depth " .. show(state.M1WaterDepth) .. " | Chờ " .. show(state.M1PendingCount) .. " " .. show(state.M1PendingStatus) or "không dùng trong mode Skill"),
-            "PvP: " .. flag(target and target:GetAttribute("PvpDisabled"),"OFF","ON") .. " | Safe: " .. flag(target and target:GetAttribute("InSafeZone"),"IN","OUT"),
-            "Portal X target: " .. flag(state.TargetInPortalX) .. " | Portal V bản thân: " .. flag(state.InPortalV,"IN","OUT"),
+            "PvP: " .. flag(target and target:GetAttribute("PvpDisabled"), "OFF", "ON") .. " | Safe: " .. flag(target and target:GetAttribute("InSafeZone"), "IN", "OUT"),
+            "Portal X target: " .. flag(state.TargetInPortalX) .. " | Portal V bản thân: " .. flag(state.InPortalV, "IN", "OUT"),
             "Move: " .. show(state.MovementStatus) .. " | Route: " .. show(state.TravelStatus),
-            "Vận tốc thực: " .. (mine and string.format("%.1f",mine.AssemblyLinearVelocity.Magnitude) or "?") .. " | Config: " .. show(env.Config and env.Config.TweenSpeed),
+            "Vận tốc thực: " .. (mine and string.format("%.1f", mine.AssemblyLinearVelocity.Magnitude) or "?") .. " | Config: " .. show(env.Config and env.Config.TweenSpeed),
             "Align: " .. flag(mover ~= nil) .. " | Enabled: " .. flag(mover and mover.Enabled),
             "Anchor: " .. flag(mine and mine.Anchored) .. " | Travel busy: " .. flag(state.TravelBusy) .. " | Hold: " .. flag(state.PortalHold) .. " | Gravity TP: " .. flag(state.GravityTpActive),
             "Noclip: " .. (character and (collidable == 0 and "KHÔNG VA CHẠM" or "CÒN VA CHẠM") or "?") .. " | CanCollide " .. collidable .. "/" .. total,
-            "Part còn va chạm: " .. (#names > 0 and table.concat(names,", ") or "không có") .. (collidable > 5 and " ..." or ""),
+            "Part còn va chạm: " .. (#names > 0 and table.concat(names, ", ") or "không có") .. (collidable > 5 and " ..." or ""),
             "PlatformStand: " .. flag(humanoid and humanoid.PlatformStand) .. " | Sit: " .. flag(humanoid and humanoid.Sit) .. " | AutoRotate: " .. flag(humanoid and humanoid.AutoRotate),
             "Humanoid: " .. show(humanoidState and humanoidState.Name),
-            "Root→Head: " .. (mine and head and string.format("%.1f",(mine.Position-head.Position).Magnitude) or "?") .. " | Camera→Root: " .. (mine and camera and string.format("%.1f",(camera.CFrame.Position-mine.Position).Magnitude) or "?"),
+            "Root→Head: " .. (mine and head and string.format("%.1f", (mine.Position - head.Position).Magnitude) or "?") .. " | Camera→Root: " .. (mine and cam and string.format("%.1f", (cam.CFrame.Position - mine.Position).Magnitude) or "?"),
             "Water recoveries: " .. (state.WaterRecoveries or 0) .. " | Hidden root guard: " .. (state.HiddenRootProtected or 0),
-            "Y: "..metric(state.MoveY).." | Water(last): "..metric(state.WaterY).." | GoalY: "..metric(state.MoveGoalY),
-            "Align gap: "..metric(state.MoveGap),
+            "Y: " .. metric(state.MoveY) .. " | Water(last): " .. metric(state.WaterY) .. " | GoalY: " .. metric(state.MoveGoalY),
+            "Align gap: " .. metric(state.MoveGap),
             "Combo: " .. show(state.ComboStatus) .. " | " .. age(debug.Since),
             "0 DMG guard: " .. (state.ZeroDamageHits or 0) .. "/4 | " .. metric(state.ZeroDamageTimer) .. "s | Skips: " .. (state.ZeroDamageSkips or 0) .. " | Last: " .. show(state.LastSkipped),
             "Casting: " .. flag(state.Casting) .. " | Native motion: " .. flag(state.NativeSkillMotion),
             "Dodge: " .. show(state.DodgeStatus) .. " | Busy: " .. flag(state.DodgeBusy) .. " | Lock: " .. flag(state.DodgeLocked),
-            "Né vì: " .. show(state.DodgeReason) .. " | Còn: " .. string.format("%.2fs",math.max(0,(state.DodgeUntil or 0)-os.clock())),
+            "Né vì: " .. show(state.DodgeReason) .. " | Còn: " .. string.format("%.2fs", math.max(0, (state.DodgeUntil or 0) - os.clock())),
             "Skill movers: " .. (state.CastMoverCount or 0),
             "V4: " .. show(state.V4Status) .. " | Busy: " .. flag(state.V4Busy),
             "V3: " .. show(state.V3Status) .. " | Combat: " .. flag(state.InCombat),
             "Hop: " .. show(state.HopStatus) .. " | Busy: " .. flag(state.HopBusy),
             "Hop escape: " .. flag(state.HopEscape) .. " | Sky ready: " .. flag(state.HopSkyReady),
             "Bounty risk: " .. show(state.HopRisk) .. " | In combat: " .. flag(state.InCombat),
-            "Cache: "..show(state.HopCacheStatus).." | Còn "..(state.HopCached or 0).." | Tuổi "..age(state.HopCacheAt),
-        },"\n")
+            "Cache: " .. show(state.HopCacheStatus) .. " | Còn " .. (state.HopCached or 0) .. " | Tuổi " .. age(state.HopCacheAt),
+        }, "\n")
     elseif tab == 2 then
         local caster = debug.Caster or {}
         local lines = {
@@ -5515,91 +6227,135 @@ local function render(state, tab)
             "Nguồn ACK: " .. show(debug.AckSource) .. " | Đòn hoàn tất: " .. show(state.LastSkill),
             "Input: " .. (debug.Inputs or 0) .. " | Có ACK: " .. (debug.Accepted or 0) .. " | Hết lượt thiếu ACK: " .. (debug.Missed or 0),
             "M1: " .. show(debug.M1Status) .. " | Tool: " .. show(debug.M1Tool) .. " | Requests: " .. (debug.M1Requests or 0) .. " | " .. age(debug.M1At),
-            "Gun M1: "..show(state.DodgeGunStatus).." | Phát: "..(state.DodgeGunCount or 0).."/3",
+            "Gun M1: " .. show(state.DodgeGunStatus) .. " | Phát: " .. (state.DodgeGunCount or 0) .. "/3",
             "Input cuối: " .. age(debug.InputAt) .. " trước | Thiếu ACK cuối: " .. show(debug.MissedSkill) .. " / " .. age(debug.MissedAt),
-            "Lỗi gần nhất: " .. (debug.Error or "không có")
+            "Lỗi gần nhất: " .. (debug.Error or "không có"),
         }
         return table.concat(lines, "\n")
     elseif tab == 3 then
-        local lines={}
-        for _,name in ipairs({"Main","Movement","Combo","Hop"}) do
-            local record=(state.Processors or {})[name]
-            lines[#lines+1]=name..": "..(record and show(record.Stage) or "chưa ghi nhận")
-            lines[#lines+1]=record and "  Tuổi "..age(record.At).." | Giữ "..age(record.Since).." | Mốc "..show(record.Count) or "  Chưa ghi nhận."
+        local lines = {}
+        for _, name in ipairs({"Main", "Movement", "Combo", "Hop"}) do
+            local record = (state.Processors or {})[name]
+            lines[#lines + 1] = name .. ": " .. (record and show(record.Stage) or "chưa ghi nhận")
+            lines[#lines + 1] = record and ("  Tuổi " .. age(record.At) .. " | Giữ " .. age(record.Since) .. " | Mốc " .. show(record.Count)) or "  Chưa ghi nhận."
         end
-        for _,field in ipairs({"MovementStatus","TravelStatus","AttackStatus","ComboStatus","DodgeStatus","V3Status","V4Status","HopStatus","HopCacheStatus"}) do
-            lines[#lines+1]=field..": "..show(state[field])
+        for _, field in ipairs({"MovementStatus", "TravelStatus", "AttackStatus", "ComboStatus", "DodgeStatus", "V3Status", "V4Status", "HopStatus", "HopCacheStatus"}) do
+            lines[#lines + 1] = field .. ": " .. show(state[field])
         end
-        lines[#lines+1]="Lỗi combo: "..(debug.Error or "chưa ghi nhận")
-        lines[#lines+1]="Lỗi hop: "..(tostring(state.HopStatus):find("ERROR",1,true) and state.HopStatus or "chưa ghi nhận")
-        return table.concat(lines,"\n")
+        lines[#lines + 1] = "Lỗi combo: " .. (debug.Error or "chưa ghi nhận")
+        lines[#lines + 1] = "Lỗi hop: " .. (tostring(state.HopStatus):find("ERROR", 1, true) and state.HopStatus or "chưa ghi nhận")
+        return table.concat(lines, "\n")
     end
-    return "Executor: "..executor.."\nBuild: "..show(state.Build)
+    return "Executor: " .. executor .. "\nBuild: " .. show(state.Build)
+end
 
-end
 local function rich(text)
-    text=tostring(text):gsub("&","&amp;"):gsub("<","&lt;"):gsub(">","&gt;")
-    return text:gsub("%[([^\n%[%]]+)%]",'<font color="#00E1FF"><b>%1</b></font>')
+    text = tostring(text):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;")
+    return text:gsub("%[([^\n%[%]]+)%]", '<font color="#00E5FF"><b>%1</b></font>')
 end
+
 local function refreshDebug()
-    if not debugOpen then return end
-    local state=env.AutoBounty or {}
-    local locks={}
-    for _,field in ipairs({"HopEscape","HopBusy","HealthRetreat","PvpEnabling","V4Busy","NativeSkillMotion","TravelBusy","PortalHold","GravityTpActive","DodgeBusy","DodgeLocked","Casting"}) do
-        if state[field] then locks[#locks+1]=field end
+    if not debugOpen or not uiVisible then return end
+    local state = env.AutoBounty or {}
+    local locks = {}
+    for _, field in ipairs({"HopEscape", "HopBusy", "HealthRetreat", "PvpEnabling", "V4Busy", "NativeSkillMotion", "TravelBusy", "PortalHold", "GravityTpActive", "DodgeBusy", "DodgeLocked", "Casting"}) do
+        if state[field] then locks[#locks + 1] = field end
     end
-    local phase=not env.AutoBounty and "CHƯA CÓ RUNTIME" or state.HopEscape and "ĐANG HOP / RÚT LUI"
-        or not state.Ready and "CHỜ READY" or not state.Target and "CHỜ TARGET" or "ĐANG SĂN TARGET"
-    local reason=state.HopEscape and state.HopStatus or state.AttackMode == "FruitInstantKill" and state.AttackStatus or state.ComboStatus
-    summary.Text=phase.." • "..show(reason).."\nCờ: "..(#locks > 0 and table.concat(locks,", ") or "không có")
-    summary.TextColor3=tostring(reason):find("ERROR",1,true) and colors.Red or state.HopEscape and colors.Gold or state.Ready and colors.Green or colors.Muted
-    identity.Text="Executor: "..executor.." | Build: "..show(state.Build).."\nReady: "..flag(state.Ready).." | Target: "..(state.Target and state.Target.Name or "không có")
-        .." | Team/mode: "..show(env.Config and env.Config.SelectTeam).." / "..show(state.AttackMode)
-    for i,label in ipairs(details) do
-        local ok,text=pcall(function()
-            return render(state,i)
+    local phase = not env.AutoBounty and "CHƯA CÓ RUNTIME"
+        or state.HopEscape and "ĐANG HOP / RÚT LUI"
+        or not state.Ready and "CHỜ READY"
+        or not state.Target and "CHỜ TARGET"
+        or "ĐANG SĂN TARGET"
+    local reason = state.HopEscape and state.HopStatus or state.AttackMode == "FruitInstantKill" and state.AttackStatus or state.ComboStatus
+    summary.Text = phase .. " • " .. show(reason) .. "\nCờ: " .. (#locks > 0 and table.concat(locks, ", ") or "không có")
+    summary.TextColor3 = tostring(reason):find("ERROR", 1, true) and colors.Red or state.HopEscape and colors.Gold or state.Ready and colors.Green or colors.Muted
+    identity.Text = "Executor: " .. executor .. " | Build: " .. show(state.Build)
+        .. "\nReady: " .. flag(state.Ready) .. " | Target: " .. (state.Target and state.Target.Name or "không có")
+        .. " | Team/mode: " .. show(env.Config and env.Config.SelectTeam) .. " / " .. show(state.AttackMode)
+    for i, label in ipairs(details) do
+        local ok, text = pcall(function()
+            return render(state, i)
         end)
-        label.Text=rich(ok and text or "LỖI ĐỌC UI DEBUG: "..tostring(text))
-        if not ok then summary.TextColor3=colors.Red end
+        label.Text = rich(ok and text or ("LỖI ĐỌC UI DEBUG: " .. tostring(text)))
+        if not ok then summary.TextColor3 = colors.Red end
     end
 end
-connect(debugButton.Activated,function()
-    debugOpen=not debugOpen
-    for _,window in ipairs(windows) do window.Visible=debugOpen end
-    debugButton.Text=debugOpen and "ĐÓNG" or "DEBUG"
-    updateScale();refreshDebug()
+
+connect(debugButton.Activated, function()
+    debugOpen = not debugOpen
+    for _, window in ipairs(windows) do
+        window.Visible = debugOpen and uiVisible
+    end
+    debugButton.Text = debugOpen and "ĐÓNG" or "DEBUG"
+    updateScale()
+    refreshDebug()
 end)
-connect(resetButton.Activated,function()
-    local webhook=env.AutoBounty and env.AutoBounty.Webhook
+
+connect(resetButton.Activated, function()
+    local webhook = env.AutoBounty and env.AutoBounty.Webhook
     if not webhook or type(webhook.Reset) ~= "function" then return end
     webhook:Reset()
-    time.Text,kills.Text,earned.Text="00:00:00","0","+0"
+    time.Text, kills.Text, earned.Text = "00:00:00", "0", "+0"
 end)
-connect(skipButton.Activated,function()
-    local state=env.AutoBounty
-    if state and type(state.SkipTarget) == "function" then state:SkipTarget();refreshDebug() end
+
+connect(skipButton.Activated, function()
+    local state = env.AutoBounty
+    if state and type(state.SkipTarget) == "function" then
+        state:SkipTarget()
+        refreshDebug()
+    end
 end)
-env.AutoBountyTestUI=api;env.CuongBountyHubUI=api;_G.CuongBountyHubInstance=api
-thread=task.defer(function()
+
+env.AutoBountyTestUI = api
+_G.TrashHubInstance = api
+
+local lastKillsCount = nil
+thread = task.defer(function()
     while not destroyed and gui.Parent do
-        local state=env.AutoBounty or {}
-        local webhook=state.Webhook or {}
-        local stats=webhook.Stats or {}
-        local leaderstats=player:FindFirstChild("leaderstats")
-        local value=leaderstats and leaderstats:FindFirstChild("Bounty/Honor")
-        bounty.Text=number(value and value.Value)
-        kills.Text=number(stats.TotalKills or 0)
-        local gain=tonumber(stats.EarnedBounty) or 0
-        earned.Text=(gain >= 0 and "+" or "")..number(gain)
-        local seconds=tonumber(webhook.ActiveSeconds or stats.TotalActiveTime) or 0
-        seconds=seconds == seconds and math.abs(seconds) < math.huge and math.max(0,math.floor(seconds)) or 0
-        time.Text=string.format("%02d:%02d:%02d",math.floor(seconds/3600),math.floor(seconds/60)%60,seconds%60)
-        live.Text=webhook.Status == "STOPPED" and "STOP" or state.Ready and "LIVE" or "WAIT"
-        local color=live.Text == "LIVE" and colors.Green or live.Text == "STOP" and colors.Muted or colors.Gold
-        live.TextColor3,badge.BackgroundColor3,badgeDot.BackgroundColor3,dot.BackgroundColor3=color,color,color,color
+        local state = env.AutoBounty or {}
+        local webhook = state.Webhook or {}
+        local stats = webhook.Stats or {}
+        local leaderstats = player:FindFirstChild("leaderstats")
+        local val = leaderstats and leaderstats:FindFirstChild("Bounty/Honor")
+
+        bounty.Text = number(val and val.Value)
+        local curKills = tonumber(stats.TotalKills) or 0
+        kills.Text = number(curKills)
+
+        -- Hiệu ứng chớp sáng đỏ-tím khi vừa hạ gục thêm mục tiêu mới
+        if lastKillsCount ~= nil and curKills > lastKillsCount and hud.Visible then
+            local ks = cardStrokes["KILLS"]
+            if ks then
+                ks.Transparency = 0
+                ks.Thickness = 2.2
+                TweenService:Create(ks, TweenInfo.new(0.65, Enum.EasingStyle.Quad), {
+                    Transparency = 0.65,
+                    Thickness = 1,
+                }):Play()
+            end
+        end
+        lastKillsCount = curKills
+
+        local gain = tonumber(stats.EarnedBounty) or 0
+        earned.Text = (gain >= 0 and "+" or "") .. number(gain)
+
+        local seconds = tonumber(webhook.ActiveSeconds or stats.TotalActiveTime) or 0
+        seconds = (seconds == seconds and math.abs(seconds) < math.huge) and math.max(0, math.floor(seconds)) or 0
+        time.Text = string.format("%02d:%02d:%02d", math.floor(seconds / 3600), math.floor(seconds / 60) % 60, seconds % 60)
+
+        live.Text = webhook.Status == "STOPPED" and "STOP" or state.Ready and "LIVE" or "WAIT"
+        local color = live.Text == "LIVE" and colors.Green or live.Text == "STOP" and colors.Muted or colors.Gold
+        live.TextColor3 = color
+        badge.BackgroundColor3 = color
+        badgeStroke.Color = color
+        badgeDot.BackgroundColor3 = color
+        dot.BackgroundColor3 = color
+        dotHalo.BackgroundColor3 = color
+
         refreshDebug()
         task.wait(0.3)
     end
     api:Destroy()
 end)
+
 return api
