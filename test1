@@ -1,4 +1,4 @@
--- [ CuongDzHub | Auto Farm Blox Fruits (Sea 3) | White Male Anime UI ]
+-- [ CuongDzHub | Auto Farm Blox Fruits (Sea 3) | White Asuna Anime UI ]
 local env = type(getgenv) == "function" and getgenv() or _G
 env.CuongConfig = type(env.CuongConfig) == "table" and env.CuongConfig or {}
 local Cfg = env.CuongConfig
@@ -36,9 +36,6 @@ def("BowSkillKeys", {"Z", "X"})
 def("AutoStats", true)
 def("StatMaxCap", 2800)
 def("AutoRefundStats", true)
-def("AutoRandomFruit", true)
-def("AutoVisitGachaNPC", true)
-def("RandomFruitInterval", 60)
 def("AutoStoreFruit", true)
 def("AutoHopBoss", true)
 def("BossWaitSeconds", 4)
@@ -136,10 +133,8 @@ local S = {
   BuddyTarget = 300,
   BowTarget = 250,
   StatsText = "Melee: ? | Defense: ? | Sword: ? | Gun: ?",
-  FruitText = "✦ Trái: sẵn sàng | Random: chờ",
+  FruitText = "✦ Tự cất trái: sẵn sàng (đã cất 0)",
   FruitStored = 0,
-  FruitRolled = 0,
-  FruitRandomInfo = "chờ",
   RefundTried = false,
   Rebalancing = false,
   HoldCFrame = nil,
@@ -151,8 +146,6 @@ local S = {
   ConfirmedSpawnValues = {},
   AimTarget = nil,
   AimActive = false,
-  PauseNoclip = false,
-  TempHideHud = false,
 }
 local conns = {}
 local function connect(sig, fn)
@@ -325,12 +318,10 @@ connect(RunService.PreSimulation, function()
   if S.Destroyed or not S.Running then return end
   local c = char()
   if not c or not alive() then return end
-  if not S.PauseNoclip then
-    for _, p in ipairs(c:GetDescendants()) do
-      if p:IsA("BasePart") then
-        if savedCollide[p] == nil then savedCollide[p] = p.CanCollide end
-        if p.CanCollide then p.CanCollide = false end
-      end
+  for _, p in ipairs(c:GetDescendants()) do
+    if p:IsA("BasePart") then
+      if savedCollide[p] == nil then savedCollide[p] = p.CanCollide end
+      if p.CanCollide then p.CanCollide = false end
     end
   end
   local goalPos = S.FlightGoalPos or (S.HoldCFrame and S.HoldCFrame.Position)
@@ -1966,7 +1957,6 @@ local function ensureIslandSpawnPoint(zoneKey, stageTitle)
 end
 return ensureIslandSpawnPoint
 end)()
-local FruitAuto
 local function stageBossHunt(stageTitle, bossNames, fallbackCFs, dropNames, spawnZoneKey)
   local primaryDrop = dropNames[1]
   local function ownsAnyDrop(force)
@@ -1983,7 +1973,6 @@ local function stageBossHunt(stageTitle, bossNames, fallbackCFs, dropNames, spaw
   while S.Running and not S.Destroyed do
     ensureTeamAndReady()
     distributeStatsEvenly()
-    if FruitAuto then FruitAuto.VisitNpcIfDue(stageTitle) end
     if ownsAnyDrop(false) then
       updateMasteryDisplay()
       return
@@ -2145,7 +2134,6 @@ local function stageFarmMastery(stageTitle, toolCandidates, fallbackMastery, mod
   while S.Running and not S.Destroyed and getMastery(toolName) < currentTargetCap() do
     ensureTeamAndReady()
     distributeStatsEvenly()
-    if FruitAuto then FruitAuto.VisitNpcIfDue(stageTitle) end
     ensureIslandSpawnPoint("Tiki", stageTitle)
     maintainBuffs(true)
 
@@ -2197,13 +2185,6 @@ local function stageFarmMastery(stageTitle, toolCandidates, fallbackMastery, mod
           targetLastDmgAt = os.clock()
           clusterLastDmgAt = os.clock()
           continue
-        end
-        if FruitAuto and FruitAuto.IsNpcVisitDue() then
-          releaseMobControl(activeCluster)
-          clearHoldPosition()
-          AimEngine:Clear()
-          FruitAuto.VisitNpcIfDue(stageTitle)
-          break
         end
 
         maintainBuffs(true)
@@ -2508,7 +2489,7 @@ local function stageRebalanceStats(stageTitle)
 end
 return stageRebalanceStats
 end)()
-FruitAuto = (function()
+local FruitAuto = (function()
 local FRUIT_ALIASES = {
   buddha     = { "Human-Human: Buddha", "Buddha-Buddha" },
   humanbuddha= { "Human-Human: Buddha", "Buddha-Buddha" },
@@ -2536,109 +2517,9 @@ local FRUIT_ALIASES = {
   dragonwest = { "Dragon (West)-Dragon (West)", "Dragon-Dragon" },
   dragoneast = { "Dragon (East)-Dragon (East)", "Dragon-Dragon" },
 }
-local MANSION_PORTAL_1 = Vector3.new(-12471.17, 374.94, -7551.68)
-local MANSION_PORTAL_2 = Vector3.new(-12463.60, 374.94, -7551.68)
-local ZIOLES_SEA3_CF   = CFrame.new(-12553.8, 332.4, -7621.9)
-local ZIOLES_SEA2_CF   = CFrame.new(-390.1, 73.2, 297.5)
-local ZIOLES_SEA1_CF   = CFrame.new(-655.0, 7.8, 1560.0)
-local GuiService = game:GetService("GuiService")
-local gachaFile = "CuongDzHub_Gacha_" .. tostring(lp.UserId) .. ".json"
 local failedStoreUntil = setmetatable({}, { __mode = "k" })
-local nextStoreAt, nextGachaProbeAt = 0, os.clock() + 3
-local needNpcVisit = false
-local visitingNpc = false
-local lastRemoteProbed = false
-if env._CuongGachaV4 ~= true then
-  env._CuongGachaUntilUnix = 0
-  env._CuongGachaV4 = true
-end
-local cooldownUntilUnix = tonumber(env._CuongGachaUntilUnix) or 0
-local lastNotifyMsg, lastNotifyAt = "", 0
-local watchedBag, watchedChar, bagFruitConn, charFruitConn, commEConn = nil, nil, nil, nil, nil
-if cooldownUntilUnix <= 0 and type(isfile) == "function" and type(readfile) == "function" then
-  pcall(function()
-    if isfile(gachaFile) then
-      local data = HttpService:JSONDecode(readfile(gachaFile))
-      if type(data) == "table" and data.Version == 4 and type(data.Until) == "number"
-        and data.Until > os.time() and data.Until <= os.time() + 7500 then
-        cooldownUntilUnix = data.Until
-        env._CuongGachaUntilUnix = cooldownUntilUnix
-      end
-    end
-  end)
-end
-if Cfg.ForceCheckGacha == true then
-  cooldownUntilUnix = 0
-  env._CuongGachaUntilUnix = 0
-  Cfg.ForceCheckGacha = nil
-end
-local function saveCooldownUntil(unixTs)
-  cooldownUntilUnix = math.floor(tonumber(unixTs) or 0)
-  env._CuongGachaUntilUnix = cooldownUntilUnix
-  if type(writefile) == "function" then
-    pcall(function()
-      writefile(gachaFile, HttpService:JSONEncode({ Version = 4, Until = cooldownUntilUnix }))
-    end)
-  end
-end
-local function remainingCooldownSec()
-  return math.max(0, cooldownUntilUnix - os.time())
-end
-local function formatWaitSec(sec)
-  sec = math.max(0, math.floor(sec))
-  local h = math.floor(sec / 3600)
-  local m = math.floor((sec % 3600) / 60)
-  local s = sec % 60
-  if h > 0 then
-    return string.format("hồi %dh%02dp", h, m)
-  elseif m > 0 then
-    return string.format("hồi %dp%02ds", m, s)
-  end
-  return string.format("hồi %ds", s)
-end
-local CommE = Remotes and Remotes:FindFirstChild("CommE")
-if CommE and CommE:IsA("RemoteEvent") then
-  commEConn = CommE.OnClientEvent:Connect(function(...)
-    local parts = {}
-    for i = 1, select("#", ...) do
-      local v = select(i, ...)
-      if type(v) == "string" and v ~= "" then
-        parts[#parts + 1] = v
-      end
-    end
-    if #parts > 0 then
-      lastNotifyMsg = table.concat(parts, " ")
-      lastNotifyAt = os.clock()
-    end
-  end)
-end
-local function readRecentNotificationText(sinceClock)
-  local chunks = {}
-  if lastNotifyAt >= sinceClock and lastNotifyMsg ~= "" then
-    chunks[#chunks + 1] = lastNotifyMsg
-  end
-  local pg = lp:FindFirstChildOfClass("PlayerGui")
-  local main = pg and pg:FindFirstChild("Main")
-  for _, folderName in ipairs({ "Notification", "Notifications" }) do
-    local box = main and main:FindFirstChild(folderName)
-    if box then
-      for _, d in ipairs(box:GetDescendants()) do
-        if d:IsA("TextLabel") and d.Visible and type(d.Text) == "string" and d.Text ~= "" then
-          chunks[#chunks + 1] = d.Text
-        end
-      end
-    end
-  end
-  return table.concat(chunks, " | ")
-end
-local function readBeliAndLevel()
-  local d = lp:FindFirstChild("Data")
-  local beliObj = d and d:FindFirstChild("Beli")
-  local lvObj = d and d:FindFirstChild("Level")
-  local beli = beliObj and tonumber(beliObj.Value) or 0
-  local lv = lvObj and tonumber(lvObj.Value) or 0
-  return beli, lv
-end
+local nextStoreAt = 0
+local watchedBag, watchedChar, bagFruitConn, charFruitConn = nil, nil, nil, nil
 local function invokeCommTimeout(timeoutSec, ...)
   local done, packed = false, nil
   local args = table.pack(...)
@@ -2665,32 +2546,6 @@ local function isPhysicalFruit(tool)
   if tostring(tool.ToolTip or "") == "Blox Fruit" then return false end
   if tool.Name:find("Fruit", 1, true) and tool:FindFirstChild("Fruit") ~= nil then return true end
   return tool.Name:match("%s+[Ff]ruit$") ~= nil
-end
-local function snapshotPhysicalFruits()
-  local set, count = {}, 0
-  for _, container in ipairs({ char(), lp:FindFirstChildOfClass("Backpack") }) do
-    if container then
-      for _, item in ipairs(container:GetChildren()) do
-        if isPhysicalFruit(item) then
-          set[item] = true
-          count += 1
-        end
-      end
-    end
-  end
-  return set, count
-end
-local function findNewPhysicalFruit(beforeSet)
-  for _, container in ipairs({ char(), lp:FindFirstChildOfClass("Backpack") }) do
-    if container then
-      for _, item in ipairs(container:GetChildren()) do
-        if isPhysicalFruit(item) and not beforeSet[item] then
-          return item
-        end
-      end
-    end
-  end
-  return nil
 end
 local function buildFruitStoreCodes(item)
   local codes, seen = {}, {}
@@ -2736,7 +2591,7 @@ local function hasUnstoredPhysicalFruit()
 end
 local function refreshFruitDisplay(extraNote)
   local note = extraNote and (" (" .. extraNote .. ")") or ""
-  S.FruitText = string.format("✦ Đã cất: %d%s | Random: %s", S.FruitStored, note, S.FruitRandomInfo)
+  S.FruitText = string.format("✦ Tự cất trái: đã cất %d%s", S.FruitStored, note)
 end
 local function bindFruitWatchers()
   local bp = lp:FindFirstChildOfClass("Backpack")
@@ -2801,858 +2656,6 @@ local function storeAllFruits()
   refreshFruitDisplay(fullName and ("trùng " .. fullName) or nil)
   return storedAny
 end
-local function classifyGachaResponse(...)
-  local texts = {}
-  local exactCooldownSec = nil
-  local numericCandidate = nil
-  local priceBeli = nil
-  for i = 1, select("#", ...) do
-    local v = select(i, ...)
-    if type(v) == "number" then
-      if v >= 20000 then
-        priceBeli = v
-      elseif v >= 30 and v <= 7500 then
-        numericCandidate = math.floor(v)
-      end
-    elseif type(v) == "string" and v ~= "" and v ~= "TIMEOUT" then
-      texts[#texts + 1] = v
-    end
-  end
-  local joined = table.concat(texts, " | ")
-  local clean = joined:gsub("<[^>]+>", "")
-  local low = clean:lower()
-  if low:find("money", 1, true) or low:find("beli", 1, true) or low:find("afford", 1, true) or low:find("not enough", 1, true) then
-    return "lack_beli", nil, priceBeli, clean
-  end
-  if low:find("level 50", 1, true) or low:find("lvl 50", 1, true) then
-    return "low_level", nil, priceBeli, clean
-  end
-  local hh, mm, ss = clean:match("(%d+):(%d+):(%d+)")
-  if hh and mm and ss then
-    exactCooldownSec = tonumber(hh) * 3600 + tonumber(mm) * 60 + tonumber(ss)
-  else
-    local m2, s2 = clean:match("(%d+):(%d+)")
-    if m2 and s2 then
-      exactCooldownSec = tonumber(m2) * 60 + tonumber(s2)
-    end
-  end
-  local hasCooldownPhrase = low:find("come back", 1, true)
-    or low:find("cooldown", 1, true)
-    or low:find("please wait", 1, true)
-    or low:find("you must wait", 1, true)
-    or low:find("try again in", 1, true)
-    or low:find("already bought", 1, true)
-    or low:find("not ready", 1, true)
-  if not exactCooldownSec and hasCooldownPhrase then
-    local hWord = tonumber(low:match("(%d+)%s*hour")) or 0
-    local mWord = tonumber(low:match("(%d+)%s*minute")) or 0
-    local sWord = tonumber(low:match("(%d+)%s*second")) or 0
-    if hWord > 0 or mWord > 0 or sWord > 0 then
-      exactCooldownSec = hWord * 3600 + mWord * 60 + sWord
-    end
-  end
-  if exactCooldownSec and exactCooldownSec > 0 then
-    return "cooldown", exactCooldownSec, priceBeli, clean
-  end
-  if numericCandidate and (hasCooldownPhrase or clean == "") then
-    return "cooldown", numericCandidate, priceBeli, clean
-  end
-  if hasCooldownPhrase then
-    return "cooldown", 600, priceBeli, clean
-  end
-  return "unknown", nil, priceBeli, clean
-end
-local function getGachaNpcPriority(name)
-  local low = tostring(name or ""):lower()
-  if low:find("barista", 1, true) then return 0 end
-  if low == "blox fruit dealer" then return 0 end
-  if low == "blox fruit gacha" then return 100 end
-  if low == "zioles" then return 95 end
-  if low == "cousin" or low:find("dealer cousin", 1, true) then return 90 end
-  if low:find("zioles", 1, true) then return 80 end
-  if low:find("blox fruit", 1, true) and low:find("gacha", 1, true) then return 75 end
-  if low:find("random surprise", 1, true) then return 50 end
-  if low:find("gacha", 1, true) then return 25 end
-  return 0
-end
-local function getFallbackZiolesCF()
-  if SEA3_PLACES[game.PlaceId] then return ZIOLES_SEA3_CF end
-  if game.PlaceId == 4442272183 then return ZIOLES_SEA2_CF end
-  return ZIOLES_SEA1_CF
-end
-local function findGachaNpc()
-  local fallbackPos = getFallbackZiolesCF().Position
-  local bestObj, bestCF, bestScore = nil, nil, -1
-  for _, folder in ipairs({ Workspace:FindFirstChild("NPCs"), Workspace, RS:FindFirstChild("NPCs") }) do
-    if folder then
-      for _, obj in ipairs(folder:GetChildren()) do
-        if obj:IsA("Model") then
-          local prio = getGachaNpcPriority(obj.Name)
-          if prio > 0 then
-            local hrp = obj:FindFirstChild("HumanoidRootPart") or obj:FindFirstChild("Head") or obj.PrimaryPart
-            local cf = nil
-            if hrp and hrp:IsA("BasePart") then
-              cf = hrp.CFrame
-            else
-              local ok, piv = pcall(obj.GetPivot, obj)
-              if ok and typeof(piv) == "CFrame" then cf = piv end
-            end
-            if cf then
-              local dist = (cf.Position - fallbackPos).Magnitude
-              local inWsBonus = obj:IsDescendantOf(Workspace) and 20 or 0
-              local nearBonus = dist < 250 and 30 or (dist < 1000 and 10 or 0)
-              local score = prio + inWsBonus + nearBonus - math.min(dist * 0.001, 15)
-              if score > bestScore then
-                bestObj, bestCF, bestScore = obj, cf, score
-              end
-            end
-          end
-        end
-      end
-    end
-  end
-  return bestObj, bestCF
-end
-local function isEffectivelyVisible(guiObj)
-  local cur = guiObj
-  while cur and cur ~= lp do
-    if cur:IsA("ScreenGui") then
-      if not cur.Enabled or cur.Name == "CuongDzHubUI" then return false end
-      return true
-    elseif cur:IsA("GuiObject") then
-      if not cur.Visible then return false end
-    elseif cur:IsA("LayerCollector") then
-      if not cur.Enabled then return false end
-    end
-    cur = cur.Parent
-  end
-  return false
-end
-local function extractButtonLabel(btn)
-  local parts = { tostring(btn.Name or "") }
-  if btn:IsA("TextButton") and type(btn.Text) == "string" and btn.Text ~= "" then
-    parts[#parts + 1] = btn.Text
-  end
-  for _, d in ipairs(btn:GetDescendants()) do
-    if (d:IsA("TextLabel") or d:IsA("TextButton")) and type(d.Text) == "string" and d.Text ~= "" then
-      parts[#parts + 1] = d.Text
-    end
-  end
-  return table.concat(parts, " "):gsub("<[^>]+>", ""):lower()
-end
-local function clickGuiButtonReliable(btn, forceVim)
-  if not (btn and btn:IsA("GuiButton") and isEffectivelyVisible(btn)) then return false end
-  local sz = btn.AbsoluteSize
-  local pos = btn.AbsolutePosition
-  if sz.X < 4 or sz.Y < 4 then return false end
-  local firedViaSignal = false
-  if not forceVim then
-    local fireSig = env.firesignal or firesignal
-    local getConns = env.getconnections or getconnections
-    local getId = getthreadidentity or getidentity
-    local setId = setthreadidentity or setidentity
-    local prevId, switched = nil, false
-    if type(getId) == "function" and type(setId) == "function" then
-      local ok, cur = pcall(getId)
-      if ok and type(cur) == "number" and cur ~= 2 and pcall(setId, 2) then
-        prevId, switched = cur, true
-      end
-    end
-    if type(getConns) == "function" then
-      for _, sig in ipairs({ btn.Activated, btn.MouseButton1Click }) do
-        local ok, list = pcall(getConns, sig)
-        if ok and type(list) == "table" and #list > 0 then
-          for _, c in ipairs(list) do pcall(function() c:Fire() end) end
-          firedViaSignal = true
-          break
-        end
-      end
-    elseif type(fireSig) == "function" then
-      if pcall(fireSig, btn.Activated) then
-        firedViaSignal = true
-      elseif pcall(fireSig, btn.MouseButton1Click) then
-        firedViaSignal = true
-      end
-    end
-    if switched then pcall(setId, prevId) end
-  end
-  if (forceVim or not firedViaSignal) and VIM then
-    local sg = btn:FindFirstAncestorOfClass("ScreenGui")
-    local insetY = 0
-    if sg and not sg.IgnoreGuiInset then
-      local okIn, ins = pcall(function() return GuiService:GetGuiInset() end)
-      if okIn and typeof(ins) == "Vector2" then insetY = ins.Y end
-    end
-    local cx = math.floor(pos.X + sz.X * 0.5)
-    local cy = math.floor(pos.Y + sz.Y * 0.5 + insetY)
-    local prevHide = S.TempHideHud
-    S.TempHideHud = true
-    task.wait(0.03)
-    pcall(function()
-      VIM:SendMouseMoveEvent(cx, cy, game)
-      task.wait(0.03)
-      VIM:SendMouseButtonEvent(cx, cy, 0, true, game, 1)
-      task.wait(0.06)
-      VIM:SendMouseButtonEvent(cx, cy, 0, false, game, 1)
-    end)
-    S.TempHideHud = prevHide
-  end
-  return true
-end
-local function snapshotVisibleGuiObjects()
-  local map = {}
-  local pg = lp:FindFirstChildOfClass("PlayerGui")
-  if not pg then return map end
-  for _, sg in ipairs(pg:GetChildren()) do
-    if sg:IsA("ScreenGui") and sg.Enabled and sg.Name ~= "CuongDzHubUI" then
-      for _, obj in ipairs(sg:GetDescendants()) do
-        if obj:IsA("GuiObject") and isEffectivelyVisible(obj) then
-          map[obj] = true
-        end
-      end
-    end
-  end
-  return map
-end
-local function isDialogueOpen()
-  local pg = lp:FindFirstChildOfClass("PlayerGui")
-  local main = pg and pg:FindFirstChild("Main")
-  local dlg = main and main:FindFirstChild("Dialogue")
-  return dlg ~= nil and dlg:IsA("GuiObject") and isEffectivelyVisible(dlg)
-end
-local function readDialogueCooldownText()
-  local pg = lp:FindFirstChildOfClass("PlayerGui")
-  local main = pg and pg:FindFirstChild("Main")
-  local dlg = main and main:FindFirstChild("Dialogue")
-  if not (dlg and dlg:IsA("GuiObject") and isEffectivelyVisible(dlg)) then return "" end
-  local chunks = {}
-  for _, d in ipairs(dlg:GetDescendants()) do
-    if d:IsA("TextLabel") and isEffectivelyVisible(d) and type(d.Text) == "string" and d.Text ~= "" then
-      local clean = d.Text:gsub("<[^>]+>", "")
-      local low = clean:lower()
-      if low:find("come back", 1, true)
-        or low:find("cooldown", 1, true)
-        or low:find("please wait", 1, true)
-        or low:find("you must wait", 1, true)
-        or low:find("have to wait", 1, true)
-        or low:find("try again in", 1, true)
-        or low:find("already bought", 1, true)
-        or low:find("not enough", 1, true)
-        or low:find("money", 1, true)
-        or low:find("level 50", 1, true)
-        or clean:match("%d+:%d+") then
-        chunks[#chunks + 1] = clean
-      end
-    end
-  end
-  return table.concat(chunks, " | ")
-end
-local function scoreGachaButton(obj, lbl)
-  local forbidden = lbl:find("bank", 1, true)
-    or lbl:find("save", 1, true)
-    or lbl:find("robux", 1, true)
-    or lbl:find("r$", 1, true)
-    or lbl:find("gift", 1, true)
-    or lbl:find("cancel", 1, true)
-    or lbl:find("nevermind", 1, true)
-    or lbl:find("close", 1, true)
-    or lbl:find("exit", 1, true)
-    or lbl:find("back", 1, true)
-    or lbl:find("odds", 1, true)
-    or lbl:find("info", 1, true)
-    or lbl:find("store", 1, true)
-    or lbl:find("drop", 1, true)
-    or lbl:find("pass", 1, true)
-    or lbl:find("2x", 1, true)
-    or lbl:find("okay", 1, true)
-    or lbl:find("ok!", 1, true)
-    or lbl:find("aw", 1, true)
-    or (lbl:match("%f[%a]no%f[%A]") ~= nil)
-  if forbidden then return 0 end
-  if lbl:find("roll a fruit", 1, true) or lbl:find("random fruit", 1, true) then
-    return 100
-  elseif lbl:find("purchase", 1, true) or lbl:find("buy", 1, true) or lbl:find("roll", 1, true)
-    or lbl:find("spin", 1, true) or lbl:find("random", 1, true) or lbl:find("mua", 1, true)
-    or lbl:find("quay", 1, true) then
-    return 90
-  elseif lbl:match("%$%s*[%d,]+") or lbl:match("[%d,]+%s*beli") then
-    return 88
-  elseif lbl:find("confirm", 1, true) or lbl:find("agree", 1, true) or lbl:find("yes", 1, true)
-    or lbl:find("accept", 1, true) or lbl:find("sure", 1, true) or lbl:find("beli", 1, true)
-    or lbl:find("gacha", 1, true) then
-    return 80
-  elseif lbl:find("talk", 1, true) or lbl:find("standard", 1, true) or lbl:find("normal", 1, true)
-    or lbl:find("fruit", 1, true) then
-    return 72
-  elseif obj.Name == "Option1" then
-    return 65
-  elseif obj.Name == "Option2" then
-    return 55
-  end
-  return 0
-end
-local function driveOpenGachaUI(preVisibleMap, forceVim)
-  local pg = lp:FindFirstChildOfClass("PlayerGui")
-  if not pg then return false, "", nil end
-  local uiTexts = {}
-  local candidates = {}
-  local function isGachaRelatedContainer(obj)
-    local cur = obj
-    while cur and cur ~= pg do
-      local nm = cur.Name:lower()
-      if nm == "dialogue" or nm:find("gacha", 1, true) or nm:find("zioles", 1, true)
-        or nm:find("cousin", 1, true) or nm:find("fruitshop", 1, true) or nm:find("roll", 1, true)
-        or nm:find("prompt", 1, true) then
-        return true
-      end
-      cur = cur.Parent
-    end
-    return preVisibleMap ~= nil and not preVisibleMap[obj]
-  end
-  for _, sg in ipairs(pg:GetChildren()) do
-    if sg:IsA("ScreenGui") and sg.Enabled and sg.Name ~= "CuongDzHubUI" then
-      for _, obj in ipairs(sg:GetDescendants()) do
-        if obj:IsA("TextLabel") and isEffectivelyVisible(obj) and isGachaRelatedContainer(obj) then
-          local tx = tostring(obj.Text or ""):gsub("<[^>]+>", "")
-          if tx ~= "" and #tx < 220 then
-            uiTexts[#uiTexts + 1] = tx
-          end
-        elseif obj:IsA("GuiButton") and isEffectivelyVisible(obj) and isGachaRelatedContainer(obj) then
-          local lbl = extractButtonLabel(obj)
-          local score = scoreGachaButton(obj, lbl)
-          if score > 0 then
-            candidates[#candidates + 1] = { Btn = obj, Score = score, Label = lbl }
-          end
-        end
-      end
-    end
-  end
-  table.sort(candidates, function(a, b) return a.Score > b.Score end)
-  local clickedAny = false
-  local clickedLbl = nil
-  if #candidates > 0 then
-    clickedLbl = candidates[1].Label
-    clickedAny = clickGuiButtonReliable(candidates[1].Btn, forceVim)
-  end
-  return clickedAny, table.concat(uiTexts, " | "), clickedLbl
-end
-local function closeOpenGachaUI(preVisibleMap)
-  local pg = lp:FindFirstChildOfClass("PlayerGui")
-  if not pg then return end
-  for _, sg in ipairs(pg:GetChildren()) do
-    if sg:IsA("ScreenGui") and sg.Enabled and sg.Name ~= "CuongDzHubUI" then
-      for _, obj in ipairs(sg:GetDescendants()) do
-        if obj:IsA("GuiButton") and isEffectivelyVisible(obj) then
-          local lbl = extractButtonLabel(obj)
-          local inDlg = obj:FindFirstAncestor("Dialogue") ~= nil
-            or (preVisibleMap ~= nil and not preVisibleMap[obj])
-          if inDlg and (obj.Name == "Cancel" or lbl:find("close", 1, true) or lbl:find("cancel", 1, true)
-            or lbl:find("exit", 1, true) or lbl:find("nevermind", 1, true) or lbl:find("okay", 1, true)) then
-            clickGuiButtonReliable(obj, false)
-            task.wait(0.1)
-          end
-        end
-      end
-    end
-  end
-end
-local function invokeAnyRemoteTimeout(remote, timeoutSec, ...)
-  if not remote then return false, nil end
-  local done, packed = false, nil
-  local args = table.pack(...)
-  local th = task.spawn(function()
-    packed = table.pack(pcall(function()
-      if remote:IsA("RemoteFunction") then
-        return remote:InvokeServer(table.unpack(args, 1, args.n))
-      elseif remote:IsA("RemoteEvent") then
-        remote:FireServer(table.unpack(args, 1, args.n))
-        return true
-      end
-    end))
-    done = true
-  end)
-  local deadline = os.clock() + (timeoutSec or 2.5)
-  while not done and not S.Destroyed and os.clock() < deadline do
-    task.wait(0.05)
-  end
-  if not done then
-    pcall(task.cancel, th)
-    return false, "TIMEOUT"
-  end
-  return table.unpack(packed, 1, packed.n)
-end
-local function tryInvokeModernNetGacha(beforeSet, startBeli)
-  local containers = {}
-  local mods = RS:FindFirstChild("Modules")
-  local net = mods and mods:FindFirstChild("Net")
-  if net then containers[#containers + 1] = net end
-  if Remotes then containers[#containers + 1] = Remotes end
-  local lastReply = nil
-  for _, rootBox in ipairs(containers) do
-    for _, child in ipairs(rootBox:GetDescendants()) do
-      if child:IsA("RemoteFunction") or child:IsA("RemoteEvent") then
-        local low = child.Name:lower()
-        local isGacha = low:find("gacha", 1, true) or low:find("zioles", 1, true)
-          or low:find("cousin", 1, true) or low:find("rollfruit", 1, true)
-        local isUnsafe = low:find("robux", 1, true) or low:find("dlc", 1, true)
-          or low:find("bank", 1, true) or low:find("gift", 1, true) or low:find("stock", 1, true)
-        if isGacha and not isUnsafe then
-          for _, argList in ipairs({ { "Buy" }, { "Roll" }, { "Spin" }, { "Random" }, {} }) do
-            local ok, r1 = invokeAnyRemoteTimeout(child, 2.2, table.unpack(argList))
-            if ok and r1 ~= nil and r1 ~= "TIMEOUT" then lastReply = r1 end
-            task.wait(0.15)
-            local nfNow = findNewPhysicalFruit(beforeSet)
-            local bCur = readBeliAndLevel()
-            if nfNow or (startBeli > 0 and bCur < startBeli) then
-              return true, lastReply
-            end
-          end
-        end
-      end
-    end
-  end
-  return false, lastReply
-end
-local function lockCameraOnNpc(npcPos, frontDir)
-  local cam = Workspace.CurrentCamera
-  if not cam then return nil end
-  local saved = { Type = cam.CameraType, CF = cam.CFrame }
-  local fDir = (frontDir and frontDir.Magnitude > 0.1) and frontDir.Unit or Vector3.new(0, 0, 1)
-  local rightDir = fDir:Cross(Vector3.new(0, 1, 0))
-  rightDir = rightDir.Magnitude > 0.1 and rightDir.Unit or Vector3.new(1, 0, 0)
-  local lookAtPos = npcPos + Vector3.new(0, 1.35, 0)
-  local camPos = npcPos + fDir * 6.0 + rightDir * 1.4 + Vector3.new(0, 2.1, 0)
-  pcall(function()
-    cam.CameraType = Enum.CameraType.Scriptable
-    cam.CFrame = CFrame.lookAt(camPos, lookAtPos)
-  end)
-  return saved
-end
-local function restoreCameraState(saved)
-  if not saved then return end
-  local cam = Workspace.CurrentCamera
-  if not cam then return end
-  pcall(function()
-    cam.CameraType = saved.Type or Enum.CameraType.Custom
-  end)
-end
-local function clickNpcOnScreen(npcModel, npcCF)
-  if not VIM then return false end
-  local cam = Workspace.CurrentCamera
-  if not cam then return false end
-  local aimPoints = {}
-  if npcModel then
-    for _, partName in ipairs({ "UpperTorso", "Torso", "HumanoidRootPart", "Head" }) do
-      local p = npcModel:FindFirstChild(partName)
-      if p and p:IsA("BasePart") then
-        aimPoints[#aimPoints + 1] = p.Position
-      end
-    end
-  end
-  if #aimPoints == 0 and npcCF then
-    aimPoints[1] = npcCF.Position + Vector3.new(0, 1.4, 0)
-    aimPoints[2] = npcCF.Position + Vector3.new(0, 0.4, 0)
-  end
-  local prevHide = S.TempHideHud
-  S.TempHideHud = true
-  task.wait(0.05)
-  local clicked = false
-  for _, pt in ipairs(aimPoints) do
-    local vpt, onScreen = cam:WorldToViewportPoint(pt)
-    if onScreen and vpt.Z > 0.5 then
-      pcall(function()
-        VIM:SendMouseMoveEvent(math.floor(vpt.X), math.floor(vpt.Y), game)
-        task.wait(0.03)
-        VIM:SendMouseButtonEvent(math.floor(vpt.X), math.floor(vpt.Y), 0, true, game, 1)
-        task.wait(0.07)
-        VIM:SendMouseButtonEvent(math.floor(vpt.X), math.floor(vpt.Y), 0, false, game, 1)
-      end)
-      clicked = true
-      task.wait(0.28)
-      if isDialogueOpen() then break end
-    end
-  end
-  S.TempHideHud = prevHide
-  return clicked
-end
-local function executeGachaRollAttempt(nearNpcModel, nearNpcCF)
-  local beforeSet, _ = snapshotPhysicalFruits()
-  local beliBefore, lv = readBeliAndLevel()
-  if lv > 0 and lv < 50 then
-    return "low_level", nil, "lv<50"
-  end
-  if beliBefore > 0 and beliBefore < 20000 then
-    return "lack_beli", nil, "beli<20k"
-  end
-  local sinceClock = os.clock()
-  local preVisibleMap = nearNpcCF and snapshotVisibleGuiObjects() or nil
-  local dialogueCdText = ""
-  local lastUiBtn = nil
-  local uiOpened = false
-  local function waitRollReplication(maxWait)
-    local nf = nil
-    local bNow = beliBefore
-    local dl = os.clock() + (maxWait or 0.7)
-    repeat
-      nf = findNewPhysicalFruit(beforeSet)
-      bNow = readBeliAndLevel()
-      if nf then break end
-      if beliBefore > 0 and bNow < beliBefore and dl < os.clock() + 4.5 then
-        dl = os.clock() + 4.5
-        beliBefore = bNow
-      end
-      task.wait(0.15)
-    until os.clock() >= dl
-    return nf, bNow
-  end
-  local startBeli = beliBefore
-  local okBuy, b1, b2, b3 = false, nil, nil, nil
-  local okChk, c1, c2, c3 = false, nil, nil, nil
-  local netReply = nil
-  -- 1. Thử gọi Remote Cousin + Modern Net trước (kể cả khi đang đứng cạnh NPC)
-  okChk, c1, c2, c3 = invokeCommTimeout(3.5, "Cousin", "Check")
-  local chkNotify = readRecentNotificationText(sinceClock)
-  local chkKind, chkCd, chkPrice = classifyGachaResponse(c1, c2, c3, chkNotify)
-  if chkPrice and startBeli > 0 and startBeli < chkPrice then
-    return "lack_beli", nil, "thiếu " .. tostring(chkPrice)
-  end
-  if chkKind == "cooldown" then
-    return "cooldown", chkCd, "check_cd"
-  end
-  if chkKind == "lack_beli" or chkKind == "low_level" then
-    return chkKind, nil, "check_" .. chkKind
-  end
-  okBuy, b1, b2, b3 = invokeCommTimeout(3.8, "Cousin", "Buy")
-  local newFruit, beliAfter = waitRollReplication(0.8)
-  local rolledOk = (newFruit ~= nil)
-    or (startBeli > 0 and beliAfter < startBeli)
-    or (okBuy and b1 == true)
-  if not rolledOk then
-    local netOk
-    netOk, netReply = tryInvokeModernNetGacha(beforeSet, startBeli)
-    if netOk then
-      newFruit, beliAfter = waitRollReplication(1.5)
-      rolledOk = (newFruit ~= nil) or (startBeli > 0 and beliAfter < startBeli)
-    end
-  end
-  -- 2. Nếu đang đứng cạnh NPC Zioles và Remote chưa quay được -> tương tác trực tiếp mở UI Zioles
-  if not rolledOk and nearNpcCF then
-    local firePrompt = env.fireproximityprompt or fireproximityprompt
-    local fireClick = env.fireclickdetector or fireclickdetector
-    local function fireNearbyPromptsAndDetectors()
-      local roots = { nearNpcModel }
-      local npcsFolder = Workspace:FindFirstChild("NPCs")
-      if npcsFolder then roots[#roots + 1] = npcsFolder end
-      for _, rt in ipairs(roots) do
-        if rt then
-          for _, d in ipairs(rt:GetDescendants()) do
-            if d:IsA("ProximityPrompt") and type(firePrompt) == "function" then
-              local p = d.Parent and d.Parent:IsA("BasePart") and d.Parent.Position
-              if not p or (p - nearNpcCF.Position).Magnitude <= 14 then
-                pcall(firePrompt, d)
-              end
-            elseif d:IsA("ClickDetector") and type(fireClick) == "function" then
-              local p = d.Parent and d.Parent:IsA("BasePart") and d.Parent.Position
-              if not p or (p - nearNpcCF.Position).Magnitude <= 14 then
-                pcall(fireClick, d)
-              end
-            end
-          end
-        end
-      end
-    end
-    local savedCam = lockCameraOnNpc(nearNpcCF.Position, nearNpcCF.LookVector)
-    local okInteract = pcall(function()
-      fireNearbyPromptsAndDetectors()
-      if VIM then
-        pcall(function()
-          VIM:SendKeyEvent(true, Enum.KeyCode.E, false, game)
-          task.wait(0.15)
-          VIM:SendKeyEvent(false, Enum.KeyCode.E, false, game)
-        end)
-      end
-      task.wait(0.45)
-      local didClick, _, btnLbl = driveOpenGachaUI(preVisibleMap, false)
-      if didClick then
-        uiOpened = true
-        lastUiBtn = btnLbl
-      else
-        -- Khóa lại camera và click trực tiếp lên model Zioles trên màn hình
-        lockCameraOnNpc(nearNpcCF.Position, nearNpcCF.LookVector)
-        clickNpcOnScreen(nearNpcModel, nearNpcCF)
-        task.wait(0.45)
-        if isDialogueOpen() then uiOpened = true end
-      end
-      for step = 1, 6 do
-        local dCd = readDialogueCooldownText()
-        if dCd ~= "" then dialogueCdText = dCd end
-        local useVim = (step % 2 == 0)
-        local stepClick, _, stepBtn = driveOpenGachaUI(preVisibleMap, useVim)
-        if stepClick then
-          uiOpened = true
-          lastUiBtn = stepBtn
-        end
-        local nfNow = findNewPhysicalFruit(beforeSet)
-        local bCur = readBeliAndLevel()
-        if nfNow or (startBeli > 0 and bCur < startBeli) then
-          break
-        end
-        if not stepClick then
-          if step == 1 then
-            lockCameraOnNpc(nearNpcCF.Position, nearNpcCF.LookVector)
-            clickNpcOnScreen(nearNpcModel, nearNpcCF)
-            task.wait(0.45)
-          else
-            break
-          end
-        else
-          task.wait(0.6)
-        end
-      end
-      local dCdFinal = readDialogueCooldownText()
-      if dCdFinal ~= "" then dialogueCdText = dCdFinal end
-    end)
-    restoreCameraState(savedCam)
-    newFruit, beliAfter = waitRollReplication(2.0)
-    rolledOk = (newFruit ~= nil) or (startBeli > 0 and beliAfter < startBeli)
-    if not rolledOk and okInteract then
-      okBuy, b1, b2, b3 = invokeCommTimeout(3.5, "Cousin", "Buy")
-      newFruit, beliAfter = waitRollReplication(0.8)
-      rolledOk = (newFruit ~= nil)
-        or (startBeli > 0 and beliAfter < startBeli)
-        or (okBuy and b1 == true)
-    end
-  end
-  if preVisibleMap then
-    pcall(closeOpenGachaUI, preVisibleMap)
-  end
-  if rolledOk then
-    local fruitLabel = nil
-    if newFruit then
-      fruitLabel = newFruit.Name:gsub("%s+[Ff]ruit$", "")
-    elseif type(b1) == "string" and b1 ~= "" and b1 ~= "TIMEOUT" then
-      fruitLabel = b1:sub(1, 18)
-    end
-    S.FruitRolled += 1
-    S.FruitRandomInfo = fruitLabel
-      and string.format("đã quay #%d (%s)!", S.FruitRolled, fruitLabel)
-      or string.format("đã quay #%d!", S.FruitRolled)
-    saveCooldownUntil(os.time() + 7205)
-    needNpcVisit = false
-    refreshFruitDisplay()
-    if Cfg.AutoStoreFruit ~= false then
-      for _ = 1, 8 do
-        if S.Destroyed or not S.Running then break end
-        if storeAllFruits() and not hasUnstoredPhysicalFruit() then break end
-        task.wait(0.3)
-      end
-    end
-    return "rolled", nil, "ok"
-  end
-  if b1 == "TIMEOUT" and c1 == "TIMEOUT" and not uiOpened then
-    return "timeout", nil, "timeout"
-  end
-  local notifyText = readRecentNotificationText(sinceClock)
-  if dialogueCdText ~= "" then
-    notifyText = notifyText ~= "" and (notifyText .. " | " .. dialogueCdText) or dialogueCdText
-  end
-  local kind, cdSec, priceBeli = classifyGachaResponse(b1, b2, b3, c1, c2, c3, netReply, notifyText)
-  if priceBeli and startBeli > 0 and startBeli < priceBeli then
-    return "lack_beli", nil, "thiếu " .. tostring(priceBeli)
-  end
-  local diag = nearNpcCF
-    and (uiOpened and ("UI:" .. tostring(lastUiBtn or "mở"):sub(1, 14)) or ("UI chưa mở|C=" .. tostring(b1 or c1 or "nil"):sub(1, 12)))
-    or ("C=" .. tostring(b1 or c1 or "nil"):sub(1, 14))
-  return kind, cdSec, diag
-end
-local function probeRemoteGacha()
-  if Cfg.AutoRandomFruit == false or S.Hopping or visitingNpc or not lp.Team then return end
-  local rem = remainingCooldownSec()
-  if rem > 0 then
-    needNpcVisit = false
-    S.FruitRandomInfo = formatWaitSec(rem)
-    nextGachaProbeAt = os.clock() + 15
-    refreshFruitDisplay()
-    return
-  end
-  local beli, lv = readBeliAndLevel()
-  if lv > 0 and lv < 50 then
-    S.FruitRandomInfo = "cần Lv 50+"
-    nextGachaProbeAt = os.clock() + 60
-    refreshFruitDisplay()
-    return
-  end
-  if beli > 0 and beli < 20000 then
-    S.FruitRandomInfo = "thiếu Beli"
-    nextGachaProbeAt = os.clock() + 45
-    refreshFruitDisplay()
-    return
-  end
-  lastRemoteProbed = true
-  local outcome, cdSec = executeGachaRollAttempt(nil)
-  if outcome == "rolled" then
-    nextGachaProbeAt = os.clock() + 30
-  elseif outcome == "lack_beli" then
-    needNpcVisit = false
-    S.FruitRandomInfo = "thiếu Beli"
-    nextGachaProbeAt = os.clock() + 60
-  elseif outcome == "low_level" then
-    needNpcVisit = false
-    S.FruitRandomInfo = "cần Lv 50+"
-    nextGachaProbeAt = os.clock() + 60
-  elseif outcome == "cooldown" then
-    local waitS = math.max(60, tonumber(cdSec) or 600)
-    saveCooldownUntil(os.time() + waitS)
-    needNpcVisit = false
-    S.FruitRandomInfo = formatWaitSec(waitS)
-    nextGachaProbeAt = os.clock() + 20
-  elseif outcome == "timeout" then
-    S.FruitRandomInfo = "mạng trễ, thử lại..."
-    nextGachaProbeAt = os.clock() + 15
-  else
-    if Cfg.AutoVisitGachaNPC ~= false then
-      needNpcVisit = true
-      S.FruitRandomInfo = "sắp tới NPC Zioles..."
-      nextGachaProbeAt = os.clock() + 25
-    else
-      S.FruitRandomInfo = "cần đứng gần NPC Zioles"
-      nextGachaProbeAt = os.clock() + 45
-    end
-  end
-  refreshFruitDisplay()
-end
-local function visitNpcAndRollIfDue(callerStage)
-  if Cfg.AutoRandomFruit == false or Cfg.AutoVisitGachaNPC == false then return false end
-  if S.Destroyed or not S.Running or S.Hopping or visitingNpc or not lp.Team then return false end
-  local rem = remainingCooldownSec()
-  if rem > 0 then
-    needNpcVisit = false
-    S.FruitRandomInfo = formatWaitSec(rem)
-    refreshFruitDisplay()
-    return false
-  end
-  local beli, lv = readBeliAndLevel()
-  if (lv > 0 and lv < 50) or (beli > 0 and beli < 20000) then
-    probeRemoteGacha()
-    return false
-  end
-  if not lastRemoteProbed then
-    probeRemoteGacha()
-    if not needNpcVisit then
-      return false
-    end
-  end
-  if not needNpcVisit then return false end
-  visitingNpc = true
-  local prevStage = S.Stage
-  local stageLabel = callerStage or "Random Trái (NPC Zioles)"
-  local okVisit, _ = pcall(function()
-    clearHoldPosition()
-    AimEngine:Clear()
-    cancelTween()
-    local _, targetCF = findGachaNpc()
-    targetCF = targetCF or getFallbackZiolesCF()
-    setLodAnchor(targetCF.Position)
-    local r = root()
-    if SEA3_PLACES[game.PlaceId] and r and (r.Position - targetCF.Position).Magnitude > 350 then
-      say(stageLabel, "Qua cổng Mansion tới NPC Zioles random trái...")
-      S.FruitRandomInfo = "đang tới NPC Zioles..."
-      refreshFruitDisplay()
-      pcall(function() CommF:InvokeServer("requestEntrance", MANSION_PORTAL_1) end)
-      task.wait(0.35)
-      r = root()
-      if r and (r.Position - targetCF.Position).Magnitude > 450 then
-        pcall(function() CommF:InvokeServer("requestEntrance", MANSION_PORTAL_2) end)
-        task.wait(0.3)
-      end
-    end
-    say(stageLabel, "Bay tới đứng cạnh NPC Zioles (Blox Fruit Gacha)...")
-    S.FruitRandomInfo = "đang tới NPC Zioles..."
-    refreshFruitDisplay()
-    local standOffset = targetCF.LookVector.Magnitude > 0.1 and (targetCF.LookVector * 3.5) or Vector3.new(0, 0, 3.5)
-    local standCF = CFrame.new(targetCF.Position + standOffset + Vector3.new(0, 1.0, 0))
-    travel(standCF)
-    local npcModel, liveCF = nil, nil
-    local streamEnd = os.clock() + 3.0
-    while S.Running and not S.Destroyed and not S.Hopping and os.clock() < streamEnd do
-      npcModel, liveCF = findGachaNpc()
-      if npcModel and liveCF and npcModel:IsDescendantOf(Workspace) then break end
-      task.wait(0.2)
-    end
-    if liveCF then
-      targetCF = liveCF
-    end
-    local frontDir = targetCF.LookVector.Magnitude > 0.1 and Vector3.new(targetCF.LookVector.X, 0, targetCF.LookVector.Z) or Vector3.new(0, 0, 1)
-    frontDir = frontDir.Magnitude > 0.1 and frontDir.Unit or Vector3.new(0, 0, 1)
-    local exactFrontPos = targetCF.Position + frontDir * 3.3 + Vector3.new(0, 0.5, 0)
-    local rNow = root()
-    if rNow and (rNow.Position - exactFrontPos).Magnitude > 14 then
-      travel(CFrame.new(exactFrontPos))
-    end
-    S.PauseNoclip = true
-    clearHoldPosition()
-    cancelTween()
-    releaseFlightMover()
-    restoreCollisions()
-    local hNow = humanoid()
-    local rCheck = root()
-    if hNow then
-      pcall(function()
-        hNow:UnequipTools()
-        hNow.PlatformStand = false
-      end)
-    end
-    if rCheck then
-      -- Đặt nhân vật đứng chính xác cách Zioles ~3.3 studs và quay mặt thẳng vào NPC
-      local flatNpcPos = Vector3.new(targetCF.Position.X, exactFrontPos.Y, targetCF.Position.Z)
-      pcall(function()
-        rCheck.AssemblyLinearVelocity = Vector3.zero
-        rCheck.AssemblyAngularVelocity = Vector3.zero
-        rCheck.CFrame = CFrame.lookAt(exactFrontPos, flatNpcPos)
-      end)
-    end
-    task.wait(0.35)
-    rCheck = root()
-    local distToNpc = rCheck and (rCheck.Position - targetCF.Position).Magnitude or 999
-    if distToNpc <= 18 and S.Running and not S.Destroyed and not S.Hopping then
-      say(stageLabel, "Đang tương tác trực tiếp với NPC Zioles để Random Fruit...")
-      local outcome, cdSec, diag = executeGachaRollAttempt(npcModel, targetCF)
-      if outcome == "unknown" then
-        task.wait(0.5)
-        outcome, cdSec, diag = executeGachaRollAttempt(npcModel, targetCF)
-      end
-      if outcome == "rolled" then
-        say(stageLabel, "Random trái thành công: " .. S.FruitRandomInfo)
-        task.wait(0.4)
-      elseif outcome == "lack_beli" then
-        needNpcVisit = false
-        S.FruitRandomInfo = "thiếu Beli"
-        nextGachaProbeAt = os.clock() + 90
-      elseif outcome == "cooldown" then
-        local waitS = math.max(120, tonumber(cdSec) or 900)
-        saveCooldownUntil(os.time() + waitS)
-        needNpcVisit = false
-        S.FruitRandomInfo = formatWaitSec(waitS)
-        nextGachaProbeAt = os.clock() + 30
-      else
-        needNpcVisit = false
-        S.FruitRandomInfo = string.format("chưa quay (%s), thử lại 45s", tostring(diag or outcome))
-        nextGachaProbeAt = os.clock() + 45
-      end
-    else
-      S.FruitRandomInfo = string.format("xa NPC Zioles (%.0fm)", distToNpc)
-      nextGachaProbeAt = os.clock() + 20
-    end
-  end)
-  S.TempHideHud = false
-  S.PauseNoclip = false
-  clearLodAnchor()
-  clearHoldPosition()
-  visitingNpc = false
-  if prevStage and prevStage ~= "" then S.Stage = prevStage end
-  refreshFruitDisplay()
-  return okVisit
-end
 local fruitWorker = task.spawn(function()
   while not S.Destroyed do
     if S.Running and lp.Team then
@@ -3662,34 +2665,21 @@ local fruitWorker = task.spawn(function()
         pcall(storeAllFruits)
         nextStoreAt = os.clock() + 1.8
       end
-      if Cfg.AutoRandomFruit ~= false and not S.Hopping and not visitingNpc and now >= nextGachaProbeAt then
-        pcall(probeRemoteGacha)
-      end
     end
     task.wait(0.8)
   end
 end)
 return {
-  IsNpcVisitDue = function()
-    return Cfg.AutoRandomFruit ~= false
-      and Cfg.AutoVisitGachaNPC ~= false
-      and needNpcVisit == true
-      and not visitingNpc
-      and remainingCooldownSec() <= 0
-  end,
-  VisitNpcIfDue = visitNpcAndRollIfDue,
   Stop = function()
     if fruitWorker then pcall(task.cancel, fruitWorker); fruitWorker = nil end
     if bagFruitConn then pcall(function() bagFruitConn:Disconnect() end); bagFruitConn = nil end
     if charFruitConn then pcall(function() charFruitConn:Disconnect() end); charFruitConn = nil end
-    if commEConn then pcall(function() commEConn:Disconnect() end); commEConn = nil end
   end,
 }
 end)()
 local function runPipeline()
   if not ensureTeamAndReady() then return end
   if not ensureSea3() then return end
-  if FruitAuto then FruitAuto.VisitNpcIfDue("Random Trái (NPC Zioles)") end
   stageGodhuman()
   if not S.Running then return end
   stageBossHunt("2/6 Săn Cake Queen", { "Cake Queen" }, CAKE_QUEEN_FALLBACKS, { "Buddy Sword" }, "IceCream")
@@ -3710,7 +2700,6 @@ local function runPipeline()
     stageRebalanceStats("Hoàn tất cân bằng chỉ số")
     say("Hoàn thành!", "Đã mở đủ all chiêu Buddy Sword & Venom Bow + chia đều 4 chỉ số!")
     while S.Running and not S.Destroyed and not S.Hopping do
-      if FruitAuto then FruitAuto.VisitNpcIfDue("AFK Random Trái (NPC Zioles)") end
       task.wait(8)
     end
   end
@@ -3977,66 +2966,209 @@ local artFrame = make("ImageLabel", {
   BackgroundTransparency = 0.08,
   BorderSizePixel = 0,
   Image = "",
+  ImageColor3 = Color3.new(1, 1, 1),
   ScaleType = Enum.ScaleType.Crop,
+  ClipsDescendants = true,
 }, hud)
 corner(artFrame, 12)
 stroke(artFrame, C.Ice, 2, 0.15)
 local artFallback = make("TextLabel", {
-  Text = "⚡\nCUONGDZ\n[ LIMITLESS ]",
+  Text = "⚔\nASUNA\n[ Đang tải ảnh... ]",
   Font = Enum.Font.GothamBlack,
-  TextSize = 17,
+  TextSize = 15,
   TextColor3 = C.BtnText,
   Size = UDim2.fromScale(1, 1),
   BackgroundTransparency = 1,
 }, artFrame)
+local artBadge = make("Frame", {
+  Name = "AsunaBadge",
+  Size = UDim2.new(1, 0, 0, 28),
+  Position = UDim2.new(0, 0, 1, -28),
+  BackgroundColor3 = C.Obsidian,
+  BackgroundTransparency = 0.3,
+  BorderSizePixel = 0,
+  Visible = false,
+  ZIndex = 3,
+}, artFrame)
+make("TextLabel", {
+  Text = "⚔ ASUNA YUUKI",
+  Font = Enum.Font.GothamBlack,
+  TextSize = 12,
+  TextColor3 = C.BtnText,
+  Size = UDim2.fromScale(1, 1),
+  BackgroundTransparency = 1,
+  ZIndex = 4,
+}, artBadge)
 task.spawn(function()
+  local function showLoadedAsset(assetId)
+    if type(assetId) == "string" and assetId ~= "" then
+      artFrame.Image = assetId
+      artFallback.Visible = false
+      artBadge.Visible = true
+      return true
+    end
+    return false
+  end
+  local custom = Cfg.AnimeImage
+  if type(custom) == "string" and custom:find("^rbxasset") then
+    showLoadedAsset(custom)
+    return
+  end
+  local getAssetFn = (type(getcustomasset) == "function" and getcustomasset)
+    or (type(env.getcustomasset) == "function" and env.getcustomasset)
+    or (type(getsynasset) == "function" and getsynasset)
+    or (type(env.getsynasset) == "function" and env.getsynasset)
+    or nil
+  local writeFn = (type(writefile) == "function" and writefile) or (type(env.writefile) == "function" and env.writefile) or nil
+  local readFn = (type(readfile) == "function" and readfile) or (type(env.readfile) == "function" and env.readfile) or nil
+  local isFileFn = (type(isfile) == "function" and isfile) or (type(env.isfile) == "function" and env.isfile) or nil
+  if not (getAssetFn and writeFn) then
+    artFallback.Text = "⚔\nASUNA\n[ CUONGDZHUB ]"
+    return
+  end
+  local function detectImageExt(bytes)
+    if type(bytes) ~= "string" or #bytes < 512 then return nil end
+    if bytes:sub(1, 4) == "\137PNG" then return "png" end
+    if bytes:sub(1, 3) == "\255\216\255" then return "jpg" end
+    return nil
+  end
+  local function tryUseLocalFile(path)
+    if not (isFileFn and readFn and type(path) == "string" and path ~= "") then return false end
+    local okEx, exists = pcall(isFileFn, path)
+    if not (okEx and exists) then return false end
+    local okRd, bytes = pcall(readFn, path)
+    if not (okRd and detectImageExt(bytes)) then return false end
+    local okAs, assetId = pcall(getAssetFn, path)
+    if okAs and showLoadedAsset(assetId) then return true end
+    return false
+  end
+  -- 1. Kiểm tra file Asuna đã lưu sẵn trong workspace (hoặc file người dùng chỉ định)
+  if type(custom) == "string" and not custom:find("^https?://") then
+    if tryUseLocalFile(custom) then return end
+  end
+  for _, cached in ipairs({ "CuongDzHub_asuna.jpg", "CuongDzHub_asuna.png", "asuna.jpg", "asuna.png" }) do
+    if tryUseLocalFile(cached) then return end
+  end
+  local reqFn = (type(request) == "function" and request)
+    or (type(http_request) == "function" and http_request)
+    or (type(env.request) == "function" and env.request)
+    or (type(env.http_request) == "function" and env.http_request)
+    or (type(http) == "table" and type(http.request) == "function" and http.request)
+    or (type(syn) == "table" and type(syn.request) == "function" and syn.request)
+    or (type(fluxus) == "table" and type(fluxus.request) == "function" and fluxus.request)
+    or nil
+  local function httpFetch(url, method, body, extraHeaders)
+    method = method or "GET"
+    if reqFn then
+      local headers = {
+        ["User-Agent"] = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+        ["Accept"] = "*/*",
+      }
+      if type(extraHeaders) == "table" then
+        for k, v in pairs(extraHeaders) do headers[k] = v end
+      end
+      local payload = { Url = url, Method = method, Headers = headers }
+      if body ~= nil then payload.Body = body end
+      local ok, res = pcall(reqFn, payload)
+      if ok and type(res) == "table" and type(res.Body) == "string" and #res.Body > 0 then
+        local code = tonumber(res.StatusCode) or 200
+        if code >= 200 and code < 400 then
+          return res.Body
+        end
+      end
+    end
+    if method == "GET" then
+      local ok, res = pcall(function() return game:HttpGet(url) end)
+      if ok and type(res) == "string" and #res > 0 then
+        return res
+      end
+    end
+    return nil
+  end
+  local function tryDownloadAsuna(url)
+    if type(url) ~= "string" or not url:find("^https?://") then return false end
+    local bytes = httpFetch(url, "GET")
+    local ext = detectImageExt(bytes)
+    if not ext then return false end
+    local outFile = "CuongDzHub_asuna." .. ext
+    local okW = pcall(writeFn, outFile, bytes)
+    if not okW then return false end
+    local okAs, assetId = pcall(getAssetFn, outFile)
+    if okAs and showLoadedAsset(assetId) then
+      return true
+    end
+    return false
+  end
+  local candidateUrls = {}
+  local seenUrl = {}
+  local function pushUrl(u)
+    if type(u) == "string" and u:find("^https?://") and not seenUrl[u] then
+      seenUrl[u] = true
+      candidateUrls[#candidateUrls + 1] = u
+    end
+  end
+  if type(custom) == "string" and custom:find("^https?://") then
+    pushUrl(custom)
+  end
+  -- 2. Nguồn AniList GraphQL (nhanh, ổn định, ảnh Asuna Yuuki chất lượng cao)
   pcall(function()
-    local custom = Cfg.AnimeImage
-    if type(custom) == "string" and custom:find("^rbxasset") then
-      artFrame.Image = custom
-      artFallback.Visible = false
-      return
-    end
-    assert(type(writefile) == "function" and type(getcustomasset) == "function")
-    local cacheFile = "CuongDzHub_male_hero.jpg"
-    local url = type(custom) == "string" and custom:find("^https?://") and custom or nil
-    local heroIds = { 164471, 27, 45627, 85, 14, 62 }
-    if not url then
-      local pickId = heroIds[math.random(1, #heroIds)]
-      local okPic, rawPic = pcall(game.HttpGet, game, "https://api.jikan.moe/v4/characters/" .. tostring(pickId) .. "/pictures")
-      if okPic and type(rawPic) == "string" then
-        local okJ, parsed = pcall(HttpService.JSONDecode, HttpService, rawPic)
-        if okJ and type(parsed) == "table" and type(parsed.data) == "table" and #parsed.data > 0 then
-          local item = parsed.data[math.random(1, #parsed.data)]
-          local jpg = item and item.jpg and item.jpg.image_url
-          if type(jpg) == "string" and jpg:find("^https?://") then
-            url = jpg
-          end
-        end
+    local gqlBody = HttpService:JSONEncode({
+      query = 'query { Character(search: "Asuna Yuuki") { image { large medium } } }',
+    })
+    local rawAni = httpFetch("https://graphql.anilist.co", "POST", gqlBody, {
+      ["Content-Type"] = "application/json",
+      ["Accept"] = "application/json",
+    })
+    if rawAni then
+      local okJ, parsed = pcall(HttpService.JSONDecode, HttpService, rawAni)
+      local img = okJ and parsed and parsed.data and parsed.data.Character and parsed.data.Character.image
+      if type(img) == "table" then
+        pushUrl(img.large)
+        pushUrl(img.medium)
       end
-    end
-    if not url then
-      local okCh, rawCh = pcall(game.HttpGet, game, "https://api.jikan.moe/v4/characters/164471")
-      if okCh and type(rawCh) == "string" then
-        local okJ, parsed = pcall(HttpService.JSONDecode, HttpService, rawCh)
-        local jpg = parsed and parsed.data and parsed.data.images and parsed.data.images.jpg and parsed.data.images.jpg.image_url
-        if type(jpg) == "string" and jpg:find("^https?://") then
-          url = jpg
-        end
-      end
-    end
-    if url then
-      local ext = (url:match("%.(%w+)$") or "jpg"):lower()
-      if ext ~= "png" and ext ~= "jpg" and ext ~= "jpeg" then ext = "jpg" end
-      local file = "CuongDzHub_male_hero." .. ext
-      writefile(file, game:HttpGet(url))
-      artFrame.Image = getcustomasset(file)
-      artFallback.Visible = false
-    elseif type(isfile) == "function" and isfile(cacheFile) then
-      artFrame.Image = getcustomasset(cacheFile)
-      artFallback.Visible = false
     end
   end)
+  for _, u in ipairs(candidateUrls) do
+    if tryDownloadAsuna(u) then return end
+  end
+  -- 3. Nguồn MyAnimeList / Jikan v4 (Asuna Yuuki ID: 36828)
+  pcall(function()
+    local rawCh = httpFetch("https://api.jikan.moe/v4/characters/36828", "GET")
+    if rawCh then
+      local okJ, parsed = pcall(HttpService.JSONDecode, HttpService, rawCh)
+      local jpg = okJ and parsed and parsed.data and parsed.data.images and parsed.data.images.jpg and parsed.data.images.jpg.image_url
+      pushUrl(jpg)
+    end
+  end)
+  for _, u in ipairs(candidateUrls) do
+    if tryDownloadAsuna(u) then return end
+  end
+  pcall(function()
+    local rawPic = httpFetch("https://api.jikan.moe/v4/characters/36828/pictures", "GET")
+    if rawPic then
+      local okJ, parsed = pcall(HttpService.JSONDecode, HttpService, rawPic)
+      if okJ and type(parsed) == "table" and type(parsed.data) == "table" then
+        for _, item in ipairs(parsed.data) do
+          local jpg = item and item.jpg and item.jpg.image_url
+          if jpg and tryDownloadAsuna(jpg) then return end
+        end
+      end
+    end
+  end)
+  if artFrame.Image ~= "" then return end
+  -- 4. Nguồn Kitsu API dự phòng cho Asuna Yuuki
+  pcall(function()
+    local rawKit = httpFetch("https://kitsu.io/api/edge/characters?filter[name]=Asuna%20Yuuki", "GET")
+    if rawKit then
+      local okJ, parsed = pcall(HttpService.JSONDecode, HttpService, rawKit)
+      local first = okJ and parsed and parsed.data and parsed.data[1]
+      local orig = first and first.attributes and first.attributes.image and first.attributes.image.original
+      if orig then tryDownloadAsuna(orig) end
+    end
+  end)
+  if artFrame.Image == "" then
+    artFallback.Text = "⚔\nASUNA\n[ CUONGDZHUB ]"
+  end
 end)
 local infoX = 192
 local infoW = -204
@@ -4297,8 +3429,6 @@ connect(UIS.InputBegan, function(e, gp)
 end)
 local farmThread = nil
 local function stopRuntimeState()
-  S.PauseNoclip = false
-  S.TempHideHud = false
   clearLodAnchor()
   clearHoldPosition()
   cancelTween()
@@ -4365,10 +3495,6 @@ end)
 local animT = 0
 connect(RunService.RenderStepped, function(dt)
   animT += dt
-  local wantHud = uiVisible and not S.TempHideHud
-  if hud.Visible ~= wantHud then
-    hud.Visible = wantHud
-  end
   if hud.Visible then
     bgGrad.Rotation = 20 + animT * 24
     strokeGrad.Rotation = animT * 85
