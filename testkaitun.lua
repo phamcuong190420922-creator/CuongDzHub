@@ -120,24 +120,8 @@ Config = {
         blackscreen = false
     },
     Items = {
-
-        -- Melees 
-        AutoFullyMelees = true,
-
-        -- Swords 
-        Saber = true,
-        CursedDualKatana = true,
-
-        -- Guns 
-        SoulGuitar = true,
-
-        -- Upgrades 
-
-        RaceV2 = true
-
-    },
-    Settings = {
-        StayInSea2UntilHaveDarkFragments = true
+        -- Chỉ farm Max Level & Godhuman
+        AutoFullyMelees = true
     }
 }
 
@@ -636,17 +620,6 @@ local function mmb()
         end
         if ScriptStorage.Interface then SetText('Currencies', table.concat(parts, '   |   ')) end
     end
-    function RefreshRace()
-        local W, a = Remotes.CommF_:InvokeServer('Alchemist', "1"), Remotes.CommF_:InvokeServer("Wenlocktoad", "1")
-        ScriptStorage.PlayerData.RaceLevel = 1
-        if LocalPlayer.Character:FindFirstChild("RaceTransformed") then
-            ScriptStorage.PlayerData.RaceLevel = 4
-        elseif a == -2.0 then
-            ScriptStorage.PlayerData.RaceLevel = 3
-        elseif W == -2.0 then
-            ScriptStorage.PlayerData.RaceLevel = 2
-        end
-    end
     function RefreshInventory()
         ScriptStorage.Backpack2 = {}
         for _, W in Remotes.CommF_:InvokeServer('getInventory') do ScriptStorage.Backpack2[W.Name] = W end
@@ -777,14 +750,34 @@ local function mmb()
         Remotes.CommF_:InvokeServer("Buso")
     end)
     print(1)
-    MeleesTable = {"Black Leg", 'Electro', "Fishman Karate", "Dragon Claw", "Superhuman", 'Death Step', 'Electric Claw', 'Sharkman Karate', 'Dragon Talon', "Godhuman", "SanguineArt"}
-    MeleesId = {'BlackLeg', "Electro", 'FishmanKarate', "DragonClaw", "Superhuman", 'DeathStep', "ElectricClaw", "SharkmanKarate", 'DragonTalon', 'Godhuman', "SanguineArt"}
-    MeleePrices = {["Black Leg"] = {Price = {Beli = 150000}, Id = "BlackLeg", NextLevelRequirement = 400, position = CFrame.new(), Requirements = function() return true end, Buy = function(W) return BuyMelee("BlackLeg", W, 'Dark Step Teacher') end}, ['Electro'] = {Price = {Beli = 500000}, Id = 'Electro', NextLevelRequirement = 400, Requirements = function() return true end, Buy = function(W) return BuyMelee('Electro', W, "Mad Scientist") end}, ['Fishman Karate'] = {Price = {Beli = 750000}, NextLevelRequirement = 400, Requirements = function() return true end, Buy = function(W) return BuyMelee('FishmanKarate', W, 'Water Kung-fu Teacher') end}, ['Dragon Claw'] = {Price = {Fragments = 1500}, NextLevelRequirement = 400, Requirements = function() return true end, Buy = function(W) return BuyMelee("DragonClaw", W, "Sabi") end}, ["Superhuman"] = {Price = {Beli = 3000000}, NextLevelRequirement = 400, Requirements = function() return true end, Buy = function(W) return BuyMelee("Superhuman", W, "Martial Arts Master") end}, ["Death Step"] = {Price = {Beli = 2500000, Fragments = 5000}, NextLevelRequirement = 400, Requirements = function() return true end, Buy = function(W) return BuyMelee("DeathStep", W, "Phoeyu, the Reformed") end}, ['Sharkman Karate'] = {Price = {Beli = 2500000, Fragments = 5000}, NextLevelRequirement = 400, Requirements = function() return true end, Buy = function(W) return BuyMelee('SharkmanKarate', W, 'Sharkman Teacher') end}, ['Electric Claw'] = {Price = {Beli = 2500000, Fragments = 5000}, NextLevelRequirement = 400, Requirements = function() return true end, Buy = function(W) return BuyMelee("ElectricClaw", W, 'Previous Hero') end}, ['Dragon Talon'] = {Price = {Beli = 2500000, Fragments = 5000}, NextLevelRequirement = 400, Requirements = function() return true end, Buy = function(W) return BuyMelee("DragonTalon", W, 'Uzoth') end}, ["Godhuman"] = {Price = {Beli = 5000000, Fragments = 5000}, NextLevelRequirement = 350, Requirements = function() return true end, Buy = function(W) return BuyMelee("Godhuman", W, 'Ancient Monk') end}}
-    DropItemData = {['Buddy Sword'] = {Sea = 3, Level = 1500, Boss = "Cake Queen"}, ['Canvander'] = {Sea = 3, Level = 1500, Boss = "Beautiful Pirate"}, ['Twin Hooks'] = {Sea = 3, Level = 1500, Boss = 'Captain Elephant'}, ["Venom Bow"] = {Sea = 3, Level = 1500, Boss = "Hydra Leader"}}
-    GodhumanMaterials = {['Fish Tail'] = {20, 3, {"Fishman Raider", "Fishman Captain"}, {'DeepForestIsland3', 1, 1775, 'Turtle Adventure Quest Giver'}}, ['Dragon Scale'] = {10, 3, {"Dragon Crew Warrior", "Dragon Crew Archer"}, {'DragonCrewQuest', 1, 1575, 'Dragon Crew Quest Giver'}}, ["Magma Ore"] = {20, 2, {'Magma Ninja'}, {"FireSideQuest", 1, 1100, "Fire Quest Giver"}}, ["Mystic Droplet"] = {10, 2, {'Sea Soldier', 'Water Fighter'}, {'ForgottenQuest', 2, 1425, 'Forgotten Quest Giver'}}}
+    MeleesTable = {"Black Leg", 'Electro', "Fishman Karate", "Dragon Claw", "Superhuman", 'Death Step', 'Electric Claw', 'Sharkman Karate', 'Dragon Talon', "Godhuman"}
+    MeleesId = {'BlackLeg', "Electro", 'FishmanKarate', "DragonClaw", "Superhuman", 'DeathStep', "ElectricClaw", "SharkmanKarate", 'DragonTalon', 'Godhuman'}
+    MeleePrices = {
+        ["Black Leg"] = {Price = {Beli = 150000}, Id = "BlackLeg", NextLevelRequirement = 400, position = CFrame.new(), Requirements = function() return true end, Buy = function(W) return BuyMelee("BlackLeg", W, 'Dark Step Teacher') end},
+        ['Electro'] = {Price = {Beli = 500000}, Id = 'Electro', NextLevelRequirement = 400, Requirements = function() return true end, Buy = function(W) return BuyMelee('Electro', W, "Mad Scientist") end},
+        ['Fishman Karate'] = {Price = {Beli = 750000}, NextLevelRequirement = 400, Requirements = function() return true end, Buy = function(W) return BuyMelee('FishmanKarate', W, 'Water Kung-fu Teacher') end},
+        ['Dragon Claw'] = {Price = {Fragments = 1500}, NextLevelRequirement = 400, Requirements = function() return true end, Buy = function(W) return BuyMelee("DragonClaw", W, "Sabi") end},
+        ["Superhuman"] = {Price = {Beli = 3000000}, NextLevelRequirement = 400, Requirements = function() return true end, Buy = function(W) return BuyMelee("Superhuman", W, "Martial Arts Master") end},
+        ["Death Step"] = {Price = {Beli = 2500000, Fragments = 5000}, NextLevelRequirement = 400, Requirements = function() return true end, Buy = function(W) return BuyMelee("DeathStep", W, "Phoeyu, the Reformed") end},
+        ['Sharkman Karate'] = {Price = {Beli = 2500000, Fragments = 5000}, NextLevelRequirement = 400, Requirements = function() return true end, Buy = function(W) return BuyMelee('SharkmanKarate', W, 'Sharkman Teacher') end},
+        ['Electric Claw'] = {Price = {Beli = 2500000, Fragments = 5000}, NextLevelRequirement = 400, Requirements = function() return true end, Buy = function(W) return BuyMelee("ElectricClaw", W, 'Previous Hero') end},
+        ['Dragon Talon'] = {Price = {Beli = 2500000, Fragments = 5000}, NextLevelRequirement = 400, Requirements = function() return true end, Buy = function(W) return BuyMelee("DragonTalon", W, 'Uzoth') end},
+        ["Godhuman"] = {Price = {Beli = 5000000, Fragments = 5000}, NextLevelRequirement = 350, Requirements = function() return true end, Buy = function(W) return BuyMelee("Godhuman", W, 'Ancient Monk') end}
+    }
+    GodhumanMaterials = {
+        ['Fish Tail'] = {20, 3, {"Fishman Raider", "Fishman Captain"}, {'DeepForestIsland3', 1, 1775, 'Turtle Adventure Quest Giver'}},
+        ['Dragon Scale'] = {10, 3, {"Dragon Crew Warrior", "Dragon Crew Archer"}, {'DragonCrewQuest', 1, 1575, 'Dragon Crew Quest Giver'}},
+        ["Magma Ore"] = {20, 2, {'Magma Ninja'}, {"FireSideQuest", 1, 1100, "Fire Quest Giver"}},
+        ["Mystic Droplet"] = {10, 2, {'Sea Soldier', 'Water Fighter'}, {'ForgottenQuest', 2, 1425, 'Forgotten Quest Giver'}}
+    }
     SeaIndexes = {"Main", "Dressrosa", "Zou"}
-    TasksOrder = {"Tushita", 'Yama', "SpecialBossesTask", "RaidController", 'Trevor', "UtillyItemsActivitation", 'ColosseumPuzzle', "Wenlocktoad", "ThirdSeaPuzzle", "PirateRaid", "SecondSeaPuzzle", 'ThirdSeaPuzzle', "CollectDrops", 'BossesTask', "ExpRedeem", "LevelFarm"}
+    TasksOrder = {"RaidController", 'Trevor', "UtillyItemsActivitation", 'ColosseumPuzzle', "SecondSeaPuzzle", "ThirdSeaPuzzle", 'BossesTask', "ExpRedeem", "LevelFarm"}
     MaxLevel = 2800
+    function IsMaxLevelAndGodhumanDone()
+        local lv = ScriptStorage.PlayerData.Level or 0
+        local gh = ScriptStorage.Melees["Godhuman"] or 0
+        return lv >= MaxLevel and gh >= 350
+    end
     placeId = game.PlaceId
     if placeId == 85211729168715 or placeId == 2753915549 then
         Sea = 'Main'
@@ -797,13 +790,9 @@ local function mmb()
         SeaIndex = 3
     end
     Portals = ({{Vector3.new(-7894.6201171875, 5545.49169921875, -380.246346191406), Vector3.new(-4607.82275390625, 872.5422973632812, -1667.556884765625), Vector3.new(61163.8515625, 11.759522438049316, 1819.7841796875), Vector3.new(3876.280517578125, 35.10614013671875, -1939.3201904296875)}, {Vector3.new(-288.46246337890625, 306.130615234375, 597.9988403320312), Vector3.new(2284.912109375, 15.152046203613281, 905.48291015625), Vector3.new(923.21252441406, 126.9760055542, 32852.83203125), Vector3.new(-6508.5581054688, 89.034996032715, -132.83953857422)}, {}})[SeaIndex]
-    BossesOrder = {"Awakened Ice Admiral", "Tide Keeper", 'Deandre', "Urban", "Diablo", 'Soul Reaper', 'Cake Prince'}
-    BossesOrderLevel = {['Awakened Ice Admiral'] = 700, ['Tide Keeper'] = 700, ['Deandre'] = 1500, ['Urban'] = 1500, ['Diablo'] = 1500, ["Cake Prince"] = 1500, ['Soul Reaper'] = 1500}
-    BossesOrderWL = {["Deandre"] = 1500, ["Urban"] = 1500, ["Diablo"] = 1500, ['Cake Prince'] = 1500, ['Don Swan'] = 1100, ["Awakened Ice Admiral"] = 700, ['Tide Keeper'] = 700}
-    SpecialBossesOrder = {["Core"] = 700, ['Darkbeard'] = 700}
-    BlankTablets = {"Segment6", 'Segment2', 'Segment8', "Segment9", 'Segment5'}
-    Trophy = {["Segment1"] = "Trophy1", ["Segment3"] = "Trophy2", ['Segment4'] = "Trophy3", ['Segment7'] = "Trophy4", ["Segment10"] = "Trophy5"}
-    Pipes = {['Part1'] = 'Really black', ['Part2'] = 'Really black', ["Part3"] = "Dusty Rose", ['Part4'] = "Storm blue", ['Part5'] = 'Really black', ['Part6'] = "Parsley green", ["Part7"] = 'Really black', ["Part8"] = "Dusty Rose", ["Part9"] = 'Really black', ['Part10'] = 'Storm blue'}
+    BossesOrder = {"Awakened Ice Admiral", "Tide Keeper"}
+    BossesOrderLevel = {['Awakened Ice Admiral'] = 700, ['Tide Keeper'] = 700, ['Don Swan'] = 1100}
+    BossesOrderWL = {['Don Swan'] = 1100, ["Awakened Ice Admiral"] = 700, ['Tide Keeper'] = 700}
     function GenerateUUID()
         return string.gsub("xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx", '[xy]', function(character)
             local value = character == 'x' and math.random(0, 0xf) or math.random(8, 0xb)
@@ -1072,10 +1061,7 @@ local function mmb()
     function GetEntries(target)
         local protectedTools = ScriptStorage.Tools
         if protectedTools["Special Microchip"]
-            or protectedTools["Hallow Essence"]
-            or protectedTools["Fire Essence"]
-            or protectedTools["God's Chalice"]
-            or protectedTools["Sweet Chalice"] then
+            or protectedTools["Fire Essence"] then
             return
         end
 
@@ -1300,18 +1286,9 @@ local function mmb()
         end
     end
     function CombatController.Attack(h, X, w, D)
-        if ScriptStorage.Tools["Sweet Chalice"] and getsenv(game.ReplicatedStorage.GuideModule)["_G"]['InCombat'] then
-            TweenController.Create(Vector3.new(0, 0, 0))
-            return
-        end
         sethiddenproperty(game.Players.LocalPlayer, 'SimulationRadius', math.huge)
         h = type(h) == "string" and {h} or (h or {})
         for y, L in (h) do
-            local b = tostring(L)
-            if (b == 'Deandre' or b == "Urban" or b == "Diablo") and (os.time() - (LastFire12 or 0)) > 180 then
-                LastFire12 = os.time()
-                Remotes.CommF_:InvokeServer("EliteHunter")
-            end
             if X then
                 local b = GetMonAsSortedRange()[1]
                 local C = b and b:FindFirstChild('HumanoidRootPart') and b.HumanoidRootPart.Position
@@ -1326,10 +1303,6 @@ local function mmb()
                 local lastTickSec = os.time()
                 while task.wait() do
                     if _G.Stop then return end
-                    if ScriptStorage.Tools["Sweet Chalice"] and getsenv(game.ReplicatedStorage.GuideModule)["_G"]["InCombat"] then
-                        TweenController.Create(Vector3.new(0, 0, 0))
-                        return
-                    end
                     local C = MonResult:FindFirstChild('Humanoid')
                     local p = MonResult:FindFirstChild('HumanoidRootPart')
                     if not C or not p or C.Health <= 0 then
@@ -1341,38 +1314,26 @@ local function mmb()
                     if distToMob < 150 then
                         y = D and D()
                         CombatController.Grab(L or '')
-                        if (FarmFruitMastery or math.huge) - os.time() < 3 and math.floor(C.Health / C.MaxHealth * 100) < 30 and not FunctionsHandler.RaidController.Methods.GetCurrentRaidIsland:Call() then
-                            TweenController.Create((p.CFrame) + Vector3.new(0, 22, 0))
-                            FunctionsHandler.LocalPlayerController.Methods.EquipTool:Call('Blox Fruit')
-                            if LockAimPositionTo then
-                                LockAimPositionTo(p.CFrame.p)
-                            end
-                            local skills = {'Z', 'X', "C", 'V'}
-                            SendKey(skills[math.random(1, #skills)], .31)
-                        else
-                            FunctionsHandler.LocalPlayerController.Methods.EquipTool:Call(ScriptStorage.ForceToUseSword and 'Sword' or "Melee")
-                        end
+                        FunctionsHandler.LocalPlayerController.Methods.EquipTool:Call("Melee")
                         if distToMob <= 65 then
                             W:Attack(MonResult)
-                            if MonResult.Name ~= "Core" then
-                                if ScriptStorage.PlayerData.Level > 100 and totalStuckSec >= CombatController.MAX_ATTACK_DURATION_2 and C.Health - C.MaxHealth == 0 then
-                                    SetTask('SubTask', 'Hop Server - Mob Health Unchanged ( ' .. C.Health .. ' / ' .. C.MaxHealth .. ')')
-                                    alert("Stuck", "Mob health unchanged")
-                                    _G.Stop = true
-                                    game.Players.LocalPlayer:Kick('Rejoining...')
-                                end
-                                if stuckSec >= CombatController.MAX_ATTACK_DURATION and C.Health - C.MaxHealth == 0 then
-                                    stuckSec = 0
-                                    local oldPosAttr = MonResult:GetAttribute('OldPosition')
-                                    if oldPosAttr then
-                                        MonResult:SetPrimaryPartCFrame(CFrame.new(oldPosAttr))
-                                        MonResult:SetAttribute('IgnoreGrab', true)
-                                        MonResult:SetAttribute('FailureCount', (MonResult:GetAttribute("FailureCount") or 0) + 1)
-                                        alert('Failed to attack', "Returning to the old position ( #" .. MonResult:GetAttribute("FailureCount") .. " )")
-                                        p.CFrame = (CFrame.new(oldPosAttr))
-                                        task.wait()
-                                        return
-                                    end
+                            if ScriptStorage.PlayerData.Level > 100 and totalStuckSec >= CombatController.MAX_ATTACK_DURATION_2 and C.Health - C.MaxHealth == 0 then
+                                SetTask('SubTask', 'Hop Server - Mob Health Unchanged ( ' .. C.Health .. ' / ' .. C.MaxHealth .. ')')
+                                alert("Stuck", "Mob health unchanged")
+                                _G.Stop = true
+                                game.Players.LocalPlayer:Kick('Rejoining...')
+                            end
+                            if stuckSec >= CombatController.MAX_ATTACK_DURATION and C.Health - C.MaxHealth == 0 then
+                                stuckSec = 0
+                                local oldPosAttr = MonResult:GetAttribute('OldPosition')
+                                if oldPosAttr then
+                                    MonResult:SetPrimaryPartCFrame(CFrame.new(oldPosAttr))
+                                    MonResult:SetAttribute('IgnoreGrab', true)
+                                    MonResult:SetAttribute('FailureCount', (MonResult:GetAttribute("FailureCount") or 0) + 1)
+                                    alert('Failed to attack', "Returning to the old position ( #" .. MonResult:GetAttribute("FailureCount") .. " )")
+                                    p.CFrame = (CFrame.new(oldPosAttr))
+                                    task.wait()
+                                    return
                                 end
                             end
                             if os.time() ~= lastTickSec then
@@ -1380,7 +1341,7 @@ local function mmb()
                                 stuckSec = stuckSec + 1
                                 totalStuckSec = totalStuckSec + 1
                             end
-                            if stuckSec > 30 and MonResult.Name ~= "Core" then
+                            if stuckSec > 30 then
                                 alert("Take more than 30s to attack, cancelling")
                                 break
                             end
@@ -1483,49 +1444,13 @@ local function mmb()
     FunctionsHandler.LocalPlayerController.Register()
     FunctionsHandler.ExpRedeem:Register()
     FunctionsHandler.LevelFarm:Register()
-    FunctionsHandler.Saber:Register()
-    FunctionsHandler.Rengoku:Register()
-    FunctionsHandler.Yama:Register()
-    FunctionsHandler.Tushita:Register()
-    FunctionsHandler.SpikeyTrident:Register()
-    FunctionsHandler.SharkAchor:Register()
-    FunctionsHandler.Pole:Register()
-    FunctionsHandler.FoxLamp:Register()
-    FunctionsHandler.DarkDagger:Register()
-    FunctionsHandler.Canvander:Register()
-    FunctionsHandler.BuddySword:Register()
-    FunctionsHandler.HallowScythe:Register()
-    FunctionsHandler.CursedDualKatana:Register()
-    FunctionsHandler.AcidumRifle:Register()
-    FunctionsHandler.Kabucha:Register()
-    FunctionsHandler.VenomBow:Register()
-    FunctionsHandler.SoulGuitar:Register()
-    FunctionsHandler.DragonStorm:Register()
-    FunctionsHandler.InsictV2:Register()
-    FunctionsHandler.RainbowSaviour:Register()
-    FunctionsHandler.DarkBladeV2:Register()
     FunctionsHandler.SecondSeaPuzzle:Register()
     FunctionsHandler.ColosseumPuzzle:Register()
     FunctionsHandler.Trevor:Register()
-    FunctionsHandler.EvoRace:Register()
-    FunctionsHandler.Wenlocktoad:Register()
-    FunctionsHandler.DarkBladeV3:Register()
     FunctionsHandler.ThirdSeaPuzzle:Register()
-    FunctionsHandler.DojoQuest:Register()
-    FunctionsHandler.RaceAwakening:Register()
-    FunctionsHandler.PirateRaid:Register()
     FunctionsHandler.RaidController:Register()
     FunctionsHandler.MeleesController:Register()
-    FunctionsHandler.Superhuman:Register()
-    FunctionsHandler.DeathStep:Register()
-    FunctionsHandler.SharkmanKarate:Register()
-    FunctionsHandler.ElectricClaw:Register()
-    FunctionsHandler.DragonTalon:Register()
-    FunctionsHandler.Godhuman:Register()
     FunctionsHandler.BossesTask:Register()
-    FunctionsHandler.SpecialBossesTask:Register()
-    FunctionsHandler.CollectDrops:Register()
-    FunctionsHandler.CollectBerries:Register()
     FunctionsHandler.UtillyItemsActivitation:Register()
     local function HasDoubleExp()
         local mainGui = game.Players.LocalPlayer.PlayerGui:FindFirstChild("Main")
@@ -1555,12 +1480,23 @@ local function mmb()
         Storage:Save()
     end)
     FunctionsHandler.LevelFarm:RegisterMethod("Refresh", function()
+        if IsMaxLevelAndGodhumanDone() then
+            SetTask('MainTask', 'Completed | Max Level & Godhuman')
+            SetTask('SubTask', 'Done')
+            return
+        end
         local h = ScriptStorage.PlayerData.Level
         if not h then return 4 end
         if h < 50 and SeaIndex == 1 then return 1
         else return 4 end
     end)
     FunctionsHandler.LevelFarm:RegisterMethod("Start", function(h)
+        if IsMaxLevelAndGodhumanDone() then
+            SetTask('MainTask', 'Completed | Max Level & Godhuman')
+            SetTask('SubTask', 'Done')
+            return
+        end
+        -- Roll Bones ở Sea 3 để lấy Fire Essence (Dragon Talon) + Beli/Fragments/x2 Exp
         if SeaIndex == 3 then
             if (ScriptStorage.Backpack.Bones or {Count = 0}).Count >= 50 then
                 if os.time() > (BonesCooldown or 0) then
@@ -1579,6 +1515,7 @@ local function mmb()
             end
         end
         local X = ScriptStorage.PlayerData.Level
+        -- Farm nguyên liệu Godhuman khi đã đủ toàn bộ Melee yêu cầu
         if GodHumanFlag then
             local w, D = (function()
                 getgenv()["     mphm >< <3"] = {}
@@ -1619,16 +1556,21 @@ local function mmb()
                 CombatController.Attack(D[3])
                 return
             end
+            if SeaIndex ~= 3 then
+                SetTask("MainTask", "Sea Travel | Godhuman | Travelling to Sea 3")
+                Remotes.CommF_:InvokeServer("TravelZou")
+                return
+            end
             Remotes.CommF_:InvokeServer("BuyGodhuman", true)
             Remotes.CommF_:InvokeServer("BuyGodhuman")
             GodHumanFlag = false
             return true
         end
+        -- Tự chuyển Sea theo Level (bỏ giữ chân Sea 2 lấy Dark Fragment)
         if os.time() - LastTravel > 60 then
             LastTravel = os.time()
             if X >= 1500 and SeaIndex == 2 then
-                if Config.Settings.StayInSea2UntilHaveDarkFragments and not ScriptStorage.Backpack['Dark Fragment'] then
-                elseif not Services.Workspace.Map.IceCastle.Hall.LibraryDoor:FindFirstChild('PhoeyuDoor') then
+                if not Services.Workspace.Map.IceCastle.Hall.LibraryDoor:FindFirstChild('PhoeyuDoor') then
                     Remotes.CommF_:InvokeServer("TravelZou")
                     SetTask('MainTask', 'Sea Travel | Teleporting to Third Sea')
                 end
@@ -1637,56 +1579,13 @@ local function mmb()
                 Remotes.CommF_:InvokeServer("TravelDressrosa")
             end
         end
-        if ScriptStorage.Tools["God's Chalice"] and not ScriptStorage.Tools['Mirror Fractal'] then
-            if (ScriptStorage.Backpack["Conjured Cocoa"] or {Count = 0}).Count < 10 then
-                SetTask("MainTask", "Material Farming | Conjured Cocoa | Need 10x | Farming...")
-                CombatController.Attack({"Cocoa Warrior", "Chocolate Bar Battler"})
-                return
-            end
-            Remotes.CommF_:InvokeServer("SweetChaliceNpc")
-        end
-        if SeaIndex == 3 and (ScriptStorage.Tools['Sweet Chalice'] or (X >= MaxLevel and (ScriptStorage.Backpack.Bones or {Count = 0}).Count >= 500)) then
-            SetTask("MainTask", "Fragments Farming | Cake Prince | Dough King")
-            if (ScriptStorage.Tools["Sweet Chalice"]) and (not SpawnReflect or os.time() - SpawnReflect > 10) then
-                task.spawn(function()
-                    while not ScriptStorage.Enemies['Dough King'] and task.wait() and ScriptStorage.Tools["Sweet Chalice"] do
-                        SpawnReflect = os.time()
-                        Remotes.CommF_:InvokeServer("CakePrinceSpawner")
-                    end
-                end)
-            end
-            if X >= 2200 then
-                local w, D = GetCurrentClaimQuest()
-                if w then
-                    if not string.find(D, "Cookie") then
-                        J.AbandonQuest()
-                        return
-                    else
-                        Remotes.CommF_:InvokeServer('CakePrinceSpawner')
-                    end
-                else
-                    print('Start Quest')
-                    local w = ScriptStorage.NPCs["Cake Quest Giver 1"]
-                    w = w and w:GetModelCFrame()
-                    if w then
-                        TweenController.Create(w + Vector3.new(0, 5, 3))
-                        if CaculateDistance(w) < 10 then task.wait(1)
-                        else return end
-                    else
-                        Report("NPC Cake Quest Giver 1 not found")
-                    end
-                    J.StartQuest("CakeQuest1", 1)
-                    return
-                end
-            end
-            CombatController.Attack({"Head Baker", 'Baking Staff', 'Cookie Crafter', "Cake Guard"})
-            return
-        end
+        -- Farm Bones ở Sea 3 khi cần Fire Essence (Dragon Talon) hoặc Beli/Fragments cho Godhuman
         if SeaIndex == 3
             and X >= 2025
-            and (ScriptStorage.PlayerData.Beli <= 5000000 or ScriptStorage.PlayerData.Fragments <= 5000)
+            and not ScriptStorage.Melees.Godhuman
+            and (not IsFireEssenceGave or ScriptStorage.PlayerData.Beli < 5000000 or ScriptStorage.PlayerData.Fragments < 5000)
             and (ScriptStorage.Backpack.Bones or {Count = 0}).Count < 500 then
-            SetTask('MainTask', "Resource Farming | Bones | For X2 Mastery/Beli")
+            SetTask('MainTask', "Resource Farming | Bones | Fire Essence / Godhuman")
             CurrentClaimQuest3 = GetCurrentClaimQuest(true)
             if CurrentClaimQuest3 then
                 if not string.find(CurrentClaimQuest3, 'Demonic') then J.AbandonQuest(); return
@@ -1706,6 +1605,7 @@ local function mmb()
                 return
             end
         end
+        -- Farm Level & Melee Mastery
         if h == 1 then
             SetTask('MainTask', 'Level Farming | Skip Mode | Floor ' .. h)
             CombatController.Attack("Royal Soldier")
@@ -1771,180 +1671,103 @@ local function mmb()
         FunctionsHandler.LocalPlayerController.Methods.ToggleAbilities:Call('Observation', SCRIPT_CONFIG.OBSERVATION)
     end)
     print(3)
-    FunctionsHandler.Saber:RegisterMethod('Refresh', function()
-        if not Config.Items.Saber or SeaIndex ~= 1 then return end
-        local h
-        if ScriptStorage.Backpack.Saber then return end
-        if ScriptStorage.PlayerData.Level < 200 then return end
-        local X = Remotes.CommF_:InvokeServer('ProQuestProgress')
-        for _, w in X.Plates do if w == false then h = 1 end end
-        if not h then
-            if not X.UsedTorch then h = 2
-            elseif not X.UsedCup then h = 3
-            elseif not X.TalkedSon then h = 4
-            elseif not X.KilledMob then h = 5
-            elseif not X.UsedRelic then h = 6
-            elseif not X.KilledShanks and ScriptStorage.Enemies["Saber Expert"] then h = 7 end
-        end
-        FunctionsHandler.Saber:Set("CurrentProgressLevel", h)
-        FunctionsHandler.Saber:Set('LastestRefreshSenque', os.time())
-        return h
-    end)
-    FunctionsHandler.Saber:RegisterMethod('GetQuestplates', function()
-        local h = FunctionsHandler.Saber:Get("QuestplatesCache")
-        if h then return h end
-        local h = Services.Workspace.Map.Jungle
-        local X = {}
-        table.foreach(h.QuestPlates:GetChildren(), function(h, w) h = w:FindFirstChild("Button") and table.insert(X, w) end)
-        FunctionsHandler.Saber:Set('QuestplatesCache', X)
-        return X
-    end)
-    FunctionsHandler.Saber:RegisterMethod('Start', function()
-        local h, X = FunctionsHandler.Saber:Get("CurrentProgressLevel"), FunctionsHandler.Saber:Get('LastestRefreshSenque')
-        alert("[ Debug ] Saber quest indexes", h)
-        if not h then
-            FunctionsHandler.Saber.Methods.Refresh:Call()
-            return FunctionsHandler.Saber.Methods.Start:Call()
-        elseif h == 0 then
-        elseif os.time() - X > 60 then
-            FunctionsHandler.Saber.Methods.Refresh:Call()
-            return FunctionsHandler.Saber.Methods.Start:Call()
-        else
-            if h == 1 then
-                local X = FunctionsHandler.Saber.Methods.GetQuestplates:Call()
-                for w, D in X do
-                    SetTask('MainTask', "Saber Quest | Quest Plates | Touching " .. w .. "/5")
-                    while CaculateDistance(D.Button.CFrame) > 20 do
-                        task.wait()
-                        TweenController.Create(D.Button.CFrame)
-                    end
-                    task.wait(1)
-                end
-            elseif h == 2 then
-                SetTask('MainTask', 'Saber Quest | Torch Puzzle | Using Torch')
-                Remotes.CommF_:InvokeServer("ProQuestProgress", 'GetTorch')
-                task.wait(1)
-                Remotes.CommF_:InvokeServer('ProQuestProgress', "DestroyTorch")
-            elseif h == 3 then
-                SetTask('MainTask', "Saber Quest | Sick Man | Helping with Cup")
-                Remotes.CommF_:InvokeServer('ProQuestProgress', "GetCup")
-                if ScriptStorage.Tools.Cup then
-                    FunctionsHandler.LocalPlayerController.Methods.EquipTool:Call('Cup')
-                    task.wait(1)
-                    Remotes.CommF_:InvokeServer("ProQuestProgress", 'FillCup', LocalPlayer.Character.Cup)
-                end
-                Remotes.CommF_:InvokeServer("ProQuestProgress", 'SickMan')
-            elseif h == 4 then
-                SetTask('MainTask', 'Saber Quest | Rich Son | Getting Information')
-                Remotes.CommF_:InvokeServer('ProQuestProgress', 'RichSon')
-            elseif h == 5 then
-                SetTask("MainTask", "Saber Quest | Mob Leader | Defeating Boss")
-                CombatController.Attack('Mob Leader')
-            elseif h == 6 then
-                SetTask("MainTask", 'Saber Quest | Relic | Placing at Location')
-                Remotes.CommF_:InvokeServer('ProQuestProgress', 'RichSon')
-                Remotes.CommF_:InvokeServer("ProQuestProgress", "PlaceRelic")
-            elseif h == 7 then
-                SetTask('MainTask', "Saber Quest | Saber Expert | Final Battle")
-                CombatController.Attack("Saber Expert")
-            end
-        end
-    end)
-    Remotes.RefreshQuestPro.OnClientEvent:Connect(FunctionsHandler.Saber.Methods.Refresh.Callback)
     MeleeLastCursor = 1
     FirstCall = true
     CanPurchase = {}
     FunctionsHandler.MeleesController:RegisterMethod('Start', function()
+        if not Config.Items.AutoFullyMelees then return end
         for h, X in MeleesTable do
-            if X ~= "SanguineArt" then
-                if not Config.Items.AutoFullyMelees then break end
-                Data = MeleePrices[X]
-                local w = CanPurchase[X]
-                if not w then
-                    CanPurchase[X] = Data.Buy(1)
-                    print("CanBuy", X, Data.Buy(1))
-                end
-                local w = CanPurchase[X]
-                if not Data then
-                    print('no m1 data')
+            Data = MeleePrices[X]
+            local w = CanPurchase[X]
+            if not w then
+                CanPurchase[X] = Data.Buy(1)
+                print("CanBuy", X, CanPurchase[X])
+            end
+            w = CanPurchase[X]
+            if not Data then
+                print('no m1 data')
+                break
+            end
+            if X == "Dragon Talon" then
+                IsFireEssenceGave = (function()
+                    if IsFireEssenceGave ~= nil then return IsFireEssenceGave end
+                    local D = Remotes.CommF_:InvokeServer('BuyDragonTalon', true)
+                    alert('Dragon Talon Purchased', tostring(typeof(D) ~= "string"))
+                    return typeof(D) ~= 'string' and true or false
+                end)()
+                print("IsFireEssenceGave", IsFireEssenceGave)
+                if not IsFireEssenceGave then
+                    print('no fire essence provided')
                     break
                 end
-                if X == "Dragon Talon" then
-                    IsFireEssenceGave = (function()
-                        if IsFireEssenceGave ~= nil then return IsFireEssenceGave end
-                        local D = Remotes.CommF_:InvokeServer('BuyDragonTalon', true)
-                        alert('Dragon Talon Purchased', tostring(typeof(D) ~= "string"))
-                        return typeof(D) ~= 'string' and true or false
-                    end)()
-                    print("IsFireEssenceGave", IsFireEssenceGave)
-                    if not IsFireEssenceGave then
-                        print('no fire essence provided')
-                        break
-                    end
-                end
-                if X == 'Godhuman' and not GodHumanFlag then
-                    if (ScriptStorage.Melees['Dragon Talon'] or 0) > 399
-                        and ScriptStorage.PlayerData.Beli > 5000000 then
+            end
+            if X == 'Godhuman' and not GodHumanFlag then
+                if (ScriptStorage.Melees['Dragon Talon'] or 0) >= 400
+                    and (ScriptStorage.Melees['Electric Claw'] or 0) >= 400
+                    and (ScriptStorage.Melees['Sharkman Karate'] or 0) >= 400
+                    and (ScriptStorage.Melees['Death Step'] or 0) >= 400
+                    and (ScriptStorage.Melees['Superhuman'] or 0) >= 400
+                    and ScriptStorage.PlayerData.Beli >= 5000000
+                    and ScriptStorage.PlayerData.Fragments >= 5000 then
+                    if not ScriptStorage.Melees.Godhuman then
+                        Remotes.CommF_:InvokeServer("BuyGodhuman", true)
+                        Remotes.CommF_:InvokeServer('BuyGodhuman')
+                        FunctionsHandler.LocalPlayerController.Methods.EquipTool:Call('Melee')
                         if not ScriptStorage.Melees.Godhuman then
-                            Remotes.CommF_:InvokeServer("BuyGodhuman", true)
-                            Remotes.CommF_:InvokeServer('BuyGodhuman')
-                            FunctionsHandler.LocalPlayerController.Methods.EquipTool:Call('Melee')
-                            if not ScriptStorage.Melees.Godhuman then
-                                GodHumanFlag = true
-                                return
-                            end
+                            GodHumanFlag = true
+                            return
                         end
                     end
                 end
-                if not ScriptStorage.Melees[X] or (ScriptStorage.Melees[X] or 0) < Data.NextLevelRequirement then
-                    local D = GetMeleeIdByName(X)
-                    local y = ScriptStorage.PlayerData
-                    local L = true
-                    if not D then return print('[ Debug ] Failed to get melee id of', X) end
-                    MSet = false
-                    if not w then
-                        for w, D in Data.Price do
-                            if y[w] < D and not FirstCall then
-                                L = false
-                                if not ScriptStorage.Melees[X] then
-                                    MSet = true
-                                    SetTask('SubTask', "Farming Until Enough " .. w .. " ( " .. D .. ' ) For ' .. X)
-                                end
-                                return
+            end
+            if not ScriptStorage.Melees[X] or (ScriptStorage.Melees[X] or 0) < Data.NextLevelRequirement then
+                local D = GetMeleeIdByName(X)
+                local y = ScriptStorage.PlayerData
+                local L = true
+                if not D then return print('[ Debug ] Failed to get melee id of', X) end
+                MSet = false
+                if not w then
+                    for currencyName, cost in Data.Price do
+                        if (y[currencyName] or 0) < cost and not FirstCall then
+                            L = false
+                            if not ScriptStorage.Melees[X] then
+                                MSet = true
+                                SetTask('SubTask', "Farming Until Enough " .. currencyName .. " ( " .. cost .. ' ) For ' .. X)
                             end
+                            return
                         end
                     end
-                    if not MSet and ScriptStorage.Melees[X] and ScriptStorage.Melees[X] < Data.NextLevelRequirement then
-                        SetTask('SubTask', "Farming Until Enough Mastery For " .. X .. ' ( ' .. ScriptStorage.Melees[X] .. ' / ' .. Data.NextLevelRequirement .. " ).")
+                end
+                if not MSet and ScriptStorage.Melees[X] and ScriptStorage.Melees[X] < Data.NextLevelRequirement then
+                    SetTask('SubTask', "Farming Mastery For " .. X .. ' ( ' .. ScriptStorage.Melees[X] .. ' / ' .. Data.NextLevelRequirement .. " )")
+                    if not ScriptStorage.Tools[X] then
+                        print('no m1 found, buy')
+                        Data.Buy()
+                    end
+                    return
+                end
+                if not FirstCall then
+                    if L and Data.Requirements() and not ScriptStorage.Tools[X] then
+                        if X == "Dragon Talon" and not IsFireEssenceGave then
+                            alert('IsFireEssenceGave', tostring(IsFireEssenceGave))
+                            return SetTask("SubTask", 'Waiting until have fire essence for dragon talon.')
+                        end
+                        Data.Buy()
+                        FunctionsHandler.LocalPlayerController.Methods.EquipTool:Call('Melee')
                         if not ScriptStorage.Tools[X] then
-                            print('no m1 found, buy')
-                            Data.Buy()
-                        end
-                        return
-                    end
-                    if not FirstCall then
-                        if L and Data.Requirements() and not ScriptStorage.Tools[X] then
-                            if X == "Dragon Talon" and not IsFireEssenceGave then
-                                alert('IsFireEssenceGave', tostring(IsFireEssenceGave))
-                                return SetTask("SubTask", 'Waiting until have fire essence for dragon talon.')
-                            end
-                            Data.Buy()
-                            FunctionsHandler.LocalPlayerController.Methods.EquipTool:Call('Melee')
+                            task.wait()
                             if not ScriptStorage.Tools[X] then
-                                task.wait()
-                                if not ScriptStorage.Tools[X] then
-                                    if (X == 'Death Step' or X == "Sharkman Karate") and SeaIndex ~= 2 then
-                                        alert("Go Back To Second Sea", "Water Key / Library Key")
-                                        Remotes.CommF_:InvokeServer("TravelDressrosa")
-                                    end
-                                else
-                                    MeleeLastCursor = h + 1
-                                    return
+                                if (X == 'Death Step' or X == "Sharkman Karate") and SeaIndex ~= 2 then
+                                    alert("Go Back To Second Sea", "Water Key / Library Key")
+                                    Remotes.CommF_:InvokeServer("TravelDressrosa")
                                 end
                             else
                                 MeleeLastCursor = h + 1
                                 return
                             end
+                        else
+                            MeleeLastCursor = h + 1
+                            return
                         end
                     end
                 end
@@ -1954,36 +1777,19 @@ local function mmb()
             FirstCall = false
             return
         end
-        FarmingItem = nil
-        for _, h in ScriptStorage.Backpack do
-            if h.Type == "Sword" then
-                if h.Name == 'Yama' or h.Name == "Tushita" then
-                    MasteryRequirement = 350
-                else
-                    for _, X in h.MasteryRequirements do MasteryRequirement = X end
-                end
-                if h.Mastery < MasteryRequirement then
-                    if h.Name == "Yama" or h.Name == "Tushita" then
-                        FarmingItem = {h.Name, h.Mastery, MasteryRequirement}
-                        break
-                    end
-                end
-            end
-        end
-        if FarmingItem then
-            SetTask("SubTask", "Farming mastery for " .. FarmingItem[1] .. " ( " .. FarmingItem[2] .. " / " .. FarmingItem[3] .. " )")
-            if not ScriptStorage.Tools[FarmingItem[1]] then Remotes.CommF_:InvokeServer("LoadItem", FarmingItem[1]) end
-            ScriptStorage.ForceToUseSword = FarmingItem
+        if ScriptStorage.Melees.Godhuman and (ScriptStorage.Melees.Godhuman or 0) >= 350 then
+            SetTask("SubTask", "Godhuman Completed (" .. tostring(ScriptStorage.Melees.Godhuman) .. " Mastery)")
         end
     end)
     FunctionsHandler.SecondSeaPuzzle:RegisterMethod('Refresh', function()
         if ScriptStorage.PlayerData.Level < 700 or SeaIndex ~= 1 then return end
         if FunctionsHandler.SecondSeaPuzzle:Get('IsCompleted') then return end
         local k = Remotes.CommF_:InvokeServer('DressrosaQuestProgress')
+        local Result = nil
         print(959, k.TalkedDetective, k.KilledIceBoss)
         if not k.TalkedDetective then Result = 1
         elseif not k.KilledIceBoss then
-            if ScriptStorage.Enemies.Jeremy then Result = 2 end
+            Result = 2
         else
             FunctionsHandler.SecondSeaPuzzle:Set("IsCompleted", true)
         end
@@ -2017,6 +1823,7 @@ local function mmb()
         if SeaIndex ~= 2 then return end
         if ScriptStorage.PlayerData.Level < 850 or ScriptStorage.Backpack['Warrior Helmet'] then return end
         local k = Remotes.CommF_:InvokeServer("BartiloQuestProgress")
+        local Result = nil
         if not k.KilledBandits then Result = 1
         elseif not k.KilledSpring then
             if ScriptStorage.Enemies.Jeremy then Result = 2 end
@@ -2080,57 +1887,21 @@ local function mmb()
             end
         end
     end)
-    FunctionsHandler.EvoRace:RegisterMethod("Refresh", function()
-        if not Config.Items.RaceV2 then return end
-        if SeaIndex ~= 2 then return end
-        if getsenv(game.ReplicatedStorage.GuideModule)._G.ServerData.ExpBoost ~= 0 or ScriptStorage.PlayerData.Level < 900 or ScriptStorage.PlayerData.Beli < 1000000 or ScriptStorage.PlayerData.RaceLevel ~= 1 then return end
-        return true
-    end)
-    FunctionsHandler.EvoRace:RegisterMethod('Start', function()
-        Remotes.CommF_:InvokeServer('Alchemist', "1")
-        Remotes.CommF_:InvokeServer('Alchemist', '2')
-        for k = 1, 2, 1 do
-            local h = ScriptStorage.Tools["Flower " .. k]
-            local X = Services.Workspace:FindFirstChild('Flower' .. k)
-            if not h then
-                if X and X.Transparency == 0 then
-                    SetTask('MainTask', 'Auto Race V2 - Collecting Flower ' .. k)
-                    while not ScriptStorage.Tools["Flower " .. k] do
-                        task.wait()
-                        TweenController.Create(X.CFrame + Vector3.new(0, math.random(-1.0, 2), 0))
-                    end
-                end
-            end
-        end
-        if not ScriptStorage.Tools['Flower 3'] then
-            SetTask('MainTask', 'Auto Race V2 - Collecting Flower ' .. 3)
-            CombatController.Attack('Swan Pirate')
-        else
-            SetTask("MainTask", 'Auto Race V2 - Idling')
-            if LocalPlayer.Character.HumanoidRootPart.CFrame.Y < 50000 then
-                TweenController.Create(LocalPlayer.Character.HumanoidRootPart.CFrame + Vector3.new(0, 50, 0))
-            end
-            Remotes.CommF_:InvokeServer("Alchemist", "3")
-            RefreshRace()
-        end
-    end)
     FunctionsHandler.BossesTask:RegisterMethod("Refresh", function()
+        if IsMaxLevelAndGodhumanDone() then return end
         if ScriptStorage.Tools["Special Microchip"]
-            or ScriptStorage.Tools["Hallow Essence"]
-            or ScriptStorage.Tools["Fire Essence"]
-            or ScriptStorage.Tools["God's Chalice"]
-            or ScriptStorage.Tools["Sweet Chalice"] then
+            or ScriptStorage.Tools["Fire Essence"] then
             return
         end
         local k
         for _, h in BossesOrder do
             local X = BossesOrderLevel[h]
-            if ScriptStorage.PlayerData.Level >= X then
-                local X = ScriptStorage.Enemies[h]
-                if X and X:FindFirstChild("Humanoid") and X.Humanoid.Health > 0 then k = X end
+            if X and ScriptStorage.PlayerData.Level >= X then
+                local enemy = ScriptStorage.Enemies[h]
+                if enemy and enemy:FindFirstChild("Humanoid") and enemy.Humanoid.Health > 0 then k = enemy end
             end
         end
-        if k and (CaculateDistance(k.HumanoidRootPart.CFrame) < (SeaIndex == 2 and 3000 or 5000) or BossesOrderWL[tostring(k)] or ScriptStorage.PlayerData.Level == MaxLevel) then
+        if k and (CaculateDistance(k.HumanoidRootPart.CFrame) < (SeaIndex == 2 and 3000 or 5000) or BossesOrderWL[tostring(k)] or ScriptStorage.PlayerData.Level >= MaxLevel) then
             return k
         end
     end)
@@ -2139,32 +1910,6 @@ local function mmb()
             SetTask("MainTask", "Auto Farm Boss - Defeating " .. k.Name)
             CombatController.Attack(tostring(k), nil, nil, function() SpecialItems = nil end)
             SpecialItems = nil
-        end
-    end)
-    FunctionsHandler.SpecialBossesTask:RegisterMethod('Refresh', function()
-        if ScriptStorage.Tools["Special Microchip"]
-            or ScriptStorage.Tools["Hallow Essence"]
-            or ScriptStorage.Tools["Fire Essence"]
-            or ScriptStorage.Tools["God's Chalice"]
-            or ScriptStorage.Tools["Sweet Chalice"] then
-            return
-        end
-        local k
-        for h, X in SpecialBossesOrder do
-            if ScriptStorage.PlayerData.Level >= X then
-                local X = ScriptStorage.Enemies[h]
-                if X and X:FindFirstChild('Humanoid') and X.Humanoid.Health > 0 then k = X end
-            end
-        end
-        return k
-    end)
-    FunctionsHandler.SpecialBossesTask:RegisterMethod('Start', function(k)
-        if FunctionsHandler.RaidController.Methods.GetCurrentRaidIsland:Call() then
-            pcall(function() LocalPlayer.Character.Humanoid.Health = 0 end)
-        end
-        if k then
-            SetTask('MainTask', "Auto Farm Boss - Defeating " .. k.Name)
-            CombatController.Attack(tostring(k))
         end
     end)
     FunctionsHandler.RaidController:RegisterMethod('RefreshRaidType', function()
@@ -2211,18 +1956,15 @@ local function mmb()
         end
     end
     FunctionsHandler.RaidController:RegisterMethod("Refresh", function()
+        if IsMaxLevelAndGodhumanDone() or ScriptStorage.Melees.Godhuman then return end
         local k = ScriptStorage.PlayerData.Level
         local h = ScriptStorage.PlayerData.Fragments
         if k < 1300 or SeaIndex == 1 then return end
-        if k < 1500 and h > 2000 then return end
-        if k < MaxLevel then
-            if h > 5000 then return end
-        else
-            if h > 10000 then return end
-        end
-        local k = FunctionsHandler.RaidController.Methods.GetRaidableFruit:Call()
-        if k then FunctionsHandler.RaidController:Set("CurrentProgressLevel", k) end
-        return k or FunctionsHandler.RaidController.Methods.GetCurrentRaidIsland:Call() or CheckSpecialMicrochip()
+        if k < 1500 and h >= 2000 then return end
+        if h >= 5000 then return end
+        local fruit = FunctionsHandler.RaidController.Methods.GetRaidableFruit:Call()
+        if fruit then FunctionsHandler.RaidController:Set("CurrentProgressLevel", fruit) end
+        return fruit or FunctionsHandler.RaidController.Methods.GetCurrentRaidIsland:Call() or CheckSpecialMicrochip()
     end)
     FunctionsHandler.RaidController:RegisterMethod("Start", function()
         if not FunctionsHandler.RaidController:Get('CurrentChip') then FunctionsHandler.RaidController.Methods.RefreshRaidType:Call() end
@@ -2285,116 +2027,52 @@ local function mmb()
             if not h then TweenController.Create(k.Position + Vector3.new(0, 100, 0)) end
         end
     end)
-    FunctionsHandler.CollectDrops:RegisterMethod("Refresh", function()
-        if ScriptStorage.Tools["Special Microchip"]
-            or ScriptStorage.Tools["Hallow Essence"]
-            or ScriptStorage.Tools["Fire Essence"]
-            or ScriptStorage.Tools["God's Chalice"]
-            or ScriptStorage.Tools["Sweet Chalice"] then
-            return
-        end
-        local k = {}
-        for h in ScriptStorage.Backpack do k[FruitIdToName(h)] = h end
-        for _, h in workspace:GetChildren() do
-        if string.find(h.Name, 'Fruit') and not LocalPlayer.Backpack:FindFirstChild(h.Name) and h:FindFirstChild("Handle") and not k[tostring(h)] and not ScriptStorage.Backpack[FruitNameToId(tostring(h))] then
-                FunctionsHandler.CollectDrops:Set('CurrentProgressLevel', h)
-                return h
-            end
-        end
-    end)
-    FunctionsHandler.CollectDrops:RegisterMethod('Start', function()
-        local k = FunctionsHandler.CollectDrops:Get('CurrentProgressLevel')
-        FunctionsHandler.CollectDrops:Set('CurrentProgressLevel', nil)
-        if k then
-            SetTask("MainTask", "Auto Collect Drop Items - " .. tostring(k))
-            TweenController.Create(k:GetModelCFrame())
-        end
-    end)
     FunctionsHandler.UtillyItemsActivitation:RegisterMethod('Refresh', function()
-        print(1)
+        if IsMaxLevelAndGodhumanDone() then return end
         if os.time() - timeee < 20 then return end
-        print(2)
         if not SpecialItems then
             SpecialItems = {}
-            local k = {}
-            IceAdmiralPassed = true
-            if not ScriptStorage.Backpack.Rengoku then
-                table.insert(SpecialItems, "Hidden Key")
-                IceAdmiralPassed = false
-            end
-            print(3)
+            local removeBosses = {}
+            -- Library Key (Awakened Ice Admiral -> Death Step)
             if SeaIndex == 2 and Services.Workspace.Map.IceCastle.Hall.LibraryDoor:FindFirstChild("PhoeyuDoor") then
                 table.insert(SpecialItems, 'Library Key')
-                IceAdmiralPassed = false
+            else
+                table.insert(removeBosses, 'Awakened Ice Admiral')
             end
-            print(4)
-            if IceAdmiralPassed then table.insert(k, 'Awakened Ice Admiral') end
-            print(5)
-            local h = not ScriptStorage.Melees['Sharkman Karate'] and Remotes.CommF_:InvokeServer("BuySharkmanKarate", true)
-            print(6)
-            SharkmanPassed = typeof(h) == 'string'
-            if typeof(h) == "string" then
+            -- Water Key (Tide Keeper -> Sharkman Karate)
+            local sharkRes = not ScriptStorage.Melees['Sharkman Karate'] and Remotes.CommF_:InvokeServer("BuySharkmanKarate", true)
+            SharkmanPassed = typeof(sharkRes) == 'string'
+            if typeof(sharkRes) == "string" then
                 table.insert(SpecialItems, 'Water Key')
             else
                 TidePassed = true
-                table.insert(k, 'Tide Keeper')
+                table.insert(removeBosses, 'Tide Keeper')
             end
-            print(7)
-            if ScriptStorage.Backpack.Yama then
-                print("Elite")
-                table.insert(k, "Deandre")
-                table.insert(k, 'Urban')
-                table.insert(k, 'Diablo')
-            end
-            print(8)
-            local function h()
-                local X = {}
-                for _, w in BossesOrder do
-                    local D = true
-                    for _, y in k do if y == w then D = false end end
-                    if D then table.insert(X, w) end
-                end
-                local k = #X
-                for w = 1, k - 1 do
-                    for D = 1, k - w do
-                        local k = tostring(X[D]):lower()
-                        local w = tostring(X[D + 1]):lower()
-                        if k > w then X[D], X[D + 1] = X[D + 1], X[D] end
-                    end
-                end
-                return X
-            end
-            print(9)
-            BossesOrder = h()
-            for k, h in DropItemData do
-                if not ScriptStorage.Backpack[k] and SeaIndex == h.Sea then
-                    if ScriptStorage.PlayerData.Level >= h.Level then
-                        BossesOrderLevel[h.Boss] = h.Level
-                        table.insert(BossesOrder, h.Boss)
-                    end
+            -- Lọc lại danh sách Boss chỉ giữ boss còn cần cho Godhuman / Sea 3
+            local nextBosses = {}
+            for _, bossName in ipairs({"Awakened Ice Admiral", "Tide Keeper"}) do
+                if not table.find(removeBosses, bossName) then
+                    table.insert(nextBosses, bossName)
                 end
             end
-            print(10)
+            BossesOrder = nextBosses
+            -- Don Swan (cần thiết để mở Sea 3)
             if FunctionsHandler.Trevor:Get("IsCompleted") and not Storage:Get('SwanDefeated') then
-                print("Added Don Swan to boss orser list")
                 BossesOrderLevel["Don Swan"] = 1100
                 table.insert(BossesOrder, 'Don Swan')
-                print(ScriptStorage.PlayerData.Level, ScriptStorage.Enemies["Don Swan"])
-                if SeaIndex == 2 and ScriptStorage.PlayerData.Level > 1500 and not ScriptStorage.Enemies['Don Swan'] then
-                    print('hop')
+                if SeaIndex == 2 and ScriptStorage.PlayerData.Level >= 1500 and not ScriptStorage.Enemies['Don Swan'] then
                     alert("Don Swan", 'Hopping for don swan')
                     Hop()
                 end
             end
         end
-        print(11)
         for _, k in SpecialItems do
             if ScriptStorage.Tools[k] then
                 FunctionsHandler.UtillyItemsActivitation:Set('CurrentProgressLevel', k)
                 return k
             end
         end
-        print(12)
+        -- Quest Electric Claw ở Sea 3
         if SeaIndex == 3
             and (ScriptStorage.Melees["Death Step"] or 0) >= 400
             and (ScriptStorage.Melees["Sharkman Karate"] or 0) >= 400
@@ -2405,40 +2083,25 @@ local function mmb()
             FunctionsHandler.UtillyItemsActivitation:Set('CurrentProgressLevel', "Previous Hero")
             return 'Previous Hero'
         end
-        print(13)
-        if ScriptStorage.Tools["Red Key"] then
-            FunctionsHandler.UtillyItemsActivitation:Set("CurrentProgressLevel", "Red Key")
-            return 'Red Key'
-        end
-        print(14)
-        if ScriptStorage.Tools['Hallow Essence'] then
-            FunctionsHandler.UtillyItemsActivitation:Set("CurrentProgressLevel", 'Soul Reaper Spawner')
-            FunctionsHandler.LocalPlayerController.Methods.EquipTool:Call("Fire Essence")
-            return "Soul Reaper Spawner"
-        end
-        print(15)
+        -- Fire Essence -> Uzoth (Dragon Talon)
         if ScriptStorage.Tools['Fire Essence'] then
             FunctionsHandler.UtillyItemsActivitation:Set('CurrentProgressLevel', "Uzoth")
             return 'Uzoth'
         end
-        print(16)
     end)
     FunctionsHandler.UtillyItemsActivitation:RegisterMethod('Start', function()
         local k = FunctionsHandler.UtillyItemsActivitation:Get("CurrentProgressLevel")
         FunctionsHandler.UtillyItemsActivitation:Set("CurrentProgressLevel", nil)
-        if k == 'Hidden Key' then
-            Remotes.CommF_:InvokeServer("OpenRengoku")
-        elseif k == 'Water Key' then
+        if k == 'Water Key' then
             FunctionsHandler.LocalPlayerController.Methods.EquipTool:Call("Water Key")
             Remotes.CommF_:InvokeServer("BuySharkmanKarate", true)
             Remotes.CommF_:InvokeServer("BuySharkmanKarate")
+            SpecialItems = nil
         elseif k == "Library Key" then
             Remotes.CommF_:InvokeServer("OpenLibrary")
-            Services.Workspace.Map.IceCastle.Hall.LibraryDoor:FindFirstChild("PhoeyuDoor"):Destroy()
-        elseif k == "Red Key" then
-            alert('Red key', "Sumbitting red key to the scienctist.")
-            Remotes.CommF_:InvokeServer('CakeScientist', "Check")
-            ScriptStorage.Tools["Red Key"]:Destroy()
+            local door = Services.Workspace.Map.IceCastle.Hall.LibraryDoor:FindFirstChild("PhoeyuDoor")
+            if door then door:Destroy() end
+            SpecialItems = nil
         elseif k == 'Previous Hero' then
             Remotes.CommF_:InvokeServer('BuyElectricClaw', "Start")
             task.wait(3)
@@ -2455,10 +2118,6 @@ local function mmb()
             Remotes.CommF_:InvokeServer('BuyDragonTalon')
             IsFireEssenceGave = true
             Report("Fire Essence Used")
-        elseif k == "Soul Reaper Spawner" then
-            print("Use Hallow Essence")
-            if CaculateDistance(workspace.Map["Haunted Castle"].Summoner.Detection.CFrame) < 100 then SpecialItems = nil end
-            TweenController.Create(workspace.Map["Haunted Castle"].Summoner.Detection.CFrame)
         end
     end)
     FunctionsHandler.Trevor:RegisterMethod('GetFruit', function()
@@ -2525,397 +2184,7 @@ local function mmb()
             while task.wait() do CombatController.Attack("rip_indra") end
         end
     end)
-    FunctionsHandler.Yama:RegisterMethod('Refresh', function()
-        if ScriptStorage.PlayerData.Level < MaxLevel or SeaIndex ~= 3 then return end
-        if ScriptStorage.Backpack.Yama then return end
-        if not FunctionsHandler.Yama:Get("EliteCount") then
-            FunctionsHandler.Yama:Set("EliteCount", Remotes.CommF_:InvokeServer("EliteHunter", "Progress"))
-        end
-        if FunctionsHandler.Yama:Get('EliteCount') >= 30 then return true end
-    end)
-    FunctionsHandler.Yama:RegisterMethod("Start", function()
-        repeat
-            task.wait()
-            TweenController.Create(ScriptStorage.Map.Waterfall:GetModelCFrame())
-        until workspace.Map:FindFirstChild("Waterfall") and workspace.Map.Waterfall:FindFirstChild("SealedKatana")
-        fireclickdetector(workspace.Map.Waterfall.SealedKatana.Hitbox.ClickDetector)
-    end)
-    FunctionsHandler.PirateRaid:RegisterMethod("Refresh", function()
-        local k = FunctionsHandler.PirateRaid:Get('Senque')
-        return k and os.time() - k < 500
-    end)
-    FunctionsHandler.PirateRaid:RegisterMethod("Start", function()
-        local k = GetMonAsSortedRange()
-        local h = Vector3.new(-5543.5327148438, 313.80062866211, -2964.2585449219)
-        if k[1] then
-            local X, w = k[1]:FindFirstChild("Humanoid"), k[1]:FindFirstChild("HumanoidRootPart")
-            if w and X and X.Health > 0 and CaculateDistance(w.CFrame, h) < 500 then
-                CombatController.Attack(k[1].Name)
-                return
-            end
-        end
-        TweenController.Create(h)
-    end)
-    function CheckFullMoon(k)
-        if Lighting.Sky.MoonTextureId ~= 'http://www.roblox.com/asset/?id=9709149431' then return end
-        if k then return true end
-        return Lighting.ClockTime > 18 or Lighting.ClockTime < 5
-    end
-    FunctionsHandler.SoulGuitar:RegisterMethod("Refresh", function()
-        if not Config.Items.SoulGuitar then return end
-        if ScriptStorage.Backpack['Skull Guitar'] or not ScriptStorage.Backpack['Dark Fragment'] then return end
-        if ScriptStorage.PlayerData.Level < MaxLevel then return end
-        if ScriptStorage.PlayerData.Fragments < 5000 then return 9 end
-        local k = (ScriptStorage.Backpack['Ectoplasm'] or {Count = 0})["Count"]
-        local h = (ScriptStorage.Backpack["Bones"] or {Count = 0})['Count']
-        if k < 250 then return 1 end
-        if SeaIndex ~= 3 then return end
-        SoulGuitarProcess = Remotes.CommF_:InvokeServer("GuitarPuzzleProgress", 'Check')
-        if not SoulGuitarProcess then
-            Remotes.CommF_:InvokeServer("gravestoneEvent", 2)
-            if not CheckFullMoon() then
-                SetTask('MainTask', 'Hopping for full moon ( soul guitar )')
-                Hop("Moon")
-            end
-            return 7
-        end
-        if not SoulGuitarProcess.Swamp then return 2
-        elseif not SoulGuitarProcess.Gravestones then return 3
-        elseif not SoulGuitarProcess.Ghost then return 4
-        elseif not SoulGuitarProcess.Trophies then return 5
-        elseif not SoulGuitarProcess.Pipes then return 6
-        elseif h >= 500 and not ScriptStorage.Backpack["Skull Guitar"] then return 8 end
-    end)
-    FunctionsHandler.SoulGuitar:RegisterMethod('Start', function(k)
-        FunctionsHandler.SoulGuitar:Set("CurrentProgressLevel", nil)
-        if k == 7 then
-            while CaculateDistance(CFrame.new(-8654.0, 140, 6167)) > 5 do
-                task.wait()
-                TweenController.Create(CFrame.new(-8654.0, 140, 6167))
-            end
-            SoulGuitarProcess = Remotes.CommF_:InvokeServer("gravestoneEvent", 2, true)
-        elseif k == 1 then
-            if SeaIndex ~= 2 then
-                SetTask("MainTask", 'Teleport to second sea to farm ectoplasm')
-                return Remotes.CommF_:InvokeServer("TravelDressrosa")
-            else
-                SetTask("MainTask", "Farming ectoplasms for soul guitar")
-                CombatController.Attack({"Ship Deckhand", "Ship Engineer", 'Ship Steward', "Ship Officer"})
-                return
-            end
-        elseif k == 2 then
-            TTL9 = TTL9 or 0
-            if os.time() ~= LastestTime1 then
-                TTL9 = TTL9 + 1
-                LastestTime1 = os.time()
-            end
-            if TTL9 > 60 then return Hop() end
-            local h = {}
-            for _, X in Services.Workspace.Enemies:GetChildren() do
-                if X.name == "Living Zombie" then table.insert(h, X) end
-            end
-            if #h < 6 then
-                SetTask('MainTask', 'Soul Guitar task 1 / 5: waiting until entity spawn')
-                TweenController.Create(ScriptStorage.MobRegions["Living Zombie"][1] + Vector3.new(0, 30, 0))
-            else
-                local X = os.time()
-                for w, D in h do
-                    while task.wait() and D.Humanoid.Health > 7000 do
-                        SetTask('MainTask', 'Soul Guitar task 1 / 5: Hit mob ' .. w .. " / 6")
-                        FunctionsHandler.LocalPlayerController.Methods.EquipTool:Call('Melee')
-                        if os.time() - X > 60 then Hop() end
-                        TweenController.Create(D.HumanoidRootPart.CFrame + Vector3.new(0, 50, 0))
-                        W:Attack()
-                    end
-                end
-                SetTask("MainTask", 'Soul Guitar task 1 / 5: Attack')
-                while workspace.Enemies:FindFirstChild("Living Zombie") and task.wait() do
-                    if os.time() - X > 60 then Hop() end
-                    CombatController.Attack('Living Zombie')
-                end
-            end
-        elseif k == 3 then
-            local W = workspace.Map["Haunted Castle"]
-            while CaculateDistance(CFrame.new(-8800.0, 178, 6033)) > 10 do
-                task.wait()
-                SetTask("MainTask", "Soul Guitar task 2 / 5: completing placards")
-                TweenController.Create(CFrame.new(-8800.0, 178, 6033))
-            end
-            for h, X in {Placard1 = "Right", Placard2 = "Right", Placard3 = "Left", Placard4 = 'Right', Placard5 = 'Left', Placard6 = 'Left', Placard7 = "Left"} do
-                fireclickdetector(W[h][X].ClickDetector)
-            end
-        elseif k == 4 then
-            Remotes.CommF_:InvokeServer("GuitarPuzzleProgress", "Ghost")
-        elseif k == 5 then
-            if CaculateDistance(CFrame.new(-9530.0126953125, 6.104853630065918, 6054.83349609375)) > 30 then
-                TweenController.Create(CFrame.new(-9530.0126953125, 6.104853630065918, 6054.83349609375))
-            else
-                local W = workspace.Map['Haunted Castle'].Tablet
-                for _, h in pairs(BlankTablets) do
-                    local X = W[h]
-                    if X.Line.Rotation.Z ~= 0 then
-                        repeat task.wait() fireclickdetector(X.ClickDetector) until X.Line.Rotation.Z == 0
-                    end
-                end
-                for h, X in pairs(Trophy) do
-                    local w = workspace.Map["Haunted Castle"].Trophies.Quest[X].Handle.CFrame
-                    w = tostring(w)
-                    w = w:split(", ")[4]
-                    local X = "180"
-                    if w == "1" or w == "-1" then X = "90" end
-                    if not string.find(tostring(W[h].Line.Rotation.Z), X) then
-                        repeat task.wait() fireclickdetector(W[h].ClickDetector) until string.find(tostring(W[h].Line.Rotation.Z), X)
-                    end
-                end
-            end
-        elseif k == 6 then
-            for W, h in pairs(Pipes) do
-                pcall(function()
-                    local X = workspace.Map['Haunted Castle']['Lab Puzzle'].ColorFloor.Model[W]
-                    if X.BrickColor.Name ~= h then
-                        repeat task.wait() fireclickdetector(X.ClickDetector) until X.BrickColor.Name == h
-                    end
-                end)
-            end
-            Remotes.CommF_:InvokeServer('soulGuitarBuy')
-        elseif k == 8 then
-            Remotes.CommF_:InvokeServer('soulGuitarBuy')
-        end
-    end)
-    FunctionsHandler.Tushita:RegisterMethod("Refresh", function()
-        if ScriptStorage.Backpack.Tushita then return end
-        if ScriptStorage.PlayerData.Level < 2000 then return end
-        if SeaIndex ~= 3 then return end
-        TushitaProgress = TushitaProgress or Remotes.CommF_:InvokeServer("TushitaProgress")
-        if not TushitaProgress.OpenedDoor then
-            if ScriptStorage.Enemies["rip_indra True Form"] then
-                TushitaProgress = nil
-                return 1
-            end
-        else
-            if ScriptStorage.Enemies['Longma'] then
-                TushitaProgress = nil
-                return 2
-            end
-        end
-    end)
-    FunctionsHandler.Tushita:RegisterMethod('Start', function(k)
-        if k == 1 then
-            alert('Auto Tushita', 'Placing torches...')
-            TweenController.Create(CFrame.new(5714, math.random(19, 21), 256))
-            if ScriptStorage.Tools["Holy Torch"] then
-                for W = 1, 5 do Remotes.CommF_:InvokeServer("TushitaProgress", "Torch", W) end
-                return true
-            end
-        elseif k == 2 then
-            alert("Auto Tushita", "Defeating Longma")
-            CombatController.Attack("Longma")
-        end
-    end)
-    FunctionsHandler.CursedDualKatana:RegisterMethod("Refresh", function()
-        if not Config.Items.CursedDualKatana then return end
-        local k = ScriptStorage.Backpack
-        if ScriptStorage.PlayerData.Level < MaxLevel then return end
-        if k["Cursed Dual Katana"] or not k.Tushita or k.Tushita.Mastery < 350 or not k.Yama or k.Yama.Mastery < 350 then return end
-        if SeaIndex ~= 3 then return end
-        local k = CdkProgess or Remotes.CommF_:InvokeServer("CDKQuest", 'Progress') or 'uwu'
-        if not k or k == 'uwu' then return end
-        if workspace.Map.Turtle.Cursed:FindFirstChild("Breakable") then
-            alert('Cursed Dual Katana', 'Open Door')
-            return {"break"}
-        end
-        local W = {Good = 'Tushita', Evil = 'Yama'}
-        if k.Good == 4 and k.Evil == 4 then
-            print("burn 2")
-            return {'burn 2'}
-        end
-        if k.Good == 3 or k.Evil == 3 then
-            print('burn 1')
-            return {"burn"}
-        end
-        if k.Opened then
-            for h, X in k do
-                if h ~= 'Opened' and h ~= "Finished" and X < 3 then
-                    print(h, X)
-                    ScriptStorage.CdkCache = {h, X + 1}
-                    if not ScriptStorage.Tools[W[h]] then Remotes.CommF_:InvokeServer('LoadItem', W[h]) end
-                    alert("Cursed Dual Katana", "Start " .. tostring(W[h]) .. ' ' .. tostring(h))
-                    Remotes.CommF_:InvokeServer('CDKQuest', 'StartTrial', h)
-                    SetTask("MainTask", "Cursed Dual Katana - " .. tostring(W[h]) .. ' ' .. tostring(h))
-                    return false
-                end
-            end
-        end
-        local k = ScriptStorage.CdkCache
-        if not k then return end
-        local W, h = k[1], k[2]
-        if W == "Evil" and h == 3 then
-            if not ScriptStorage.Enemies['Soul Reaper'] then
-                ForceToRollBone = true
-                return
-            end
-        elseif W == 'Good' then
-            if h == 2 then
-                SetTask("SubTask", 'CDK Quest / Waiting until pirate raid started')
-                FunctionsHandler.PirateRaid.Methods.Start:Call()
-                return
-            elseif h == 3 and not ScriptStorage.Enemies["Cake Queen"] then
-                Hop()
-                SetTask('SubTask', "CDK Quest / Waiting until Cake Queen boss spawned")
-                return
-            end
-        end
-        return k
-    end)
-    FunctionsHandler.CursedDualKatana:RegisterMethod("GetHazeMon", function()
-        local k = {}
-        for _, W in LocalPlayer.QuestHaze:GetChildren() do if W.Value > 0 then table.insert(k, W) end end
-        table.sort(k, function(W, h) return CaculateDistance(W:GetAttribute('Position')) < CaculateDistance(h:GetAttribute('Position')) end)
-        return tostring(k[1])
-    end)
-    FunctionsHandler.CursedDualKatana:RegisterMethod("DoDimension", function(k)
-        local W = string.gsub(k, ' ', "")
-        local k = os.time()
-        repeat
-            task.wait()
-            TweenController.Create(LocalPlayer.Character.HumanoidRootPart.CFrame)
-            if os.time() - k > 60 then return end
-        until os.time() - TorchEnabledTime < 10
-        repeat
-            task.wait()
-            local k = workspace.Map:WaitForChild(W, 10)
-            if k then
-                for _, h in k:GetChildren() do
-                    if h and string.find(h.Name, "Torch") and h:FindFirstChild('ProximityPrompt') and h.ProximityPrompt.Enabled then
-                        LocalPlayer.Character.HumanoidRootPart.CFrame = h.CFrame
-                        h.ProximityPrompt.HoldDuration = 0
-                        task.wait(1)
-                        local X = game:GetService("VirtualInputManager")
-                        X:SendKeyEvent(true, "E", 0, game)
-                        X:SendKeyEvent(false, "E", 0, game)
-                        fireproximityprompt(workspace.Map:WaitForChild(W, 10):FindFirstChild(tostring(h)).ProximityPrompt)
-                    end
-                    for _, W in workspace.Enemies:GetChildren() do
-                        local h = W:FindFirstChild("HumanoidRootPart")
-                        local X = W:FindFirstChild("Humanoid")
-                        if h and X and CaculateDistance(h.CFrame) < 1000 then CombatController.Attack(W.Name) end
-                    end
-                end
-                ExitDoor = k:FindFirstChild("Exit")
-                print("exit door", ExitDoor)
-                if ExitDoor then
-                    PortalBrick = tostring(ExitDoor.BrickColor)
-                    print("Brick color", ExitDoor, ExitDoor.BrickColor, PortalBrick)
-                end
-            else
-                print('no island idk wt-')
-            end
-            print('loop damn', PortalBrick)
-        until PortalBrick == 'Olivine' or PortalBrick == "Cloudy grey"
-        print('leave')
-        while os.time() - DoneCdkTick > 15 do
-            TweenController.Create(ExitDoor.CFrame + Vector3.new(0, math.random(1, 5), 0))
-            task.wait()
-        end
-        Hop()
-    end)
-    FunctionsHandler.CursedDualKatana:RegisterMethod("Start", function(k)
-        local W = workspace.Map.Turtle.Cursed
-        if k[1] == 'break' then
-            TweenController.Create(workspace.Map.Turtle.Cursed.Breakable.CFrame)
-            Remotes.CommF_:InvokeServer('CDKQuest', "OpenDoor")
-            Remotes.CommF_:InvokeServer("CDKQuest", "OpenDoor", true)
-            workspace.Map.Turtle.Cursed.Breakable:Destroy()
-            CdkProgess = nil
-            return
-        end
-        if k[1] == "burn 2" then
-            if workspace.Map.Turtle.Cursed.Pedestal3.ProximityPrompt.Enabled then
-                fireproximityprompt(workspace.Map.Turtle.Cursed.Pedestal3.ProximityPrompt)
-                task.wait(1)
-                pcall(function() LocalPlayer.Character.Humanoid.Health = 0 end)
-                task.wait(10)
-            else
-                CDKAttempts = (CDKAttempts or 0) + 1
-                TweenController.Create(CFrame.new(-12341.66796875, 603.3455810546875, -6550.6064453125))
-                task.wait(5)
-                pcall(function() LocalPlayer.Character.Humanoid.Health = 0 end)
-                task.wait(5)
-                if CDKAttempts > 5 then Hop() end
-                CdkProgess = nil
-            end
-        elseif k[1] == "burn" then
-            for W = 1, 3, 1 do
-                local h = workspace.Map.Turtle.Cursed:FindFirstChild("Pedestal" .. W)
-                if workspace.Map.Turtle.Cursed:FindFirstChild('Pedestal' .. W).ProximityPrompt.Enabled then
-                    repeat
-                        task.wait()
-                        TweenController.Create(workspace.Map.Turtle.Cursed:FindFirstChild('Pedestal' .. W).CFrame)
-                    until CaculateDistance(workspace.Map.Turtle.Cursed:FindFirstChild("Pedestal" .. W).CFrame) < 5
-                    fireproximityprompt(workspace.Map.Turtle.Cursed:FindFirstChild("Pedestal" .. W).ProximityPrompt)
-                    task.wait(3)
-                    pcall(function() LocalPlayer.Character.Humanoid.Health = 0 end)
-                end
-                CdkProgess = nil
-            end
-        elseif k[1] == 'Evil' then
-            if k[2] == 1 then
-                local W = ScriptStorage.Enemies["Forest Pirate"]
-                TweenController.Create((W and W.HumanoidRootPart.CFrame) or ScriptStorage.MobRegions["Forest Pirate"][0])
-                CdkProgess = nil
-            elseif k[2] == 2 then
-                CombatController.Attack(FunctionsHandler.CursedDualKatana.Methods.GetHazeMon:Call())
-                CdkProgess = nil
-            elseif k[2] == 3 then
-                Report("found cdk yama 3")
-                while not (os.time() - TorchEnabledTime < 100 or not ScriptStorage.Enemies["Soul Reaper"]) do
-                    print("tweening to soul reaper ")
-                    task.wait()
-                    if FunctionsHandler.RaidController.Methods.GetCurrentRaidIsland:Call() then
-                        pcall(function() LocalPlayer.Character.Humanoid.Health = 0 end)
-                    end
-                    TweenController.Create(ScriptStorage.Enemies["Soul Reaper"]:GetModelCFrame())
-                end
-                if not ScriptStorage.Enemies["Soul Reaper"] then return end
-                FunctionsHandler.CursedDualKatana.Methods.DoDimension.Callback("Hell Dimension")
-                CdkProgess = nil
-            end
-        else
-            if k[2] == 1 then
-                for _, W in game.ReplicatedStorage.NPCs:GetChildren() do
-                    if W.Name == "Luxury Boat Dealer" then
-                        repeat
-                            task.wait()
-                            if os.time() - DoneCdkTick < 15 then return end
-                            game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = (W:GetModelCFrame())
-                            RealNPC = nil
-                            for _, h in workspace.NPCs:GetChildren() do
-                                if CaculateDistance(h:GetModelCFrame(), W:GetModelCFrame()) < 20 then
-                                    RealNPC = h
-                                    break
-                                end
-                            end
-                        until CaculateDistance(W:GetModelCFrame()) < 5 and RealNPC
-                        Remotes.CommF_:InvokeServer("CDKQuest", "BoatQuest", RealNPC)
-                    end
-                end
-                CdkProgess = nil
-            elseif k[2] == 3 then
-                repeat
-                    task.wait()
-                    print('attacking cake queen')
-                    CombatController.Attack("Cake Queen")
-                until os.time() - TorchEnabledTime < 10 or not ScriptStorage.Enemies['Cake Queen']
-                TweenController.Create(LocalPlayer.Character.HumanoidRootPart.CFrame)
-                Report('Cake Queen')
-                FunctionsHandler.CursedDualKatana.Methods.DoDimension.Callback("Heavenly Dimension")
-                CdkProgess = nil
-            end
-        end
-    end)
     local k = {Listeners = {}}
-    TorchEnabledTime = 0
-    DoneCdkTick = 0
     getgenv().NotificationCallBack = (function(W)
         for h, X in k.Listeners do
             if string.find(string.lower(W), string.lower(h)) then X(W) end
@@ -2924,19 +2193,7 @@ local function mmb()
     function k:RegisterNotifyListener(W, h) k.Listeners[W] = h end
     k:RegisterNotifyListener('go!', function() LastRaidAlert = os.time() end)
     k:RegisterNotifyListener('oadi', function() LastRaidAlert2 = os.time() end)
-    k:RegisterNotifyListener("been spotted approaching", function() FunctionsHandler.PirateRaid:Set('Senque', os.time()) end)
-    k:RegisterNotifyListener('job', function() FunctionsHandler.PirateRaid:Set('Senque', 0) end)
     k:RegisterNotifyListener("level", function() AddPoint() end)
-    k:RegisterNotifyListener("torch", function() TorchEnabledTime = os.time() end)
-    k:RegisterNotifyListener("scroll reacts", function() DoneCdkTick = os.time() end)
-    k:RegisterNotifyListener("elite", function()
-        FunctionsHandler.Yama:Set('EliteCount', Remotes.CommF_:InvokeServer("EliteHunter", "Progress"))
-        alert("Elite", "Defeated: " .. tostring(FunctionsHandler.Yama:Get("EliteCount") or 'n/a'))
-    end)
-    k:RegisterNotifyListener('the raid with', function()
-        if ScriptStorage.PlayerData.Level < MaxLevel then return end
-        Remotes.CommF_:InvokeServer('Awakener', "Awaken")
-    end)
     k:RegisterNotifyListener('quest completed', function()
         J:RefreshQuest()
         task.wait()
@@ -3058,7 +2315,6 @@ local function mmb()
         local J = {...}
         if string.find(J[1], 'Item') then RefreshInventory() end
     end)
-    RefreshRace()
     a.LocalPlayer.Idled:Connect(function()
         Services.VirtualUser:CaptureController()
         Services.VirtualUser:ClickButton2(Vector2.new())
