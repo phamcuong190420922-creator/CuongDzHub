@@ -1324,7 +1324,7 @@ local function mmb()
         local W = Split(J)[1]
         return W .. '-' .. W
     end
-    local J = {CurrentLevel = 2, DoubleQuest = true, CurrentQuests = {}, BlacklistedQuestIds = {BartiloQuest = 1, CitizenQuest = 1, Trainees = 1, MarineQuest = 1, ImpelQuest = 1}}
+    local J = {CurrentQuests = {}, BlacklistedQuestIds = {BartiloQuest = 1, CitizenQuest = 1, Trainees = 1, MarineQuest = 1, ImpelQuest = 1}}
     local FallbackQuestsBySea = {
         [1] = {
             {req = 0,   id = "BanditQuest1",     num = 1, mob = "Bandit",             npcName = "Bandit Quest Giver",     npc = CFrame.new(1059, 16, 1550)},
@@ -1684,14 +1684,23 @@ local function mmb()
     end
     function J.GetCurrentQuest(W)
         if not W.CurrentQuests or #W.CurrentQuests == 0 then return end
-        local a = W.CurrentQuests[W.CurrentLevel] and W.CurrentQuests[W.CurrentLevel].LevelReq <= (ScriptStorage.PlayerData.Level or 1) and W.CurrentLevel or 1
-        if not W.CurrentQuests[a] then return end
-        local realQuestNum = W.CurrentQuests[a]._origIdx or a
-        for h in pairs(W.CurrentQuests[a].Task) do
-            return h, W.CurrentNpc, W.CurrentQuestId, realQuestNum, W.CurrentQuests[a].Name
+        local playerLevel = ScriptStorage.PlayerData.Level or 1
+        local selectedIdx = 1
+        local bestReq = -1
+        for idx, q in ipairs(W.CurrentQuests) do
+            local req = q and q.LevelReq or 0
+            if req <= playerLevel and req >= bestReq then
+                bestReq = req
+                selectedIdx = idx
+            end
+        end
+        local chosen = W.CurrentQuests[selectedIdx]
+        if not chosen then return end
+        local realQuestNum = chosen._origIdx or selectedIdx
+        for h in pairs(chosen.Task) do
+            return h, W.CurrentNpc, W.CurrentQuestId, realQuestNum, chosen.Name
         end
     end
-    function J.MarkAsCompleted(W) W.CurrentLevel = W.CurrentLevel == 2 and 1 or 2 end
     function J.AbandonQuest()
         pcall(function() Remotes.CommF_:InvokeServer("AbandonQuest") end)
     end
@@ -2404,9 +2413,6 @@ local function mmb()
             if HadActiveQuest and not claimedName then
                 HadActiveQuest = false
                 QuestClaimFailCount = 0
-                if J.DoubleQuest then
-                    J:MarkAsCompleted()
-                end
                 J:RefreshQuest()
             end
             local mobName, npcCFrame, questId, questNum, questMobDisplay = J:GetCurrentQuest()
@@ -3348,8 +3354,6 @@ local function mmb()
     k:RegisterNotifyListener("level", function() AddPoint() end)
     k:RegisterNotifyListener('quest completed', function()
         J:RefreshQuest()
-        task.wait()
-        if not J:GetCurrentClaimQuest() then J:MarkAsCompleted() end
     end)
     k:RegisterNotifyListener("wings of wrath", function()
         alert("Tyrant", "Tyrant of the Skies has spawned!")
