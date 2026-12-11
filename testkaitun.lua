@@ -6,6 +6,33 @@ local function IsCurrentRun()
     return (not _G.Stop) and (getgenv()._AutoFarmRunId == MY_RUN_ID)
 end
 
+local function restoreIdentity()
+    pcall(function()
+        if setthreadidentity then
+            setthreadidentity(8)
+        elseif setidentity then
+            setidentity(8)
+        elseif syn and syn.set_thread_identity then
+            syn.set_thread_identity(8)
+        end
+    end)
+end
+
+local function safeRequire(mod)
+    if not mod then return nil end
+    local done, ok, res = false, false, nil
+    task.spawn(function()
+        ok, res = pcall(require, mod)
+        done = true
+    end)
+    local t0 = tick()
+    while not done and (tick() - t0) < 3 do
+        task.wait()
+    end
+    restoreIdentity()
+    return ok and res or nil
+end
+
 local timeee = os.time()
 local gameName = "Blox Fruit"
 local LogService = game:GetService("LogService")
@@ -90,31 +117,54 @@ local function mmb()
         local isVisible = true
         local blurTargets = {}
 
-        repeat
-            task.wait()
-        until game.CoreGui
-
         pcall(function()
-            local reparent = require(game.ReplicatedStorage:WaitForChild("Reparent", 5))
-            reparent.Unparent = function() end
+            local reparent = safeRequire(game.ReplicatedStorage:WaitForChild("Reparent", 5))
+            if reparent then reparent.Unparent = function() end end
         end)
 
-        local CoreGui = game:GetService('CoreGui')
         local TweenService = game:GetService('TweenService')
         local UserInputService = game:GetService('UserInputService')
-
-        local oldGui = CoreGui:FindFirstChild("StatusMonitorHUD")
-        if oldGui then
-            oldGui:Destroy()
+        local PlayersService = game:GetService('Players')
+        local lpGuiOwner = PlayersService.LocalPlayer
+        while not lpGuiOwner do
+            task.wait(0.05)
+            lpGuiOwner = PlayersService.LocalPlayer
         end
+        local uiParent = lpGuiOwner:WaitForChild("PlayerGui", 10)
+        if not uiParent then
+            pcall(function()
+                uiParent = (gethui and gethui()) or game:GetService('CoreGui')
+            end)
+        end
+
+        -- Dọn UI cũ ở cả PlayerGui, gethui và CoreGui
+        pcall(function()
+            if uiParent then
+                local old1 = uiParent:FindFirstChild("StatusMonitorHUD")
+                if old1 then old1:Destroy() end
+            end
+        end)
+        pcall(function()
+            if gethui then
+                local h = gethui()
+                local old2 = h and h:FindFirstChild("StatusMonitorHUD")
+                if old2 then old2:Destroy() end
+            end
+        end)
+        pcall(function()
+            local cg = game:GetService('CoreGui')
+            local old3 = cg and cg:FindFirstChild("StatusMonitorHUD")
+            if old3 then old3:Destroy() end
+        end)
 
         local screenGui = Instance.new('ScreenGui')
         screenGui.Name = "StatusMonitorHUD"
-        screenGui.Parent = CoreGui
         screenGui.Enabled = true
         screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
         screenGui.IgnoreGuiInset = true
         screenGui.ResetOnSpawn = false
+        screenGui.DisplayOrder = 999999
+        screenGui.Parent = uiParent
 
         if Config.Configuration.FpsBoost then
             spawn(function()
@@ -392,33 +442,37 @@ local function mmb()
         local blurMgr = BlurManagerClass:Create()
 
         function SetText(key, text)
-            local label = W.Instances[key]
-            if not label then return end
-            local value = tostring(text or "")
-            if key == "Task1" then
-                value = value:gsub("^MainTask%s*:%s*", "")
-            elseif key == "Task2" then
-                value = value:gsub("^SubTask%s*:%s*", "")
-            end
-            if label.Text ~= value then
-                label.Text = value
-            end
+            pcall(function()
+                local label = W.Instances[key]
+                if not label then return end
+                local value = tostring(text or "")
+                if key == "Task1" then
+                    value = value:gsub("^MainTask%s*:%s*", "")
+                elseif key == "Task2" then
+                    value = value:gsub("^SubTask%s*:%s*", "")
+                end
+                if label.Text ~= value then
+                    label.Text = value
+                end
+            end)
         end
 
         function ToggleUI(state)
-            if state ~= nil then
-                isVisible = state
-            else
-                isVisible = not isVisible
-            end
-            mainCard.Visible = isVisible
-            toggleButton.Text = isVisible and "Hide UI" or "Show UI"
-            toggleStroke.Color = isVisible and Color3.fromRGB(56, 189, 248) or Color3.fromRGB(100, 116, 139)
-            blurMgr:SetIntensity(0)
+            pcall(function()
+                if state ~= nil then
+                    isVisible = state
+                else
+                    isVisible = not isVisible
+                end
+                mainCard.Visible = isVisible
+                toggleButton.Text = isVisible and "Hide UI" or "Show UI"
+                toggleStroke.Color = isVisible and Color3.fromRGB(56, 189, 248) or Color3.fromRGB(100, 116, 139)
+                blurMgr:SetIntensity(0)
+            end)
         end
 
         function W.RegisterForBlur(obj)
-            blurMgr:RegisterUI(obj)
+            pcall(function() blurMgr:RegisterUI(obj) end)
         end
 
         toggleButton.MouseButton1Click:Connect(function()
@@ -426,15 +480,21 @@ local function mmb()
         end)
 
         toggleButton.MouseEnter:Connect(function()
-            TweenService:Create(toggleContainer, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {BackgroundColor3 = Color3.fromRGB(30, 36, 48)}):Play()
+            pcall(function()
+                TweenService:Create(toggleContainer, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {BackgroundColor3 = Color3.fromRGB(30, 36, 48)}):Play()
+            end)
         end)
 
         toggleButton.MouseLeave:Connect(function()
-            TweenService:Create(toggleContainer, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {BackgroundColor3 = Color3.fromRGB(16, 18, 24)}):Play()
+            pcall(function()
+                TweenService:Create(toggleContainer, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {BackgroundColor3 = Color3.fromRGB(16, 18, 24)}):Play()
+            end)
         end)
 
         function W.ToggleInterface(state)
-            screenGui.Enabled = not not state
+            pcall(function()
+                screenGui.Enabled = not not state
+            end)
         end
 
         ToggleUI(true)
@@ -476,8 +536,8 @@ local function mmb()
             task.wait(0.1)
         until lpInit.Character and lpInit.Character:FindFirstChild("HumanoidRootPart")
         pcall(function()
-            local reparentAfterTeam = require(game.ReplicatedStorage.Reparent)
-            reparentAfterTeam.Unparent = function() end
+            local reparentAfterTeam = safeRequire(game.ReplicatedStorage:FindFirstChild('Reparent'))
+            if reparentAfterTeam then reparentAfterTeam.Unparent = function() end end
         end)
     end
     SetText('MainTextLabel', 'Loading Modules...')
@@ -635,13 +695,16 @@ local function mmb()
     end
     local meleesLoaded = false
     function LoadMelees()
-        local path = ".Melee-" .. game.Players.LocalPlayer.Name
-        if not isfile(path) then return end
-        local saved = readfile(path)
-        ScriptStorage.Melees = {}
-        for name, level in string.gmatch(saved, "([%w%s]+): (%d+) ?") do
-            ScriptStorage.Melees[name] = tonumber(level)
-        end
+        pcall(function()
+            local path = ".Melee-" .. game.Players.LocalPlayer.Name
+            if not (isfile and readfile and isfile(path)) then return end
+            local saved = readfile(path)
+            if type(saved) ~= "string" then return end
+            ScriptStorage.Melees = {}
+            for name, level in string.gmatch(saved, "([%w%s]+): (%d+) ?") do
+                ScriptStorage.Melees[name] = tonumber(level)
+            end
+        end)
     end
     function RefreshMelees(W)
         if not meleesLoaded then
@@ -659,7 +722,9 @@ local function mmb()
         a = a == '' and '[0]' or a
         local path = ".Melee-" .. game.Players.LocalPlayer.Name
         task.spawn(function()
-            writefile(path, a)
+            if writefile then
+                pcall(writefile, path, a)
+            end
         end)
         if W then return a end
         if ScriptStorage.Interface then SetText('Melees', a) end
@@ -954,7 +1019,7 @@ local function mmb()
     pcall(function()
         local qMod = game.ReplicatedStorage:WaitForChild("Quests", 5)
         if qMod then
-            J.Quests = require(qMod) or {}
+            J.Quests = safeRequire(qMod) or {}
         end
     end)
     function J.Set(W, a, h) W[a] = h end
@@ -987,7 +1052,7 @@ local function mmb()
         if not J.Quests or next(J.Quests) == nil then
             pcall(function()
                 local qMod = game.ReplicatedStorage:FindFirstChild("Quests")
-                if qMod then J.Quests = require(qMod) or {} end
+                if qMod then J.Quests = safeRequire(qMod) or {} end
             end)
         end
         local waitLv = 0
@@ -1003,7 +1068,7 @@ local function mmb()
         pcall(function()
             local gm = game.ReplicatedStorage:FindFirstChild("GuideModule")
             if gm then
-                local mod = require(gm)
+                local mod = safeRequire(gm)
                 npcList = (mod and mod.Data and mod.Data.NPCList) or {}
             end
         end)
@@ -1249,8 +1314,10 @@ local function mmb()
                 return TweenController.Create(subPos)
             end
             pcall(function()
-                local net = require(game.ReplicatedStorage.Modules.Net)
-                net:RemoteFunction('SubmarineWorkerSpeak'):InvokeServer('TravelToSubmergedIsland')
+                local net = safeRequire(game.ReplicatedStorage.Modules.Net)
+                if net and net.RemoteFunction then
+                    net:RemoteFunction('SubmarineWorkerSpeak'):InvokeServer('TravelToSubmergedIsland')
+                end
             end)
         end
 
@@ -1303,8 +1370,8 @@ local function mmb()
     pcall(function()
         local netMod = Services.ReplicatedStorage:WaitForChild("Modules", 5):WaitForChild("Net", 5)
         if netMod then
-            local okReq, net = pcall(require, netMod)
-            if okReq and net and net.RemoteEvent then
+            local net = safeRequire(netMod)
+            if net and net.RemoteEvent then
                 registerAttackRE = net:RemoteEvent("RegisterAttack", true)
                 registerHitRE = net:RemoteEvent("RegisterHit", true)
             end
@@ -1366,7 +1433,7 @@ local function mmb()
                 local hrp = enemy:FindFirstChild("HumanoidRootPart")
                 if hum and hrp and hum.Health > 0 then
                     local pos = hrp.Position
-                    if pos and enemy.PrimaryPart and isnetworkowner(enemy.PrimaryPart) then
+                    if pos and enemy.PrimaryPart and (not isnetworkowner or isnetworkowner(enemy.PrimaryPart)) then
                         if not refPos or (pos - refPos).Magnitude < CombatController.GRAB_DISTANCE then
                             count = count + 1
                             enemy:SetAttribute("OldPosition", enemy:GetAttribute('OldPosition') or pos)
@@ -2117,7 +2184,7 @@ local function mmb()
         end
     end)
     FunctionsHandler.RaidController:RegisterMethod('RefreshRaidType', function()
-        for _, k in require(game.ReplicatedStorage.Raids).raids do
+        local raidsMod = safeRequire(game.ReplicatedStorage:FindFirstChild('Raids')); for _, k in (raidsMod and raidsMod.raids or {}) do
             if string.find(ScriptStorage.PlayerData.DevilFruit, k) then
                 FunctionsHandler.RaidController:Set('CurrentChip', k)
                 return
