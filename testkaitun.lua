@@ -1,4 +1,5 @@
 --[[ Max Level & Godhuman & Tyrant Auto Farm ]]
+if type(_G.__fa_stop) == "function" then pcall(_G.__fa_stop) end
 getgenv()._AutoFarmRunId = (getgenv()._AutoFarmRunId or 0) + 1
 local MY_RUN_ID = getgenv()._AutoFarmRunId
 _G.Stop = false
@@ -19,26 +20,28 @@ local function restoreIdentity()
 end
 
 local safeRequireCache = {}
-local safeRequireFailed = {}
+local safeRequireFailedAt = {}
 local function safeRequire(mod)
     if not mod then return nil end
     if safeRequireCache[mod] ~= nil then return safeRequireCache[mod] end
-    if safeRequireFailed[mod] then return nil end
+    local lastFail = safeRequireFailedAt[mod]
+    if lastFail and (os.time() - lastFail) < 15 then return nil end
     local done, ok, res = false, false, nil
     task.spawn(function()
         ok, res = pcall(require, mod)
         done = true
     end)
     local t0 = tick()
-    while not done and (tick() - t0) < 1.5 do
+    while not done and (tick() - t0) < 2.5 do
         task.wait()
     end
     restoreIdentity()
     if ok and res ~= nil then
         safeRequireCache[mod] = res
+        safeRequireFailedAt[mod] = nil
         return res
     else
-        safeRequireFailed[mod] = true
+        safeRequireFailedAt[mod] = os.time()
         return nil
     end
 end
@@ -105,6 +108,16 @@ Config = {
         blackscreen = false,     -- Bật true hoặc bấm nút "3D: ON/OFF" trên UI để tắt render 3D siêu nhẹ máy
         FPS = nil,               -- Đặt số (vd: 30 hoặc 60) nếu muốn giới hạn FPS cho mát máy
         DebugLog = false         -- Bật true nếu muốn in log remote ra console
+    },
+    FastAttack = {
+        Enabled = true,
+        Interval = 0.08,            -- Nhịp đánh lan Net (RegisterAttack/RegisterHit)
+        ToolRemoteInterval = 0.2,   -- Best config: interval = 0.2
+        Range = 65,                 -- Tầm đánh lan Net
+        ToolRemoteRange = 12,       -- Best config: range = 12 (quái thường bay cách ~8.6 studs)
+        Move = 1,                   -- Best config: move = 1 (0 = xoay vòng 1..5)
+        FaceTarget = true,          -- Xoay mặt thẳng về hướng quái trước khi đánh
+        Parts = {"HumanoidRootPart", "UpperTorso", "Head", "ModelHitbox", "Torso"}
     },
     Items = {
         -- Farm Max Level -> Godhuman -> Farm Tyrant of the Skies lấy Fragments
@@ -1348,7 +1361,7 @@ local function mmb()
             {req = 375, id = "FishmanQuest",     num = 1, mob = "Fishman Warrior",    npcName = "King Neptune",           npc = CFrame.new(61122, 18, 1569)},
             {req = 400, id = "FishmanQuest",     num = 2, mob = "Fishman Commando",   npcName = "King Neptune",           npc = CFrame.new(61122, 18, 1569)},
             {req = 450, id = "SkyExp1Quest",     num = 1, mob = "God's Guard",        npcName = "Mole",                   npc = CFrame.new(-4721, 845, -1949)},
-            {req = 475, id = "SkyExp1Quest",     num = 2, mob = "Shanda",             npcName = "Mole",                   npc = CFrame.new(-7859, 5545, -381)},
+            {req = 475, id = "SkyExp1Quest",     num = 2, mob = "Shanda",             npcName = "Sky Quest Giver 1",      npc = CFrame.new(-7859, 5545, -381)},
             {req = 525, id = "SkyExp2Quest",     num = 1, mob = "Royal Squad",        npcName = "Sky Quest Giver 2",      npc = CFrame.new(-7906, 5635, -1411)},
             {req = 550, id = "SkyExp2Quest",     num = 2, mob = "Royal Soldier",      npcName = "Sky Quest Giver 2",      npc = CFrame.new(-7906, 5635, -1411)},
             {req = 625, id = "FountainQuest",    num = 1, mob = "Galley Pirate",      npcName = "Freezeburg Quest Giver", npc = CFrame.new(5259, 38, 4050)},
@@ -1379,44 +1392,50 @@ local function mmb()
             {req = 1450, id = "ForgottenQuest",   num = 2, mob = "Water Fighter",     npcName = "Forgotten Quest Giver",  npc = CFrame.new(-3054, 235, -10142)},
         },
         [3] = {
-            {req = 1500, id = "PiratePortQuest",     num = 1, mob = "Pirate Millionaire",    npcName = "Pirate Port Quest Giver",      npc = CFrame.new(-450, 108, 5950)},
-            {req = 1525, id = "PiratePortQuest",     num = 2, mob = "Pistol Billionaire",    npcName = "Pirate Port Quest Giver",      npc = CFrame.new(-450, 108, 5950)},
-            {req = 1575, id = "DragonCrewQuest",     num = 1, mob = "Dragon Crew Warrior",   npcName = "Dragon Crew Quest Giver",      npc = CFrame.new(6736, 127, -712)},
-            {req = 1600, id = "DragonCrewQuest",     num = 2, mob = "Dragon Crew Archer",    npcName = "Dragon Crew Quest Giver",      npc = CFrame.new(6736, 127, -712)},
-            {req = 1625, id = "VenomCrewQuest",      num = 1, mob = "Hydra Enforcer",        npcName = "Hydra Town Quest Giver",       npc = CFrame.new(5213, 1004, 761)},
-            {req = 1650, id = "VenomCrewQuest",      num = 2, mob = "Venomous Assailant",    npcName = "Hydra Town Quest Giver",       npc = CFrame.new(5213, 1004, 761)},
-            {req = 1700, id = "MarineTreeIsland",    num = 1, mob = "Marine Commodore",      npcName = "Marine Tree Quest Giver",      npc = CFrame.new(2180, 29, -6737)},
-            {req = 1725, id = "MarineTreeIsland",    num = 2, mob = "Marine Rear Admiral",   npcName = "Marine Tree Quest Giver",      npc = CFrame.new(2180, 29, -6737)},
-            {req = 1775, id = "DeepForestIsland3",   num = 1, mob = "Fishman Raider",        npcName = "Turtle Adventure Quest Giver", npc = CFrame.new(-10581, 331, -8761)},
-            {req = 1800, id = "DeepForestIsland3",   num = 2, mob = "Fishman Captain",       npcName = "Turtle Adventure Quest Giver", npc = CFrame.new(-10581, 331, -8761)},
-            {req = 1825, id = "DeepForestIsland",    num = 1, mob = "Forest Pirate",         npcName = "Deep Forest Quest Giver",      npc = CFrame.new(-13234, 331, -7625)},
-            {req = 1850, id = "DeepForestIsland",    num = 2, mob = "Mythological Pirate",   npcName = "Deep Forest Quest Giver",      npc = CFrame.new(-13234, 331, -7625)},
-            {req = 1900, id = "DeepForestIsland2",   num = 1, mob = "Jungle Pirate",         npcName = "Deep Forest Area 2 Quest Giver", npc = CFrame.new(-12680, 389, -9902)},
-            {req = 1925, id = "DeepForestIsland2",   num = 2, mob = "Musketeer Pirate",      npcName = "Deep Forest Area 2 Quest Giver", npc = CFrame.new(-12680, 389, -9902)},
-            {req = 1975, id = "HauntedQuest1",       num = 1, mob = "Reborn Skeleton",       npcName = "Haunted Castle Quest Giver 1", npc = CFrame.new(-9479, 141, 5566)},
-            {req = 2000, id = "HauntedQuest1",       num = 2, mob = "Living Zombie",         npcName = "Haunted Castle Quest Giver 1", npc = CFrame.new(-9479, 141, 5566)},
-            {req = 2025, id = "HauntedQuest2",       num = 1, mob = "Demonic Soul",          npcName = "Haunted Castle Quest Giver 2", npc = CFrame.new(-9516, 172, 6078)},
-            {req = 2050, id = "HauntedQuest2",       num = 2, mob = "Posessed Mummy",        npcName = "Haunted Castle Quest Giver 2", npc = CFrame.new(-9516, 172, 6078)},
-            {req = 2075, id = "NutsIslandQuest",     num = 1, mob = "Peanut Scout",          npcName = "Peanut Quest Giver",           npc = CFrame.new(-2104, 38, -10194)},
-            {req = 2100, id = "NutsIslandQuest",     num = 2, mob = "Peanut President",      npcName = "Peanut Quest Giver",           npc = CFrame.new(-2104, 38, -10194)},
-            {req = 2125, id = "IceCreamIslandQuest", num = 1, mob = "Ice Cream Chef",        npcName = "Ice Cream Quest Giver",        npc = CFrame.new(-820, 65, -10965)},
-            {req = 2150, id = "IceCreamIslandQuest", num = 2, mob = "Ice Cream Commander",   npcName = "Ice Cream Quest Giver",        npc = CFrame.new(-820, 65, -10965)},
-            {req = 2200, id = "CakeQuest1",          num = 1, mob = "Cookie Crafter",        npcName = "Cake Quest Giver 1",           npc = CFrame.new(-2021, 38, -12028)},
-            {req = 2225, id = "CakeQuest1",          num = 2, mob = "Cake Guard",            npcName = "Cake Quest Giver 1",           npc = CFrame.new(-2021, 38, -12028)},
-            {req = 2250, id = "CakeQuest2",          num = 1, mob = "Baking Staff",          npcName = "Cake Quest Giver 2",           npc = CFrame.new(-1927, 38, -12842)},
-            {req = 2275, id = "CakeQuest2",          num = 2, mob = "Head Baker",            npcName = "Cake Quest Giver 2",           npc = CFrame.new(-1927, 38, -12842)},
-            {req = 2300, id = "ChocQuest1",          num = 1, mob = "Cocoa Warrior",         npcName = "Chocolate Quest Giver 1",      npc = CFrame.new(233, 25, -12199)},
-            {req = 2325, id = "ChocQuest1",          num = 2, mob = "Chocolate Bar Battler", npcName = "Chocolate Quest Giver 1",      npc = CFrame.new(233, 25, -12199)},
-            {req = 2350, id = "ChocQuest2",          num = 1, mob = "Sweet Thief",           npcName = "Chocolate Quest Giver 2",      npc = CFrame.new(150, 25, -12774)},
-            {req = 2375, id = "ChocQuest2",          num = 2, mob = "Candy Rebel",           npcName = "Chocolate Quest Giver 2",      npc = CFrame.new(150, 25, -12774)},
-            {req = 2400, id = "CandyQuest1",         num = 1, mob = "Candy Pirate",          npcName = "Candy Quest Giver",            npc = CFrame.new(-1150, 16, -14446)},
-            {req = 2425, id = "CandyQuest1",         num = 2, mob = "Snow Demon",            npcName = "Candy Quest Giver",            npc = CFrame.new(-1150, 16, -14446)},
-            {req = 2450, id = "TikiQuest1",          num = 1, mob = "Isle Outlaw",           npcName = "Tiki Quest Giver 1",           npc = CFrame.new(-16547, 55, -173)},
-            {req = 2475, id = "TikiQuest1",          num = 2, mob = "Island Boy",            npcName = "Tiki Quest Giver 1",           npc = CFrame.new(-16547, 55, -173)},
-            {req = 2500, id = "TikiQuest2",          num = 1, mob = "Sun-kissed Warrior",    npcName = "Tiki Quest Giver 2",           npc = CFrame.new(-16539, 55, 1051)},
-            {req = 2525, id = "TikiQuest2",          num = 2, mob = "Isle Champion",         npcName = "Tiki Quest Giver 2",           npc = CFrame.new(-16539, 55, 1051)},
-            {req = 2550, id = "TikiQuest3",          num = 1, mob = "Serpent Hunter",        npcName = "Tiki Quest Giver 3",           npc = CFrame.new(-16665, 105, 1580)},
-            {req = 2575, id = "TikiQuest3",          num = 2, mob = "Skull Slayer",          npcName = "Tiki Quest Giver 3",           npc = CFrame.new(-16665, 105, 1580)},
+            {req = 1500, id = "PiratePortQuest",     num = 1, mob = "Pirate Millionaire",    npcName = "Pirate Port Quest Giver",       npc = CFrame.new(-450, 108, 5950)},
+            {req = 1525, id = "PiratePortQuest",     num = 2, mob = "Pistol Billionaire",    npcName = "Pirate Port Quest Giver",       npc = CFrame.new(-450, 108, 5950)},
+            {req = 1575, id = "DragonCrewQuest",     num = 1, mob = "Dragon Crew Warrior",   npcName = "Dragon Crew Quest Giver",       npc = CFrame.new(6736, 127, -712)},
+            {req = 1600, id = "DragonCrewQuest",     num = 2, mob = "Dragon Crew Archer",    npcName = "Dragon Crew Quest Giver",       npc = CFrame.new(6736, 127, -712)},
+            {req = 1625, id = "VenomCrewQuest",      num = 1, mob = "Hydra Enforcer",        npcName = "Hydra Town Quest Giver",        npc = CFrame.new(5213, 1004, 761)},
+            {req = 1650, id = "VenomCrewQuest",      num = 2, mob = "Venomous Assailant",    npcName = "Hydra Town Quest Giver",        npc = CFrame.new(5213, 1004, 761)},
+            {req = 1700, id = "MarineTreeIsland",    num = 1, mob = "Marine Commodore",      npcName = "Marine Tree Quest Giver",       npc = CFrame.new(2180, 29, -6737)},
+            {req = 1725, id = "MarineTreeIsland",    num = 2, mob = "Marine Rear Admiral",   npcName = "Marine Tree Quest Giver",       npc = CFrame.new(2180, 29, -6737)},
+            {req = 1775, id = "DeepForestIsland3",   num = 1, mob = "Fishman Raider",        npcName = "Turtle Adventure Quest Giver",  npc = CFrame.new(-10581, 331, -8761)},
+            {req = 1800, id = "DeepForestIsland3",   num = 2, mob = "Fishman Captain",       npcName = "Turtle Adventure Quest Giver",  npc = CFrame.new(-10581, 331, -8761)},
+            {req = 1825, id = "DeepForestIsland",    num = 1, mob = "Forest Pirate",         npcName = "Deep Forest Quest Giver",       npc = CFrame.new(-13234, 331, -7625)},
+            {req = 1850, id = "DeepForestIsland",    num = 2, mob = "Mythological Pirate",   npcName = "Deep Forest Quest Giver",       npc = CFrame.new(-13234, 331, -7625)},
+            {req = 1900, id = "DeepForestIsland2",   num = 1, mob = "Jungle Pirate",         npcName = "Deep Forest Area 2 Quest Giver",npc = CFrame.new(-12680, 389, -9902)},
+            {req = 1925, id = "DeepForestIsland2",   num = 2, mob = "Musketeer Pirate",      npcName = "Deep Forest Area 2 Quest Giver",npc = CFrame.new(-12680, 389, -9902)},
+            {req = 1975, id = "HauntedQuest1",       num = 1, mob = "Reborn Skeleton",       npcName = "Haunted Castle Quest Giver 1",  npc = CFrame.new(-9479, 141, 5566)},
+            {req = 2000, id = "HauntedQuest1",       num = 2, mob = "Living Zombie",         npcName = "Haunted Castle Quest Giver 1",  npc = CFrame.new(-9479, 141, 5566)},
+            {req = 2025, id = "HauntedQuest2",       num = 1, mob = "Demonic Soul",          npcName = "Haunted Castle Quest Giver 2",  npc = CFrame.new(-9516, 172, 6078)},
+            {req = 2050, id = "HauntedQuest2",       num = 2, mob = "Posessed Mummy",        npcName = "Haunted Castle Quest Giver 2",  npc = CFrame.new(-9516, 172, 6078)},
+            {req = 2075, id = "NutsIslandQuest",     num = 1, mob = "Peanut Scout",          npcName = "Peanut Quest Giver",            npc = CFrame.new(-2104, 38, -10194)},
+            {req = 2100, id = "NutsIslandQuest",     num = 2, mob = "Peanut President",      npcName = "Peanut Quest Giver",            npc = CFrame.new(-2104, 38, -10194)},
+            {req = 2125, id = "IceCreamIslandQuest", num = 1, mob = "Ice Cream Chef",        npcName = "Ice Cream Quest Giver",         npc = CFrame.new(-820, 65, -10965)},
+            {req = 2150, id = "IceCreamIslandQuest", num = 2, mob = "Ice Cream Commander",   npcName = "Ice Cream Quest Giver",         npc = CFrame.new(-820, 65, -10965)},
+            {req = 2200, id = "CakeQuest1",          num = 1, mob = "Cookie Crafter",        npcName = "Cake Quest Giver 1",            npc = CFrame.new(-2021, 38, -12028)},
+            {req = 2225, id = "CakeQuest1",          num = 2, mob = "Cake Guard",            npcName = "Cake Quest Giver 1",            npc = CFrame.new(-2021, 38, -12028)},
+            {req = 2250, id = "CakeQuest2",          num = 1, mob = "Baking Staff",          npcName = "Cake Quest Giver 2",            npc = CFrame.new(-1927, 38, -12842)},
+            {req = 2275, id = "CakeQuest2",          num = 2, mob = "Head Baker",            npcName = "Cake Quest Giver 2",            npc = CFrame.new(-1927, 38, -12842)},
+            {req = 2300, id = "ChocQuest1",          num = 1, mob = "Cocoa Warrior",         npcName = "Chocolate Quest Giver 1",       npc = CFrame.new(233, 25, -12199)},
+            {req = 2325, id = "ChocQuest1",          num = 2, mob = "Chocolate Bar Battler", npcName = "Chocolate Quest Giver 1",       npc = CFrame.new(233, 25, -12199)},
+            {req = 2350, id = "ChocQuest2",          num = 1, mob = "Sweet Thief",           npcName = "Chocolate Quest Giver 2",       npc = CFrame.new(150, 25, -12774)},
+            {req = 2375, id = "ChocQuest2",          num = 2, mob = "Candy Rebel",           npcName = "Chocolate Quest Giver 2",       npc = CFrame.new(150, 25, -12774)},
+            {req = 2400, id = "CandyQuest1",         num = 1, mob = "Candy Pirate",          npcName = "Candy Quest Giver",             npc = CFrame.new(-1150, 16, -14446)},
+            {req = 2425, id = "CandyQuest1",         num = 2, mob = "Snow Demon",            npcName = "Candy Quest Giver",             npc = CFrame.new(-1150, 16, -14446)},
+            {req = 2450, id = "TikiQuest1",          num = 1, mob = "Isle Outlaw",           npcName = "Tiki Quest Giver 1",            npc = CFrame.new(-16549, 56, -173)},
+            {req = 2475, id = "TikiQuest1",          num = 2, mob = "Island Boy",            npcName = "Tiki Quest Giver 1",            npc = CFrame.new(-16549, 56, -173)},
+            {req = 2500, id = "TikiQuest2",          num = 1, mob = "Sun-kissed Warrior",    npcName = "Tiki Quest Giver 2",            npc = CFrame.new(-16539, 56, 1051)},
+            {req = 2525, id = "TikiQuest2",          num = 2, mob = "Isle Champion",         npcName = "Tiki Quest Giver 2",            npc = CFrame.new(-16539, 56, 1051)},
+            {req = 2550, id = "TikiQuest3",          num = 1, mob = "Serpent Hunter",        npcName = "Tiki Quest Giver 3",            npc = CFrame.new(-16665, 105, 1580)},
+            {req = 2575, id = "TikiQuest3",          num = 2, mob = "Skull Slayer",          npcName = "Tiki Quest Giver 3",            npc = CFrame.new(-16665, 105, 1580)},
+            {req = 2600, id = "SubmergedQuest1",     num = 1, mob = "Reef Bandit",           npcName = "Submerged Quest Giver 1",       npc = CFrame.new(10781, -2088, 9260)},
+            {req = 2625, id = "SubmergedQuest1",     num = 2, mob = "Coral Pirate",          npcName = "Submerged Quest Giver 1",       npc = CFrame.new(10781, -2088, 9260)},
+            {req = 2650, id = "SubmergedQuest2",     num = 1, mob = "Sea Chanter",           npcName = "Submerged Quest Giver 2",       npc = CFrame.new(10884, -2087, 10034)},
+            {req = 2675, id = "SubmergedQuest2",     num = 2, mob = "Ocean Prophet",         npcName = "Submerged Quest Giver 2",       npc = CFrame.new(10884, -2087, 10034)},
+            {req = 2700, id = "SubmergedQuest3",     num = 1, mob = "High Disciple",         npcName = "Submerged Quest Giver 3",       npc = CFrame.new(9637, -1993, 9616)},
+            {req = 2725, id = "SubmergedQuest3",     num = 2, mob = "Grand Devotee",         npcName = "Submerged Quest Giver 3",       npc = CFrame.new(9637, -1993, 9616)},
         }
     }
     do
@@ -1470,59 +1489,133 @@ local function mmb()
     local function getFallbackEntry(questId, levelReq)
         local seaList = FallbackQuestsBySea[SeaIndex] or {}
         for _, entry in ipairs(seaList) do
-            if entry.id == questId or entry.req == levelReq then
+            if entry.id == questId and (not levelReq or entry.req == levelReq) then
+                return entry
+            end
+        end
+        for _, entry in ipairs(seaList) do
+            if entry.id == questId or (levelReq and entry.req == levelReq) then
                 return entry
             end
         end
         return nil
     end
-    -- Tìm vị trí NPC nhận Quest thực tế đang có trong workspace.NPCs / ReplicatedStorage.NPCs
-    function J.FindLiveQuestNpcCFrame(W, fallbackCF)
-        local npcName = W.CurrentNpcName
+    local function getMobRegionCentroid(mobName)
+        local regions = mobName and ScriptStorage.MobRegions and ScriptStorage.MobRegions[mobName]
+        if not regions or #regions == 0 then return nil end
+        local sum = Vector3.zero
+        local count = 0
+        for _, cf in ipairs(regions) do
+            local p = (typeof(cf) == "CFrame" and cf.Position) or (typeof(cf) == "Vector3" and cf)
+            if p then
+                sum = sum + p
+                count = count + 1
+            end
+        end
+        return count > 0 and (sum / count) or nil
+    end
+    local function isQuestGiverModel(npc)
+        if not npc then return false end
+        local nLower = tostring(npc.Name):lower()
+        if string.find(nLower, "quest", 1, true) or string.find(nLower, "giver", 1, true) then
+            return true
+        end
+        local head = npc:FindFirstChild("Head")
+        if head and (head:FindFirstChild("QuestBBG") or head:FindFirstChild("BillboardGui")) then
+            return true
+        end
+        if npc:FindFirstChild("QuestBBG", true) then
+            return true
+        end
+        return false
+    end
+    -- Trả về danh sách ứng viên CFrame NPC nhận quest xếp theo độ tin cậy (ưu tiên GuideModule & khớp tên gần nhất)
+    function J.FindCandidateQuestNpcs(W, fallbackCF, mobName, npcNameOverride)
+        local candidates = {}
+        local function addCandidate(cf, priority)
+            if not cf then return end
+            for _, existing in ipairs(candidates) do
+                if (existing.cf.Position - cf.Position).Magnitude < 12 then
+                    if priority < existing.priority then existing.priority = priority end
+                    return
+                end
+            end
+            table.insert(candidates, {cf = cf, priority = priority})
+        end
+
+        local npcName = npcNameOverride or W.CurrentNpcName
+        local refPos = (fallbackCF and fallbackCF.Position) or getMobRegionCentroid(mobName)
+        local mobCenter = getMobRegionCentroid(mobName)
         local containers = {}
         local wsNpcs = workspace:FindFirstChild("NPCs")
         local rsNpcs = game.ReplicatedStorage:FindFirstChild("NPCs")
         if wsNpcs then table.insert(containers, wsNpcs) end
         if rsNpcs then table.insert(containers, rsNpcs) end
 
-        -- 1. Ưu tiên khớp đúng tên NPC
-        if npcName and npcName ~= "" then
-            for _, folder in ipairs(containers) do
-                local exact = folder:FindFirstChild(npcName)
-                if exact then
-                    local cf = toCFrameSafe(exact)
-                    if cf then return cf end
-                end
-            end
+        -- Nếu GuideModule đã trả về đúng tọa độ NPC, giữ làm ứng viên #1 (không bao giờ ghi đè bởi NPC trùng tên ở đảo khác)
+        if W.NpcFromGuide and W.CurrentNpc and not npcNameOverride then
+            addCandidate(W.CurrentNpc, 1)
         end
 
-        -- 2. Nếu không khớp tên, tìm NPC Quest Giver gần tọa độ fallback nhất (trong bán kính 1200 studs)
-        local refPos = fallbackCF and fallbackCF.Position
-        if refPos then
-            local bestCF = nil
-            local bestDist = 1200
+        -- Khớp đúng tên NPC (nếu có nhiều NPC trùng tên như "Rear Admiral" / "Marine", chọn NPC gần refPos nhất)
+        if npcName and npcName ~= "" then
+            local bestNamedCF, bestNamedDist = nil, math.huge
             for _, folder in ipairs(containers) do
                 for _, npc in ipairs(folder:GetChildren()) do
-                    local nLower = npc.Name:lower()
-                    local looksLikeQuestGiver = string.find(nLower, "quest", 1, true)
-                        or string.find(nLower, "giver", 1, true)
-                        or (npc:FindFirstChild("Head") and npc.Head:FindFirstChild("QuestBBG") ~= nil)
-                    if looksLikeQuestGiver then
+                    if npc.Name == npcName then
                         local cf = toCFrameSafe(npc)
                         if cf then
-                            local d = (cf.Position - refPos).Magnitude
-                            if d < bestDist then
-                                bestDist = d
-                                bestCF = cf
+                            local d = refPos and (cf.Position - refPos).Magnitude or 0
+                            if d < bestNamedDist then
+                                bestNamedDist = d
+                                bestNamedCF = cf
                             end
                         end
                     end
                 end
             end
-            if bestCF then return bestCF end
+            if bestNamedCF and (not refPos or bestNamedDist <= 900) then
+                addCandidate(bestNamedCF, 2)
+            end
         end
 
-        return fallbackCF
+        -- Tìm NPC có dấu hiệu Quest Giver gần tọa độ fallback (bán kính 280 studs) hoặc gần cụm quái (bán kính 900 studs)
+        local nearList = {}
+        for _, folder in ipairs(containers) do
+            for _, npc in ipairs(folder:GetChildren()) do
+                if isQuestGiverModel(npc) then
+                    local cf = toCFrameSafe(npc)
+                    if cf then
+                        local dRef = refPos and (cf.Position - refPos).Magnitude or math.huge
+                        local dMob = mobCenter and (cf.Position - mobCenter).Magnitude or math.huge
+                        if dRef <= 280 then
+                            table.insert(nearList, {cf = cf, score = 10 + dRef})
+                        elseif dMob <= 900 then
+                            table.insert(nearList, {cf = cf, score = 400 + dMob})
+                        end
+                    end
+                end
+            end
+        end
+        table.sort(nearList, function(x, y) return x.score < y.score end)
+        for i = 1, math.min(#nearList, 3) do
+            addCandidate(nearList[i].cf, 2 + i)
+        end
+
+        if fallbackCF then
+            addCandidate(fallbackCF, 20)
+        end
+
+        table.sort(candidates, function(x, y) return x.priority < y.priority end)
+        local out = {}
+        for _, item in ipairs(candidates) do
+            table.insert(out, item.cf)
+        end
+        return out
+    end
+    function J.FindLiveQuestNpcCFrame(W, fallbackCF, mobName, npcNameOverride)
+        local list = W:FindCandidateQuestNpcs(fallbackCF, mobName, npcNameOverride)
+        return list[1] or fallbackCF
     end
     function J.RefreshQuest(W)
         if not J.Quests or next(J.Quests) == nil then
@@ -1615,7 +1708,8 @@ local function mmb()
                 W.CurrentQuestId = chosen.id
                 W.CurrentQuests = pairList
                 W.CurrentNpcName = chosen.npcName
-                W.CurrentNpc = W:FindLiveQuestNpcCFrame(chosen.npc)
+                W.NpcFromGuide = false
+                W.CurrentNpc = W:FindLiveQuestNpcCFrame(chosen.npc, chosen.mob, chosen.npcName)
                 W.LastRefreshLevel = playerLevel
             end
             return
@@ -1631,13 +1725,12 @@ local function mmb()
                 end
             end
             if not isBoss then
-                local copyQ = {
+                table.insert(filtered, {
                     LevelReq = q.LevelReq,
                     Name = q.Name,
                     Task = q.Task,
                     _origIdx = origIdx,
-                }
-                table.insert(filtered, copyQ)
+                })
             end
         end
         if #filtered == 0 then
@@ -1651,27 +1744,49 @@ local function mmb()
             end
         end
 
+        -- Chọn trước đúng nhiệm vụ cao nhất phù hợp playerLevel để khớp chính xác NPC của nhiệm vụ đó
+        local chosenQ = filtered[1]
+        local chosenReq = -1
+        for _, q in ipairs(filtered) do
+            local req = q.LevelReq or 0
+            if req <= playerLevel and req >= chosenReq then
+                chosenReq = req
+                chosenQ = q
+            end
+        end
+        local chosenMobName = nil
+        if chosenQ and type(chosenQ.Task) == "table" then
+            for mName in pairs(chosenQ.Task) do
+                chosenMobName = mName
+                break
+            end
+        end
+
         W.CurrentQuestId = bestQuestId
         W.CurrentQuests = filtered
         W.CurrentNpc = nil
         W.CurrentNpcName = nil
+        W.NpcFromGuide = false
         W.LastRefreshLevel = playerLevel
 
-        local fbEntry = getFallbackEntry(bestQuestId, filtered[1] and filtered[1].LevelReq)
+        local fbEntry = getFallbackEntry(bestQuestId, chosenQ and chosenQ.LevelReq)
         if fbEntry then
             W.CurrentNpcName = fbEntry.npcName
         end
 
+        -- Ưu tiên lấy đúng CFrame từ GuideModule.Data.NPCList khớp chính xác chosenQ.LevelReq
+        local targetReq = chosenQ and chosenQ.LevelReq
         for npcObj, npcData in pairs(npcList) do
             if type(npcData) == "table" and npcData.Levels then
                 for _, lv in ipairs(npcData.Levels) do
-                    if lv == filtered[#filtered].LevelReq or lv == filtered[1].LevelReq then
+                    if lv == targetReq then
                         if type(npcData.NPCName) == "string" and npcData.NPCName ~= "" then
                             W.CurrentNpcName = npcData.NPCName
                         end
                         local cf = extractNpcCFrame(npcObj, npcData)
                         if cf then
                             W.CurrentNpc = cf
+                            W.NpcFromGuide = true
                             break
                         end
                     end
@@ -1680,7 +1795,9 @@ local function mmb()
             if W.CurrentNpc then break end
         end
 
-        W.CurrentNpc = W:FindLiveQuestNpcCFrame(W.CurrentNpc or (fbEntry and fbEntry.npc))
+        if not W.CurrentNpc then
+            W.CurrentNpc = W:FindLiveQuestNpcCFrame(fbEntry and fbEntry.npc, chosenMobName, W.CurrentNpcName)
+        end
     end
     function J.GetCurrentQuest(W)
         if not W.CurrentQuests or #W.CurrentQuests == 0 then return end
@@ -1809,7 +1926,7 @@ local function mmb()
             TweenInstance = nil
         end
     end
-    function TweenController.Create(W)
+    function TweenController.Create(W, lookAtPos)
         if not W or TweenDebounce or not IsCurrentRun() then return end
         local char = game.Players.LocalPlayer.Character
         local root = char and char:FindFirstChild("HumanoidRootPart")
@@ -1856,24 +1973,39 @@ local function mmb()
             end)
         end
 
+        local destCF
+        if typeof(lookAtPos) == "Vector3" then
+            local flatLook = Vector3.new(lookAtPos.X, targetPos.Y, lookAtPos.Z)
+            if (flatLook - targetPos).Magnitude > 0.1 then
+                destCF = CFrame.lookAt(targetPos, flatLook)
+            else
+                destCF = CFrame.new(targetPos)
+            end
+        else
+            destCF = CFrame.new(targetPos)
+        end
+
+        -- Khi đã ở gần mục tiêu (<= 4 studs), đặt thẳng vị trí & hướng nhìn, không tạo Tween gây giật xoay
+        if dist <= 4 then
+            if TweenInstance then
+                pcall(function() TweenInstance:Cancel() end)
+                TweenInstance = nil
+            end
+            root.CFrame = destCF
+            lastTweenTargetPos = targetPos
+            return
+        end
+
         -- Tránh hủy & tạo lại Tween liên tục nếu đang bay đúng hướng tới cùng mục tiêu
         if TweenInstance
             and TweenInstance.PlaybackState == Enum.PlaybackState.Playing
             and lastTweenTargetPos
-            and (lastTweenTargetPos - targetPos).Magnitude < 6 then
+            and (lastTweenTargetPos - targetPos).Magnitude < 4 then
             return
         end
 
         if TweenInstance then
             pcall(function() TweenInstance:Cancel() end)
-        end
-
-        local destCF = CFrame.new(targetPos)
-        if dist <= 4 then
-            root.CFrame = destCF
-            lastTweenTargetPos = targetPos
-            TweenInstance = nil
-            return
         end
 
         -- Tween bình thường ở tốc độ 220 (đã xóa reset tele)
@@ -1886,21 +2018,85 @@ local function mmb()
     local W = {}
     local a = game:GetService('Players')
     local h = {}
-    function GetAllBladeHits()
+    local defaultFastAttackParts = {"HumanoidRootPart", "UpperTorso", "Head", "ModelHitbox", "Torso"}
+    local function getFastAttackCfg()
+        local cfg = Config and Config.FastAttack
+        return {
+            enabled = (not cfg) or (cfg.Enabled ~= false),
+            interval = math.max((cfg and tonumber(cfg.Interval)) or 0.08, 0.03),
+            toolInterval = math.max((cfg and tonumber(cfg.ToolRemoteInterval)) or 0.2, 0.03),
+            range = (cfg and tonumber(cfg.Range)) or 65,
+            toolRange = (cfg and tonumber(cfg.ToolRemoteRange)) or 12,
+            move = (cfg and tonumber(cfg.Move)) or 1,
+            faceTarget = (not cfg) or (cfg.FaceTarget ~= false),
+            parts = (cfg and type(cfg.Parts) == "table" and #cfg.Parts > 0) and cfg.Parts or defaultFastAttackParts,
+        }
+    end
+
+    local function getTargetPart(model, partsList)
+        if not model or not model.Parent then return nil end
+        local hum = model:FindFirstChildOfClass("Humanoid")
+        if hum and hum.Health <= 0 then return nil end
+        for _, partName in ipairs(partsList) do
+            local p = model:FindFirstChild(partName)
+            if p and p:IsA("BasePart") then
+                return p
+            end
+        end
+        return model:FindFirstChildWhichIsA("BasePart")
+    end
+
+    local function getEquippedToolRemote()
+        local char = a.LocalPlayer and a.LocalPlayer.Character
+        if not char then return nil, nil end
+        local tool = char:FindFirstChildOfClass("Tool")
+        if not tool then return nil, nil end
+        for _, child in ipairs(tool:GetChildren()) do
+            if child:IsA("RemoteEvent") then
+                return tool, child
+            end
+        end
+        return tool, nil
+    end
+
+    local function findNearestEnemyPart(root, maxRange, partsList)
+        if not root then return nil end
+        local enemiesFolder = workspace:FindFirstChild("Enemies")
+        if not enemiesFolder then return nil end
+        local rootPos = root.Position
+        local nearestPart, nearestDist = nil, math.huge
+        for _, enemy in ipairs(enemiesFolder:GetChildren()) do
+            local part = getTargetPart(enemy, partsList)
+            if part then
+                local dist = (part.Position - rootPos).Magnitude
+                local effectiveRange = string.find(enemy.Name, "Tyrant of the Skies", 1, true) and math.max(maxRange, 30) or maxRange
+                if dist <= effectiveRange and dist < nearestDist then
+                    nearestPart, nearestDist = part, dist
+                end
+            end
+        end
+        return nearestPart
+    end
+
+    function GetAllBladeHits(customRange)
         local hits = {}
-        local char = game.Players.LocalPlayer.Character
+        local char = a.LocalPlayer and a.LocalPlayer.Character
         local root = char and char:FindFirstChild("HumanoidRootPart")
         if not root then return hits end
+        local cfg = getFastAttackCfg()
+        local maxRange = customRange or cfg.range
         local rootPos = root.Position
-        for _, enemy in ipairs(workspace.Enemies:GetChildren()) do
-            local hum = enemy:FindFirstChild('Humanoid')
-            local hrp = enemy:FindFirstChild('HumanoidRootPart')
-            if hum and hrp and hum.Health > 0 and (hrp.Position - rootPos).Magnitude <= 65 then
-                table.insert(hits, enemy)
+        local enemiesFolder = workspace:FindFirstChild("Enemies")
+        if not enemiesFolder then return hits end
+        for _, enemy in ipairs(enemiesFolder:GetChildren()) do
+            local part = getTargetPart(enemy, cfg.parts)
+            if part and (part.Position - rootPos).Magnitude <= maxRange then
+                table.insert(hits, {model = enemy, part = part})
             end
         end
         return hits
     end
+
     local registerAttackRE, registerHitRE = nil, nil
     pcall(function()
         local netMod = Services.ReplicatedStorage:WaitForChild("Modules", 5):WaitForChild("Net", 5)
@@ -1914,41 +2110,148 @@ local function mmb()
             registerHitRE = registerHitRE or netMod:FindFirstChild("RE/RegisterHit")
         end
     end)
-    function h:Attack()
-        local targets = GetAllBladeHits()
-        if #targets == 0 then return end
+
+    local faMoveCycle = 0
+    function h:AttackToolRemote(forceNoEnemy)
+        local cfg = getFastAttackCfg()
+        if not cfg.enabled then return false end
+        local char = a.LocalPlayer and a.LocalPlayer.Character
+        if not char then return false end
+        local root = char:FindFirstChild("HumanoidRootPart")
+        local _, toolRemote = getEquippedToolRemote()
+        if not root or not toolRemote then return false end
+
+        local targetPart = findNearestEnemyPart(root, cfg.toolRange, cfg.parts)
+        if not targetPart and not forceNoEnemy then
+            return false
+        end
+        if targetPart and cfg.faceTarget then
+            local lookTarget = Vector3.new(targetPart.Position.X, root.Position.Y, targetPart.Position.Z)
+            if (lookTarget - root.Position).Magnitude > 0.1 then
+                root.CFrame = CFrame.lookAt(root.Position, lookTarget)
+            end
+        end
+        local moveId
+        if cfg.move > 0 then
+            moveId = cfg.move
+        else
+            faMoveCycle = faMoveCycle % 5 + 1
+            moveId = faMoveCycle
+        end
+        local okFire = pcall(toolRemote.FireServer, toolRemote, moveId)
+        return okFire
+    end
+
+    function h:AttackNet()
+        local cfg = getFastAttackCfg()
+        if not cfg.enabled then return false end
+        local targets = GetAllBladeHits(cfg.range)
+        if #targets == 0 then return false end
         if registerAttackRE and registerHitRE then
             local payload = {[1] = nil, [2] = {}, [4] = "078da341"}
-            for _, enemy in ipairs(targets) do
-                local head = enemy:FindFirstChild("Head") or enemy:FindFirstChild("HumanoidRootPart")
-                local hrp = enemy:FindFirstChild("HumanoidRootPart")
-                if head and hrp then
+            for _, item in ipairs(targets) do
+                local enemy = item.model
+                local hitPart = item.part
+                local head = enemy:FindFirstChild("Head") or hitPart
+                if head and hitPart then
                     if not payload[1] then payload[1] = head end
-                    table.insert(payload[2], {[1] = enemy, [2] = hrp})
+                    table.insert(payload[2], {[1] = enemy, [2] = hitPart})
                 end
             end
             if payload[1] then
                 registerAttackRE:FireServer(0)
                 registerHitRE:FireServer(unpack(payload))
+                return true
             end
-        else
-            pcall(function()
-                Services.VirtualUser:CaptureController()
-                Services.VirtualUser:ClickButton1(Vector2.new(0, 0))
-            end)
+        end
+        return false
+    end
+
+    function h:Attack()
+        local didNet = h:AttackNet()
+        local didTool = h:AttackToolRemote(false)
+        if not didNet and not didTool then
+            local targets = GetAllBladeHits()
+            if #targets > 0 then
+                pcall(function()
+                    Services.VirtualUser:CaptureController()
+                    Services.VirtualUser:ClickButton1(Vector2.new(0, 0))
+                end)
+            end
         end
     end
+
     _G.FastAttackUntil = 0
-    task.spawn(function()
-        while task.wait(0.03) do
-            if not IsCurrentRun() then break end
-            if tick() <= (_G.FastAttackUntil or 0) then
-                pcall(function() h:Attack() end)
+    if type(_G.__fa_stop) == "function" then
+        pcall(_G.__fa_stop)
+    end
+    local faActive = true
+    local faHeartbeatConn = nil
+    local faNetAcc = 0
+    local faToolAcc = 0
+    _G.__fa_stop = function()
+        faActive = false
+        if faHeartbeatConn and faHeartbeatConn.Connected then
+            faHeartbeatConn:Disconnect()
+        end
+        faHeartbeatConn = nil
+    end
+
+    faHeartbeatConn = Services.RunService.Heartbeat:Connect(function(dt)
+        if not faActive or not IsCurrentRun() then
+            if type(_G.__fa_stop) == "function" then pcall(_G.__fa_stop) end
+            return
+        end
+        local cfg = getFastAttackCfg()
+        if not cfg.enabled then return end
+
+        local inCombatWindow = tick() <= (_G.FastAttackUntil or 0)
+        local clampedDt = math.min(dt, 0.25)
+
+        -- 1. Best config Tool RemoteEvent loop (chạy trực tiếp trên Heartbeat khi có quái trong range=12)
+        faToolAcc = faToolAcc + clampedDt
+        local toolStep = math.max(cfg.toolInterval, 0.03)
+        local toolRan = false
+        while faToolAcc >= toolStep do
+            faToolAcc = faToolAcc - toolStep
+            local okTool, resTool = pcall(function() return h:AttackToolRemote(false) end)
+            if okTool and resTool == true then
+                toolRan = true
             end
         end
+
+        -- 2. Net RegisterAttack/RegisterHit đa mục tiêu khi đang trong vòng đánh của CombatController
+        local netRan = false
+        if inCombatWindow then
+            faNetAcc = faNetAcc + clampedDt
+            local netStep = math.max(cfg.interval, 0.03)
+            while faNetAcc >= netStep do
+                faNetAcc = faNetAcc - netStep
+                local okNet, resNet = pcall(function() return h:AttackNet() end)
+                if okNet and resNet == true then
+                    netRan = true
+                end
+            end
+
+            if not netRan and not toolRan and not registerAttackRE then
+                local _, toolRem = getEquippedToolRemote()
+                if not toolRem and #GetAllBladeHits(cfg.range) > 0 then
+                    pcall(function()
+                        Services.VirtualUser:CaptureController()
+                        Services.VirtualUser:ClickButton1(Vector2.new(0, 0))
+                    end)
+                end
+            end
+        else
+            faNetAcc = 0
+        end
     end)
-    function W.Attack(target)
+
+    function W.Attack(selfOrTarget, maybeTarget)
         _G.FastAttackUntil = tick() + 0.35
+        if selfOrTarget == W and maybeTarget == nil then
+            pcall(function() h:AttackToolRemote(true) end)
+        end
     end
     CombatController = {GRAB = true, GRAB_DISTANCE = SeaIndex == 1 and 280 or 360, MAX_ATTACK_DURATION = 6, MAX_ATTACK_DURATION_2 = 60, LEVITATE_TIME = 0, CurrentIndex = 1}
     LastFound = os.time()
@@ -2057,8 +2360,8 @@ local function mmb()
                 local lastTickSec = os.time()
                 local lastMobHealth = nil
                 local isRaidBoss = string.find(tostring(MonResult.Name), "Tyrant of the Skies", 1, true) ~= nil
-                local flyHeight = isRaidBoss and 26 or 20
-                local orbitRadius = isRaidBoss and 15 or 12
+                local flyHeight = isRaidBoss and 20 or 7
+                local orbitRadius = isRaidBoss and 10 or 5
                 FunctionsHandler.LocalPlayerController.Methods.EquipTool:Call("Melee")
 
                 while task.wait(0.03) do
@@ -2075,7 +2378,7 @@ local function mmb()
                         totalStuckSec = 0
                     end
                     local mobPos = p.Position
-                    TweenController.Create(CaculateCircreDirection(p.CFrame, orbitRadius) + Vector3.new(0, flyHeight, 0))
+                    TweenController.Create(CaculateCircreDirection(p.CFrame, orbitRadius) + Vector3.new(0, flyHeight, 0), mobPos)
                     local distToMob = CaculateDistance(mobPos)
                     if distToMob < 150 then
                         y = D and D()
@@ -2207,6 +2510,37 @@ local function mmb()
             assert(not (X and h > X), "timed out")
         end
     end
+    function NormalizeMobName(str)
+        local s = tostring(str or "")
+        s = s:gsub("<[^>]->", "")
+        s = s:lower()
+        s = s:gsub("mil%.%s*", "military ")
+        s = s:gsub("possessed", "posessed")
+        s = s:gsub("[%-%._]", " ")
+        s = s:gsub("%s+", " "):gsub("^%s+", ""):gsub("%s+$", "")
+        -- Chuẩn hóa số nhiều tiếng Anh trong tên quái Blox Fruits (spies->spy, mummies->mummy, mercenaries->mercenary, thieves->thief)
+        s = s:gsub("ies$", "y")
+        s = s:gsub("ves$", "f")
+        s = s:gsub("([^s])s$", "%1")
+        return s
+    end
+    function IsQuestMatchingMob(claimedName, claimedTitle, mobName, questMobDisplay)
+        if not claimedName then return false end
+        local cNorm = NormalizeMobName(claimedName)
+        local tNorm = NormalizeMobName(claimedTitle)
+        local mNorm = NormalizeMobName(mobName)
+        local yNorm = NormalizeMobName(questMobDisplay)
+        if cNorm ~= "" and (cNorm == mNorm or (yNorm ~= "" and cNorm == yNorm)) then
+            return true
+        end
+        if mNorm ~= "" and (string.find(cNorm, mNorm, 1, true) or string.find(tNorm, mNorm, 1, true)) then
+            return true
+        end
+        if yNorm ~= "" and (string.find(cNorm, yNorm, 1, true) or string.find(tNorm, yNorm, 1, true)) then
+            return true
+        end
+        return false
+    end
     function GetCurrentClaimQuest(h)
         local ok, resultName, resultTitle = pcall(function()
             local pg = game.Players.LocalPlayer and game.Players.LocalPlayer:FindFirstChild("PlayerGui")
@@ -2221,25 +2555,96 @@ local function mmb()
             if qTitle then
                 titleObj = qTitle:FindFirstChild("Title")
             end
+            if not (titleObj and titleObj:IsA("TextLabel") and tostring(titleObj.Text or "") ~= "") then
+                titleObj = nil
+                for _, desc in ipairs(questGui:GetDescendants()) do
+                    if desc:IsA("TextLabel") and desc.Visible then
+                        local txt = tostring(desc.Text or "")
+                        if string.find(txt, "Defeat", 1, true) or string.find(txt, "%(%d+/%d+%)") then
+                            titleObj = desc
+                            break
+                        end
+                    end
+                end
+            end
             if not titleObj then
-                titleObj = questGui:FindFirstChild("Title", true)
-            end
-            if not titleObj or not titleObj:IsA("TextLabel") then
                 return false, ""
             end
-            local titleText = tostring(titleObj.Text or "")
-            if titleText == "" then
+            local rawTitle = tostring(titleObj.Text or "")
+            local cleanTitle = rawTitle:gsub("<[^>]->", "")
+            if cleanTitle == "" then
                 return false, ""
             end
-            local parsed = titleText:gsub("%s*Defeat%s*(%d*)%s*(.-)%s*%b()", "%2")
+            local parsed = cleanTitle:gsub("%s*Defeat%s*(%d*)%s*(.-)%s*%b()", "%2")
             parsed = parsed:gsub("^%s+", ""):gsub("%s+$", "")
-            parsed = string.gsub(parsed, "Military ", "Mil. ")
-            return parsed, titleText
+            parsed = string.gsub(parsed, "Mil%. ", "Military ")
+            return parsed, cleanTitle
         end)
         if not ok then
             return false, ""
         end
         return resultName, resultTitle
+    end
+    -- Bay sát NPC (giữ noclip, không để tường đẩy văng) rồi gọi StartQuest + xác nhận nhận thành công
+    function ClaimQuestAt(questId, questNum, npcCFrame, npcName, mobName, taskLabel)
+        if not questId then return false end
+        local targetCF = npcCFrame
+        if not targetCF and npcName then
+            local npcInst = ScriptStorage.NPCs[npcName]
+            if npcInst then
+                pcall(function()
+                    local hrp = npcInst:FindFirstChild("HumanoidRootPart")
+                    targetCF = (hrp and hrp.CFrame) or npcInst:GetPivot()
+                end)
+            end
+        end
+        if not targetCF then
+            targetCF = J:FindLiveQuestNpcCFrame(nil, mobName, npcName)
+        end
+        if not targetCF then return false end
+
+        if taskLabel then SetTask("MainTask", taskLabel) end
+
+        local travelStart = os.time()
+        local lastNpcScan = 0
+        while CaculateDistance(targetCF) > 8 and IsCurrentRun() and (os.time() - travelStart) < 60 do
+            if not J.NpcFromGuide and (tick() - lastNpcScan) >= 1.5 then
+                lastNpcScan = tick()
+                local updatedCF = J:FindLiveQuestNpcCFrame(targetCF, mobName, npcName)
+                if updatedCF and (updatedCF.Position - targetCF.Position).Magnitude > 4 then
+                    targetCF = updatedCF
+                end
+            end
+            TweenController.Create(targetCF + Vector3.new(0, 1.5, 2))
+            task.wait(0.1)
+        end
+
+        if not IsCurrentRun() then return false end
+        if CaculateDistance(targetCF) > 20 then
+            return false
+        end
+
+        -- Hủy Tween nhưng GIỮ noclip + giữ vị trí ngay trước mặt NPC để không bị tường đẩy văng khi gọi StartQuest
+        if TweenInstance then
+            pcall(function() TweenInstance:Cancel() end)
+            TweenInstance = nil
+        end
+        local char = LocalPlayer and LocalPlayer.Character
+        local root = char and char:FindFirstChild("HumanoidRootPart")
+        if root then
+            local standPos = targetCF.Position + Vector3.new(0, 1.5, 2)
+            root.CFrame = CFrame.lookAt(standPos, Vector3.new(targetCF.Position.X, standPos.Y, targetCF.Position.Z))
+        end
+        task.wait(0.15)
+
+        pcall(function() J.StartQuest(questId, questNum or 1) end)
+
+        local waitStart = tick()
+        repeat
+            task.wait(0.08)
+        until GetCurrentClaimQuest() or (tick() - waitStart) > 1.5
+
+        return GetCurrentClaimQuest() ~= false
     end
     FunctionsHandler.LocalPlayerController.Register()
     FunctionsHandler.ExpRedeem:Register()
@@ -2333,21 +2738,24 @@ local function mmb()
                 end
                 SetTask("MainTask", "Material Farming | Godhuman | " .. w .. " | In Progress")
                 if X >= D[4][3] then
-                    local w, y = GetCurrentClaimQuest()
-                    if w then
-                        if not string.find(y, D[3][1]) and (not D[3][2] or not string.find(y, D[3][2])) then J.AbandonQuest()
-                        else CombatController.Attack(D[3]); return end
-                    else
-                        local w = ScriptStorage.NPCs[D[4][4]]
-                        w = w and w:GetModelCFrame()
-                        if w then
-                            TweenController.Create(w + Vector3.new(0, 5, 3))
-                            if CaculateDistance(w) < 10 then task.wait(1)
-                            else return end
+                    local claimedMat, titleMat = GetCurrentClaimQuest()
+                    if claimedMat then
+                        local matchMat = IsQuestMatchingMob(claimedMat, titleMat, D[3][1])
+                            or (D[3][2] and IsQuestMatchingMob(claimedMat, titleMat, D[3][2]))
+                        if not matchMat then
+                            J.AbandonQuest()
+                            task.wait(0.2)
                         else
-                            Report("NPC " .. tostring(D[4][4]) .. " not found")
+                            CombatController.Attack(D[3])
+                            return
                         end
-                        J.StartQuest(D[4][1], D[4][2])
+                    else
+                        local matNpcCF = J:FindLiveQuestNpcCFrame(nil, D[3][1], D[4][4])
+                        if matNpcCF then
+                            ClaimQuestAt(D[4][1], D[4][2], matNpcCF, D[4][4], D[3][1], "Material Farming | Godhuman | " .. w .. " | Claiming Quest")
+                        else
+                            CombatController.Attack(D[3])
+                        end
                         return
                     end
                 end
@@ -2384,22 +2792,22 @@ local function mmb()
             and (not IsFireEssenceGave or ScriptStorage.PlayerData.Beli < 5000000 or ScriptStorage.PlayerData.Fragments < 5000)
             and (ScriptStorage.Backpack.Bones or {Count = 0}).Count < 500 then
             SetTask('MainTask', "Resource Farming | Bones | Fire Essence / Godhuman")
-            CurrentClaimQuest3 = GetCurrentClaimQuest(true)
-            if CurrentClaimQuest3 then
-                if not string.find(CurrentClaimQuest3, 'Demonic') then J.AbandonQuest(); return
-                else CombatController.Attack({'Reborn Skeleton', "Living Zombie", "Demonic Soul", 'Posessed Mummy'}); return end
-            else
-                print("StartQuest", CurrentClaimQuest3)
-                local X = ScriptStorage.NPCs["Haunted Castle Quest Giver 2"]
-                X = X and X:GetModelCFrame()
-                if X then
-                    TweenController.Create(X + Vector3.new(0, 5, 3))
-                    if CaculateDistance(X) < 20 then task.wait(1)
-                    else return end
+            local claimedBones, titleBones = GetCurrentClaimQuest()
+            if claimedBones then
+                if not IsQuestMatchingMob(claimedBones, titleBones, "Demonic Soul") then
+                    J.AbandonQuest()
+                    task.wait(0.2)
+                    return
                 else
-                    Report("NPC HauntedQuest2 not found")
+                    CombatController.Attack({'Reborn Skeleton', "Living Zombie", "Demonic Soul", 'Posessed Mummy'})
+                    return
                 end
-                J.StartQuest('HauntedQuest2', 1)
+            else
+                local hauntedNpcCF = CFrame.new(-9516, 172, 6078)
+                local okClaim = ClaimQuestAt('HauntedQuest2', 1, hauntedNpcCF, "Haunted Castle Quest Giver 2", "Demonic Soul", "Resource Farming | Bones | Claiming Quest")
+                if not okClaim then
+                    CombatController.Attack({'Reborn Skeleton', "Living Zombie", "Demonic Soul", 'Posessed Mummy'})
+                end
                 return
             end
         end
@@ -2424,17 +2832,14 @@ local function mmb()
             if claimedName then
                 HadActiveQuest = true
                 QuestClaimFailCount = 0
-                local cNorm = tostring(claimedName):lower():gsub("s$", ""):gsub("^%s+", ""):gsub("%s+$", "")
-                local yNorm = tostring(questMobDisplay or ""):lower():gsub("s$", ""):gsub("^%s+", ""):gsub("%s+$", "")
-                local mNorm = tostring(mobName or ""):lower():gsub("s$", ""):gsub("^%s+", ""):gsub("%s+$", "")
-                local tNorm = tostring(claimedTitle or ""):lower()
-                local isMatch = (cNorm == yNorm) or (cNorm == mNorm) or string.find(tNorm, mNorm, 1, true) or string.find(tNorm, yNorm, 1, true)
-                if not isMatch then
+                if not IsQuestMatchingMob(claimedName, claimedTitle, mobName, questMobDisplay) then
                     HadActiveQuest = false
-                    return J.AbandonQuest()
+                    J.AbandonQuest()
+                    task.wait(0.25)
+                    return
                 end
             else
-                -- Nếu nhận quest thất bại nhiều lần liên tiếp, đánh quái trực tiếp 20s rồi mới thử nhận lại (không kẹt spam StartQuest)
+                -- Nếu nhận quest thất bại 3 lần liên tiếp: đánh quái trực tiếp 20s rồi làm mới GuideModule & thử nhận lại
                 if (QuestClaimFailCount or 0) >= 3 and (os.time() - (LastQuestDirectFallback or 0)) < 20 then
                     SetTask("MainTask", "Level Farming | " .. mobName .. " | Direct Farm (Retry Quest)")
                     CombatController.Attack(mobName)
@@ -2442,66 +2847,41 @@ local function mmb()
                 end
                 if (QuestClaimFailCount or 0) >= 3 then
                     QuestClaimFailCount = 0
+                    J:RefreshQuest()
+                    mobName, npcCFrame, questId, questNum, questMobDisplay = J:GetCurrentQuest()
+                    if not mobName then return end
                 end
 
-                local liveNpcCF = J:FindLiveQuestNpcCFrame(npcCFrame)
-                if liveNpcCF then
-                    npcCFrame = liveNpcCF
-                    J.CurrentNpc = liveNpcCF
-                end
+                local candidates = J:FindCandidateQuestNpcs(npcCFrame, mobName)
+                local failIdx = (QuestClaimFailCount or 0) + 1
+                local chosenNpcCF = candidates[math.min(failIdx, #candidates)] or npcCFrame
 
-                if npcCFrame then
-                    SetTask("MainTask", "Level Farming | " .. mobName .. " | Claiming Quest")
-                    local travelStart = os.time()
-                    while CaculateDistance(npcCFrame) > 12 and IsCurrentRun() and (os.time() - travelStart) < 60 do
-                        if (os.time() - travelStart) % 2 == 0 then
-                            local updatedCF = J:FindLiveQuestNpcCFrame(npcCFrame)
-                            if updatedCF then
-                                npcCFrame = updatedCF
-                                J.CurrentNpc = updatedCF
-                            end
-                        end
-                        TweenController.Create(npcCFrame + Vector3.new(0, 2, 2))
-                        task.wait(0.1)
+                if chosenNpcCF then
+                    -- Lần thử 2: xóa quest ẩn (nếu có) trước khi nhận lại
+                    if (QuestClaimFailCount or 0) == 1 then
+                        J.AbandonQuest()
+                        task.wait(0.25)
                     end
-                    -- Sau khi bay tới gần đảo, kiểm tra lại 1 lần nữa để bắt đúng tọa độ NPC vừa stream vào workspace.NPCs
-                    local snappedCF = J:FindLiveQuestNpcCFrame(npcCFrame)
-                    if snappedCF and CaculateDistance(snappedCF) > 12 then
-                        npcCFrame = snappedCF
-                        J.CurrentNpc = snappedCF
-                        local snapStart = os.time()
-                        while CaculateDistance(npcCFrame) > 10 and IsCurrentRun() and (os.time() - snapStart) < 15 do
-                            TweenController.Create(npcCFrame + Vector3.new(0, 2, 2))
-                            task.wait(0.1)
-                        end
-                    end
-
-                    if CaculateDistance(npcCFrame) <= 25 then
-                        TweenController.Stop()
-                        task.wait(0.12)
+                    local okClaim = ClaimQuestAt(
+                        questId,
+                        questNum,
+                        chosenNpcCF,
+                        J.CurrentNpcName,
+                        mobName,
+                        "Level Farming | " .. mobName .. " | Claiming Quest"
+                    )
+                    if okClaim then
                         LevelFarmTTL = 0
-                        if (QuestClaimFailCount or 0) == 2 then
-                            J.AbandonQuest()
-                            task.wait(0.25)
-                        end
-                        pcall(function() J.StartQuest(questId, questNum) end)
-                        local waitStart = tick()
-                        repeat
-                            task.wait(0.08)
-                        until GetCurrentClaimQuest() or (tick() - waitStart) > 1.2
-                        if GetCurrentClaimQuest() then
-                            HadActiveQuest = true
-                            QuestClaimFailCount = 0
-                        else
-                            QuestClaimFailCount = (QuestClaimFailCount or 0) + 1
-                            if QuestClaimFailCount >= 3 then
-                                LastQuestDirectFallback = os.time()
-                                SetTask("MainTask", "Level Farming | " .. mobName .. " | Quest Rejected -> Direct Farm")
-                                CombatController.Attack(mobName)
-                            end
-                            return
-                        end
+                        HadActiveQuest = true
+                        QuestClaimFailCount = 0
+                        J.CurrentNpc = chosenNpcCF
                     else
+                        QuestClaimFailCount = (QuestClaimFailCount or 0) + 1
+                        if QuestClaimFailCount >= 3 then
+                            LastQuestDirectFallback = os.time()
+                            SetTask("MainTask", "Level Farming | " .. mobName .. " | Quest Rejected -> Direct Farm")
+                            CombatController.Attack(mobName)
+                        end
                         return
                     end
                 else
@@ -2752,10 +3132,14 @@ local function mmb()
             SetTask("MainTask", 'Auto Bartilo Quest - Defeating 50x Swan Pirate')
             local h, X = J:GetCurrentClaimQuest()
             if h then
-                if not string.find(X, '50') then J.AbandonQuest()
-                else CombatController.Attack("Swan Pirate") end
+                if not string.find(tostring(X or ""), '50', 1, true) then
+                    J.AbandonQuest()
+                    task.wait(0.2)
+                else
+                    CombatController.Attack("Swan Pirate")
+                end
             else
-                J.StartQuest('BartiloQuest', 1)
+                ClaimQuestAt('BartiloQuest', 1, CFrame.new(-456, 73, 299), "Bartilo", "Swan Pirate", "Auto Bartilo Quest - Claiming Quest")
             end
         elseif k == 2 then
             SetTask('MainTask', "Auto Bartilo Quest - Defeating Jeremy")
@@ -3642,6 +4026,7 @@ local function mmb()
     while task.wait(0.05) do
         if not IsCurrentRun() then
             TweenController.Stop()
+            if type(_G.__fa_stop) == "function" then pcall(_G.__fa_stop) end
             pcall(function() game:GetService("RunService"):Set3dRenderingEnabled(true) end)
             break
         end
