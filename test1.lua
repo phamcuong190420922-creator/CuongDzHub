@@ -142,7 +142,7 @@ if type(getgenv().Config) ~= "table" then
 		GravityTP = true,
 		infRange = false,
 		ResetCD = false,
-		["Hop API"] = true,
+		["Hop API"] = false,
 		EquipItem = "Pilot Helmet",
 		AutoOptimizeSpeed = true,
 		BlingDistance = 60,
@@ -176,10 +176,10 @@ if type(getgenv().Config) ~= "table" then
 		avoidRace = { Enabled = false, Race = { [1] = "Shark" } },
 		SinglePlayer = { Enabled = false, TargetName = "" },
 		SkipIfUse = {
-			["Kitsune-Kitsune"] = true,
-			["Buddha-Buddha"] = true,
-			["Yeti-Yeti"] = true,
-			["Gas-Gas"] = true,
+			["Kitsune-Kitsune"] = false,
+			["Buddha-Buddha"] = false,
+			["Yeti-Yeti"] = false,
+			["Gas-Gas"] = false,
 		},
 		HideUI = true,
 		BoostFps = false,
@@ -243,7 +243,7 @@ if type(getgenv().Config) ~= "table" then
 		},
 		Gun = {
 			Enable = true,
-			GunMode = false,
+			GunMode = true,
 			Z = {
 				Enable = true,
 				HoldTime = 0,
@@ -280,7 +280,7 @@ if type(getgenv().Config) ~= "table" then
 				CountInterval = 0.005,
 			},
 			C = {
-				Enable = false,
+				Enable = true,
 				HoldTime = 0,
 				DelayChange = 0,
 				Priority = 10,
