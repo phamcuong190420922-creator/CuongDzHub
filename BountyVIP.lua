@@ -1,46 +1,4 @@
-getgenv().Config = getgenv().Config or (type(getgenv().config) == "table" and next(getgenv().config) and getgenv().config) or {
-    SelectTeam = "Pirates",
-    Mode = "Skill",
-    Region = "Singapore",
-    TweenSpeed = 220,
-    LowHp = 4000,
-    UseM1 = true,
-    UseM1Gun = false,
-    InstallTpGravity = true,
-    AutoDodge = true,
-    AutoV3 = true,
-    AutoV4 = true,
-    AutoHop = true,
-    BoostFPS = true,
-    -- AnimeImage = "rbxassetid://ID_ANH_CUA_BAN", -- Bỏ comment nếu muốn thay ảnh nhân vật riêng
-    -- ToggleUIKey = Enum.KeyCode.RightShift,      -- Phím bật/tắt nhanh UI trên PC
-    Skills = {
-        Melee = {
-            Enable = true,
-            Z = { Enable = true, HoldTime = 0.06, Priority = 1 },
-            X = { Enable = true, HoldTime = 0.06, Priority = 4 },
-            C = { Enable = true, HoldTime = 0.06, Priority = 2 },
-        },
-        Fruit = {
-            Enable = true,
-            Z = { Enable = true, HoldTime = 0.06, Priority = 3 },
-            X = { Enable = true, HoldTime = 0.06, Priority = 5 },
-            C = { Enable = true, HoldTime = 0.06, Priority = 6 },
-            V = { Enable = true, HoldTime = 0.06, Priority = 7 },
-            F = { Enable = false, HoldTime = 0.06, Priority = 10 },
-        },
-        Sword = {
-            Enable = true,
-            Z = { Enable = true, HoldTime = 0.06, Priority = 8 },
-            X = { Enable = true, HoldTime = 0.06, Priority = 9 },
-        },
-        Gun = {
-            Enable = false,
-            Z = { Enable = true, HoldTime = 0.06, Priority = 11 },
-            X = { Enable = true, HoldTime = 0.06, Priority = 12 },
-        },
-    },
-};
+getgenv().config = {}
 (function()
 local env = getgenv()
 local config = env.Config
@@ -3351,7 +3309,8 @@ return function(player, storage, state)
             tag.Parent=visual
             label=Instance.new("TextLabel")
             label.Size,label.BackgroundTransparency,label.TextSize=UDim2.fromScale(1,1),1,13
-            label.Font,label.TextColor3,label.TextStrokeTransparency=Enum.Font.Code,Color3.fromRGB(80,220,255),0.3
+            label.Font,label.TextColor3,label.TextStrokeTransparency=Enum.Font.Code,Color3.fromRGB(186,230,253),0.15
+            label.TextStrokeColor3=Color3.fromRGB(15,23,42)
             label.Parent=tag
             glow=Instance.new("Highlight")
             glow.DepthMode,glow.FillTransparency,glow.OutlineTransparency=Enum.HighlightDepthMode.AlwaysOnTop,0.7,0
@@ -3954,8 +3913,8 @@ return function(player,state,config,sea)
         return name:sub(1,visible).."****"
     end
     local function payload(fields)
-        return {username="Trash Hub Webhook",allowed_mentions={parse={}},
-            embeds={{title="Trash Hub Webhook",color=16753920,fields=fields}}}
+        return {username="luv5849 Webhook",allowed_mentions={parse={}},
+            embeds={{title="luv5849 Webhook",color=15594751,fields=fields}}}
     end
     local function notifications()
         local pg=player:FindFirstChild("PlayerGui")
@@ -4812,10 +4771,14 @@ return function(player,state,positionOf)
     local gui=make("ScreenGui",player:FindFirstChildOfClass("PlayerGui"),{Name="AutoBountyTargetESP",ResetOnSpawn=false,IgnoreGuiInset=true,DisplayOrder=99,Enabled=false})
     local badge=make("Frame",gui,{Name="TargetHP",AnchorPoint=Vector2.new(0.5,1),Size=UDim2.fromOffset(230,28),BackgroundTransparency=1})
     local label=make("TextLabel",badge,{Size=UDim2.new(1,0,0,19),BackgroundTransparency=1,Font=Enum.Font.Code,TextSize=11,TextScaled=true,
-        TextColor3=Color3.fromRGB(255,255,255),TextStrokeTransparency=0.2})
+        TextColor3=Color3.fromRGB(248,250,252),TextStrokeTransparency=0.15,TextStrokeColor3=Color3.fromRGB(15,23,42)})
     make("UITextSizeConstraint",label,{MinTextSize=1,MaxTextSize=11})
-    local bar=make("Frame",badge,{Position=UDim2.fromOffset(0,22),Size=UDim2.new(1,0,0,5),BackgroundColor3=Color3.fromRGB(45,45,45),BorderSizePixel=0})
-    local fill=make("Frame",bar,{Name="Health",Size=UDim2.fromScale(1,1),BackgroundColor3=Color3.fromRGB(70,220,100),BorderSizePixel=0})
+    local bar=make("Frame",badge,{Position=UDim2.fromOffset(0,22),Size=UDim2.new(1,0,0,5),BackgroundColor3=Color3.fromRGB(15,23,42),BackgroundTransparency=0.25,BorderSizePixel=0})
+    make("UIStroke",bar,{Color=Color3.fromRGB(224,242,254),Transparency=0.25,Thickness=1})
+    make("UICorner",bar,{CornerRadius=UDim.new(1,0)})
+    local fill=make("Frame",bar,{Name="Health",Size=UDim2.fromScale(1,1),BackgroundColor3=Color3.fromRGB(56,189,248),BorderSizePixel=0})
+    make("UICorner",fill,{CornerRadius=UDim.new(1,0)})
+    make("UIGradient",fill,{Color=ColorSequence.new({ColorSequenceKeypoint.new(0,Color3.fromRGB(224,242,254)),ColorSequenceKeypoint.new(0.5,Color3.fromRGB(56,189,248)),ColorSequenceKeypoint.new(1,Color3.fromRGB(14,165,233))})})
     local function finite(value) return type(value) == "number" and value == value and math.abs(value) < math.huge end
     function api:Stop()
         if stopped then return end
@@ -5120,1272 +5083,575 @@ local startup = createStartup(team, config, createCombo, makeSkillState)
 env.AutoBounty = startup
 return startup
 end)()
--- ═══════════════════════════════════════════════════════════════════════════
--- WHITE MONARCH // FROST CYBER-ANIME HUD (PURE WHITE EDITION + TARGET DIST)
--- Phím tắt bật/tắt nhanh: RightShift (hoặc bấm nút nổi góc trái màn hình)
--- Tùy chọn ảnh nhân vật riêng: getgenv().AnimeImage = "rbxassetid://ID_ANH"
--- ═══════════════════════════════════════════════════════════════════════════
-local env = getgenv()
-local Players = game:GetService("Players")
-local TweenService = game:GetService("TweenService")
-local RunService = game:GetService("RunService")
-local world = game:GetService("Workspace")
-local input = game:GetService("UserInputService")
-local player = Players.LocalPlayer
-
+local env=getgenv()
+local player=game:GetService("Players").LocalPlayer
+local world,input=game:GetService("Workspace"),game:GetService("UserInputService")
+local tweenService=game:GetService("TweenService")
 local parent
-if type(gethui) == "function" then
-    local ok, value = pcall(gethui)
-    if ok then parent = value end
-end
-parent = parent or (player and player:WaitForChild("PlayerGui", 5))
+if type(gethui) == "function" then local ok,value=pcall(gethui);if ok then parent=value end end
+parent=parent or player and player:WaitForChild("PlayerGui",5)
 if not parent then return end
-
-for _, old in pairs({env.AutoBountyTestUI, _G.TrashHubInstance}) do
-    if type(old) == "table" and type(old.Destroy) == "function" then
-        pcall(old.Destroy, old)
-    end
+for _,old in pairs({env.AutoBountyTestUI,_G.luv5849Instance}) do
+    if type(old) == "table" and type(old.Destroy) == "function" then pcall(old.Destroy,old) end
 end
-local oldGui = parent:FindFirstChild("TrashHubUI")
-if oldGui then oldGui:Destroy() end
-
--- Bảng màu Pure White Frost x Cyber Jewel (Nền trắng sáng tinh khiết, chữ đậm siêu nét)
-local colors = {
-    Bg         = Color3.fromRGB(246, 249, 255),
-    BgBright   = Color3.fromRGB(255, 255, 255),
-    BgSoft     = Color3.fromRGB(235, 241, 252),
-    Card       = Color3.fromRGB(255, 255, 255),
-    CardLow    = Color3.fromRGB(241, 246, 255),
-    DebugBg    = Color3.fromRGB(245, 248, 255),
-    DebugCard  = Color3.fromRGB(255, 255, 255),
-    DebugBar   = Color3.fromRGB(233, 240, 252),
-    BorderSoft = Color3.fromRGB(196, 210, 236),
-    Ink        = Color3.fromRGB(16, 24, 48),
-    SubInk     = Color3.fromRGB(76, 92, 126),
-    Crimson    = Color3.fromRGB(225, 29, 72),
-    Violet     = Color3.fromRGB(124, 58, 237),
-    Cyan       = Color3.fromRGB(0, 148, 214),
-    CyanGlow   = Color3.fromRGB(14, 192, 245),
-    Gold       = Color3.fromRGB(208, 114, 0),
-    Green      = Color3.fromRGB(5, 150, 105),
-    Red        = Color3.fromRGB(220, 38, 38),
-    Muted      = Color3.fromRGB(110, 124, 154),
-    PureWhite  = Color3.fromRGB(255, 255, 255),
+local old=parent:FindFirstChild("luv5849UI")
+if old then old:Destroy() end
+-- Tuỳ chọn ảnh nền Kirito trắng (điền ID Roblox vào env.Config.KiritoImage hoặc DEFAULT_KIRITO_IMAGE)
+local DEFAULT_KIRITO_IMAGE=""
+local function normalizeAssetId(raw)
+    if type(raw) == "number" then return "rbxassetid://"..tostring(math.floor(raw)) end
+    if type(raw) ~= "string" then return "" end
+    local trimmed=raw:match("^%s*(.-)%s*$")
+    if trimmed == "" then return "" end
+    if trimmed:match("^%d+$") then return "rbxassetid://"..trimmed end
+    if trimmed:match("^rbxassetid://") or trimmed:match("^rbxthumb://") or trimmed:match("^https?://") then return trimmed end
+    return ""
+end
+local kiritoAsset=normalizeAssetId((type(env.Config) == "table" and env.Config.KiritoImage) or DEFAULT_KIRITO_IMAGE)
+-- Bảng màu Anime Kirito Trắng (SAO Frost Pearl & Dual-Blade Ice)
+local colors={
+    Bg=Color3.fromRGB(248,251,255),
+    BgSoft=Color3.fromRGB(234,243,254),
+    Card=Color3.fromRGB(255,255,255),
+    Border=Color3.fromRGB(190,210,234),
+    Ice=Color3.fromRGB(56,189,248),
+    IceDeep=Color3.fromRGB(2,132,199),
+    IcePale=Color3.fromRGB(224,242,254),
+    Silver=Color3.fromRGB(148,163,184),
+    Ink=Color3.fromRGB(15,23,42),
+    Muted=Color3.fromRGB(71,85,105),
+    MutedLight=Color3.fromRGB(100,116,139),
+    Gold=Color3.fromRGB(217,119,6),
+    Green=Color3.fromRGB(5,150,105),
+    Red=Color3.fromRGB(225,29,72),
+    White=Color3.fromRGB(255,255,255),
+    BlackBlade=Color3.fromRGB(24,30,46),
 }
-
-local function create(class, props, targetParent)
-    local object = Instance.new(class)
-    if class == "TextLabel" or class == "TextButton" or class == "TextBox" or class == "ScreenGui" then
-        object.AutoLocalize = false
-    end
-    for key, val in pairs(props) do
-        object[key] = val
-    end
-    object.Parent = targetParent
-    return object
+local function create(class,props,target)
+    local object=Instance.new(class)
+    if class == "TextLabel" or class == "TextButton" or class == "TextBox" or class == "ScreenGui" then object.AutoLocalize=false end
+    for key,value in pairs(props) do object[key]=value end
+    object.Parent=target;return object
 end
-
-local function corner(targetParent, radius)
-    return create("UICorner", {CornerRadius = UDim.new(0, radius)}, targetParent)
+local function corner(target,radius) create("UICorner",{CornerRadius=UDim.new(0,radius)},target) end
+local function stroke(target,color,transparency,thickness)
+    return create("UIStroke",{
+        Color=color or colors.Border,
+        Transparency=transparency or 0.3,
+        Thickness=thickness or 1.2,
+        ApplyStrokeMode=Enum.ApplyStrokeMode.Border,
+    },target)
 end
-
-local function stroke(targetParent, color, transparency, thickness)
-    return create("UIStroke", {
-        Color = color or colors.BorderSoft,
-        Transparency = transparency or 0.2,
-        Thickness = thickness or 1.4,
-        ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-    }, targetParent)
+local function tween(object,info,props)
+    local ok,t=pcall(tweenService.Create,tweenService,object,info,props)
+    if ok and t then t:Play();return t end
 end
-
--- Dải viền Prism Cyber xoay trên nền trắng
-local animeBorderSeq = ColorSequence.new({
-    ColorSequenceKeypoint.new(0.00, colors.CyanGlow),
-    ColorSequenceKeypoint.new(0.26, colors.PureWhite),
-    ColorSequenceKeypoint.new(0.52, colors.Violet),
-    ColorSequenceKeypoint.new(0.78, colors.Crimson),
-    ColorSequenceKeypoint.new(1.00, colors.CyanGlow),
-})
-
-local gui = create("ScreenGui", {
-    Name = "TrashHubUI",
-    ResetOnSpawn = false,
-    IgnoreGuiInset = false,
-    DisplayOrder = 100,
-    ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
-}, parent)
-
--- ═══════════════════════════════════════════════════════════════════════════
--- NÚT NỔI BẬT / TẮT UI (FROST WHITE EMBLEM - SÁNG TRẮNG, KÉO THẢ ĐƯỢC)
--- ═══════════════════════════════════════════════════════════════════════════
-local toggleBtn = create("TextButton", {
-    Name = "AnimeToggleUI",
-    Text = "",
-    AutoButtonColor = false,
-    Size = UDim2.fromOffset(144, 40),
-    Position = UDim2.fromOffset(16, 16),
-    BackgroundColor3 = colors.PureWhite,
-    BackgroundTransparency = 0.04,
-    BorderSizePixel = 0,
-    Active = true,
-    ZIndex = 50,
-}, gui)
-corner(toggleBtn, 11)
-create("UIGradient", {
-    Rotation = 25,
-    Color = ColorSequence.new({
-        ColorSequenceKeypoint.new(0.0, Color3.fromRGB(255, 255, 255)),
-        ColorSequenceKeypoint.new(0.55, Color3.fromRGB(240, 246, 255)),
-        ColorSequenceKeypoint.new(1.0, Color3.fromRGB(246, 238, 255)),
+local gui=create("ScreenGui",{Name="luv5849UI",ResetOnSpawn=false,DisplayOrder=100,ZIndexBehavior=Enum.ZIndexBehavior.Sibling},parent)
+local HUD_W,HUD_H_OPEN,HUD_H_MIN=610,118,48
+local hud=create("CanvasGroup",{
+    Name="HUD",
+    Size=UDim2.fromOffset(HUD_W,HUD_H_OPEN),
+    AnchorPoint=Vector2.new(0.5,0),
+    Position=UDim2.new(0.5,0,0,16),
+    BackgroundColor3=colors.Bg,
+    BackgroundTransparency=0.07,
+    BorderSizePixel=0,
+    Active=true,
+},gui)
+corner(hud,16)
+stroke(hud,colors.Border,0.18,1.5)
+local scale=create("UIScale",{},hud)
+-- Lớp nền Gradient trắng băng tuyết
+local bgLayer=create("Frame",{Name="BgLayer",Size=UDim2.fromScale(1,1),BackgroundColor3=colors.White,BorderSizePixel=0,ZIndex=0},hud)
+create("UIGradient",{
+    Rotation=135,
+    Color=ColorSequence.new({
+        ColorSequenceKeypoint.new(0,Color3.fromRGB(255,255,255)),
+        ColorSequenceKeypoint.new(0.55,Color3.fromRGB(241,247,255)),
+        ColorSequenceKeypoint.new(1,Color3.fromRGB(224,238,254)),
     }),
-}, toggleBtn)
-local toggleStroke = stroke(toggleBtn, colors.PureWhite, 0.05, 1.9)
-local toggleStrokeGrad = create("UIGradient", {Color = animeBorderSeq, Rotation = 0}, toggleStroke)
-
--- Biểu tượng Mắt Anime trên nút Toggle (Khung trắng viền xanh băng)
-local toggleCrest = create("Frame", {
-    Size = UDim2.fromOffset(28, 28),
-    Position = UDim2.new(0, 7, 0.5, -14),
-    BackgroundColor3 = Color3.fromRGB(234, 242, 255),
-    BorderSizePixel = 0,
-    ZIndex = 51,
-}, toggleBtn)
-corner(toggleCrest, 8)
-stroke(toggleCrest, colors.Cyan, 0.25, 1.2)
-
-local crestEyeL = create("Frame", {
-    Size = UDim2.fromOffset(9, 3),
-    Position = UDim2.fromOffset(4, 13),
-    Rotation = 16,
-    BackgroundColor3 = colors.Cyan,
-    BorderSizePixel = 0,
-    ZIndex = 52,
-}, toggleCrest)
-corner(crestEyeL, 2)
-
-local crestEyeR = create("Frame", {
-    Size = UDim2.fromOffset(9, 3),
-    Position = UDim2.fromOffset(15, 13),
-    Rotation = -16,
-    BackgroundColor3 = colors.Crimson,
-    BorderSizePixel = 0,
-    ZIndex = 52,
-}, toggleCrest)
-corner(crestEyeR, 2)
-
-local toggleTitle = create("TextLabel", {
-    Text = "HIDE UI",
-    Font = Enum.Font.GothamBlack,
-    TextSize = 12,
-    TextColor3 = colors.Ink,
-    TextXAlignment = Enum.TextXAlignment.Left,
-    Position = UDim2.fromOffset(42, 5),
-    Size = UDim2.new(1, -48, 0, 16),
-    BackgroundTransparency = 1,
-    ZIndex = 52,
-}, toggleBtn)
-
-local toggleSub = create("TextLabel", {
-    Text = "[R-SHIFT] • ON",
-    Font = Enum.Font.Code,
-    TextSize = 10,
-    TextColor3 = colors.Cyan,
-    TextXAlignment = Enum.TextXAlignment.Left,
-    Position = UDim2.fromOffset(42, 21),
-    Size = UDim2.new(1, -48, 0, 13),
-    BackgroundTransparency = 1,
-    ZIndex = 52,
-}, toggleBtn)
-
--- ═══════════════════════════════════════════════════════════════════════════
--- MAIN WHITE MONARCH HUD (TRẮNG NGỌC TRAI + VIỀN PRISM + 4 GÓC CYBER)
--- ═══════════════════════════════════════════════════════════════════════════
-local hud = create("CanvasGroup", {
-    Name = "HUD",
-    Size = UDim2.fromOffset(768, 132),
-    AnchorPoint = Vector2.new(0.5, 0),
-    Position = UDim2.new(0.5, 0, 0, 14),
-    BackgroundColor3 = colors.PureWhite,
-    BackgroundTransparency = 0.04,
-    GroupTransparency = 0,
-    BorderSizePixel = 0,
-    Active = true,
-}, gui)
-corner(hud, 15)
-
-create("UIGradient", {
-    Rotation = 20,
-    Color = ColorSequence.new({
-        ColorSequenceKeypoint.new(0.00, Color3.fromRGB(255, 255, 255)),
-        ColorSequenceKeypoint.new(0.45, Color3.fromRGB(244, 248, 255)),
-        ColorSequenceKeypoint.new(0.80, Color3.fromRGB(248, 244, 255)),
-        ColorSequenceKeypoint.new(1.00, Color3.fromRGB(255, 245, 250)),
+},bgLayer)
+-- Lớp ảnh nền Kirito trắng (tự hiện nếu có Asset ID)
+local bgImage=create("ImageLabel",{
+    Name="KiritoArtwork",
+    Size=UDim2.fromScale(1,1),
+    BackgroundTransparency=1,
+    Image=kiritoAsset,
+    ImageTransparency=0.68,
+    ScaleType=Enum.ScaleType.Crop,
+    Visible=kiritoAsset ~= "",
+    ZIndex=1,
+},hud)
+local bgFade=create("Frame",{Name="ArtworkFade",Size=UDim2.fromScale(1,1),BackgroundColor3=colors.White,BorderSizePixel=0,Visible=kiritoAsset ~= "",ZIndex=2},hud)
+create("UIGradient",{
+    Rotation=0,
+    Transparency=NumberSequence.new({
+        NumberSequenceKeypoint.new(0,0.08),
+        NumberSequenceKeypoint.new(0.65,0.22),
+        NumberSequenceKeypoint.new(1,0.45),
     }),
-}, hud)
-
-local hudStroke = stroke(hud, colors.PureWhite, 0.04, 2.2)
-local hudStrokeGrad = create("UIGradient", {Color = animeBorderSeq, Rotation = 0}, hudStroke)
-
-local scale = create("UIScale", {}, hud)
-
--- Dải sáng ánh kim phía trên HUD
-local topRail = create("Frame", {
-    Name = "TopNeonRail",
-    Size = UDim2.new(0.64, 0, 0, 2),
-    AnchorPoint = Vector2.new(0.5, 0),
-    Position = UDim2.new(0.5, 0, 0, 0),
-    BackgroundColor3 = colors.PureWhite,
-    BackgroundTransparency = 0.08,
-    BorderSizePixel = 0,
-    ZIndex = 6,
-}, hud)
-create("UIGradient", {
-    Color = animeBorderSeq,
-    Transparency = NumberSequence.new({
-        NumberSequenceKeypoint.new(0.0, 1),
-        NumberSequenceKeypoint.new(0.18, 0),
-        NumberSequenceKeypoint.new(0.82, 0),
-        NumberSequenceKeypoint.new(1.0, 1),
-    }),
-}, topRail)
-
--- 4 Góc Khóa Mục Tiêu Cyber-Tech (Corner Brackets)
-local cornerBrackets = {}
-local function makeCornerBracket(xScale, yScale, xOff, yOff, xDir, yDir, accent)
-    local hBar = create("Frame", {
-        Size = UDim2.fromOffset(14, 2),
-        Position = UDim2.new(xScale, xOff, yScale, yOff),
-        AnchorPoint = Vector2.new(xDir < 0 and 1 or 0, yDir < 0 and 1 or 0),
-        BackgroundColor3 = accent,
-        BackgroundTransparency = 0.15,
-        BorderSizePixel = 0,
-        ZIndex = 7,
-    }, hud)
-    corner(hBar, 2)
-    local vBar = create("Frame", {
-        Size = UDim2.fromOffset(2, 14),
-        Position = UDim2.new(xScale, xOff, yScale, yOff),
-        AnchorPoint = Vector2.new(xDir < 0 and 1 or 0, yDir < 0 and 1 or 0),
-        BackgroundColor3 = accent,
-        BackgroundTransparency = 0.15,
-        BorderSizePixel = 0,
-        ZIndex = 7,
-    }, hud)
-    corner(vBar, 2)
-    cornerBrackets[#cornerBrackets + 1] = hBar
-    cornerBrackets[#cornerBrackets + 1] = vBar
+},bgFade)
+-- Hoạ tiết anime Kirito (vệt chém kiếm băng & vòng kim cương SAO)
+local slash1=create("Frame",{Name="SlashGlowA",Size=UDim2.new(0,210,0,18),AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.new(0.84,0,0.42,0),Rotation=-22,BackgroundColor3=colors.IcePale,BackgroundTransparency=0.45,BorderSizePixel=0,ZIndex=2},hud)
+create("UIGradient",{Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,1),NumberSequenceKeypoint.new(0.5,0.25),NumberSequenceKeypoint.new(1,1)})},slash1)
+local slash2=create("Frame",{Name="SlashGlowB",Size=UDim2.new(0,165,0,2),AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.new(0.82,0,0.47,0),Rotation=-22,BackgroundColor3=colors.Ice,BackgroundTransparency=0.35,BorderSizePixel=0,ZIndex=2},hud)
+create("UIGradient",{Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,1),NumberSequenceKeypoint.new(0.5,0.1),NumberSequenceKeypoint.new(1,1)})},slash2)
+local slash3=create("Frame",{Name="SlashGlowC",Size=UDim2.new(0,140,0,1.5),AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.new(0.18,0,0.82,0),Rotation=-22,BackgroundColor3=colors.White,BackgroundTransparency=0.25,BorderSizePixel=0,ZIndex=2},hud)
+create("UIGradient",{Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,1),NumberSequenceKeypoint.new(0.5,0.1),NumberSequenceKeypoint.new(1,1)})},slash3)
+local saoDiamond=create("Frame",{Name="SAODiamond",Size=UDim2.fromOffset(92,92),AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.new(0.90,0,0.52,0),Rotation=45,BackgroundTransparency=1,BorderSizePixel=0,ZIndex=2},hud)
+stroke(saoDiamond,colors.Ice,0.68,1.5)
+local saoDiamondInner=create("Frame",{Name="SAODiamondInner",Size=UDim2.fromOffset(64,64),AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(0.5,0.5),BackgroundTransparency=1,BorderSizePixel=0,ZIndex=2},saoDiamond)
+stroke(saoDiamondInner,colors.Border,0.55,1)
+-- Hạt tinh thể băng tuyết lấp lánh nhẹ
+local particles={}
+local particleSeeds={{0.08,0.85,5,0.22},{0.28,0.60,4,0.17},{0.52,0.90,5,0.25},{0.72,0.72,6,0.19},{0.91,0.88,4,0.28}}
+for i,seed in ipairs(particleSeeds) do
+    local p=create("Frame",{
+        Name="FrostCrystal"..i,
+        Size=UDim2.fromOffset(seed[3],seed[3]),
+        AnchorPoint=Vector2.new(0.5,0.5),
+        Position=UDim2.fromScale(seed[1],seed[2]),
+        Rotation=45,
+        BackgroundColor3=i%2 == 0 and colors.Ice or colors.White,
+        BackgroundTransparency=0.35,
+        BorderSizePixel=0,
+        ZIndex=3,
+    },hud)
+    stroke(p,colors.Ice,0.55,0.8)
+    particles[i]={Obj=p,X=seed[1],Y=seed[2],Speed=seed[4],Drift=(i%2 == 0 and 1 or -1)*0.025,Phase=i*1.3}
 end
-makeCornerBracket(0, 0, 6, 6, 1, 1, colors.Cyan)
-makeCornerBracket(1, 0, -6, 6, -1, 1, colors.Crimson)
-makeCornerBracket(0, 1, 6, -6, 1, -1, colors.Violet)
-makeCornerBracket(1, 1, -6, -6, -1, -1, colors.Cyan)
-
--- Dải năng lượng Katana Prism quét chéo trên nền trắng
-local slashBeam = create("Frame", {
-    Name = "KatanaSlash",
-    Size = UDim2.new(0, 128, 1.9, 0),
-    Position = UDim2.new(-0.3, 0, -0.45, 0),
-    Rotation = 24,
-    BackgroundColor3 = colors.PureWhite,
-    BackgroundTransparency = 0.72,
-    BorderSizePixel = 0,
-    ZIndex = 2,
-}, hud)
-create("UIGradient", {
-    Transparency = NumberSequence.new({
-        NumberSequenceKeypoint.new(0.00, 1),
-        NumberSequenceKeypoint.new(0.42, 0.78),
-        NumberSequenceKeypoint.new(0.50, 0.42),
-        NumberSequenceKeypoint.new(0.58, 0.78),
-        NumberSequenceKeypoint.new(1.00, 1),
+-- Viền hologram bên trong khung HUD
+local innerBorder=create("Frame",{Name="InnerBorder",Size=UDim2.new(1,-6,1,-6),Position=UDim2.fromOffset(3,3),BackgroundTransparency=1,BorderSizePixel=0,ZIndex=4},hud)
+corner(innerBorder,13)
+stroke(innerBorder,colors.Ice,0.72,1)
+-- Thanh kiếm ánh sáng shimmer phía trên & viền đáy
+local topBlade=create("Frame",{Name="TopBladeBar",Size=UDim2.new(1,0,0,3),Position=UDim2.fromOffset(0,0),BackgroundColor3=colors.White,BorderSizePixel=0,ZIndex=6},hud)
+local topBladeGrad=create("UIGradient",{
+    Color=ColorSequence.new({
+        ColorSequenceKeypoint.new(0,colors.Border),
+        ColorSequenceKeypoint.new(0.32,colors.Ice),
+        ColorSequenceKeypoint.new(0.5,colors.White),
+        ColorSequenceKeypoint.new(0.68,colors.Ice),
+        ColorSequenceKeypoint.new(1,colors.Border),
     }),
-    Color = ColorSequence.new(colors.CyanGlow, colors.Violet),
-}, slashBeam)
-
--- Hạt tinh thể năng lượng bay lên (Frost Crystal Embers)
-local particleLayer = create("Frame", {
-    Name = "AuraParticles",
-    Size = UDim2.fromScale(1, 1),
-    BackgroundTransparency = 1,
-    ClipsDescendants = true,
-    ZIndex = 1,
-}, hud)
-
-local particles = {}
-for i = 1, 16 do
-    local pColor = (i % 3 == 0) and colors.Cyan
-        or (i % 3 == 1) and colors.Violet
-        or colors.Crimson
-    local sz = (i % 3) + 2
-    local p = create("Frame", {
-        Size = UDim2.fromOffset(sz, sz),
-        Position = UDim2.fromScale(math.random() * 0.96 + 0.02, math.random()),
-        BackgroundColor3 = pColor,
-        BackgroundTransparency = 0.42,
-        BorderSizePixel = 0,
-    }, particleLayer)
-    corner(p, sz)
-    particles[i] = {
-        Frame = p,
-        X = math.random() * 0.94 + 0.03,
-        Y = math.random(),
-        Speed = 0.17 + math.random() * 0.24,
-        Sway = 0.012 + math.random() * 0.018,
-        Phase = math.random() * math.pi * 2,
-    }
-end
-
--- ═══════════════════════════════════════════════════════════════════════════
--- KHUNG AVATAR NHÂN VẬT ANIME TÓC TRẮNG (WHITE MONARCH + CUSTOM IMAGE ID)
--- ═══════════════════════════════════════════════════════════════════════════
-local portrait = create("Frame", {
-    Name = "AnimePortrait",
-    Size = UDim2.fromOffset(92, 108),
-    Position = UDim2.fromOffset(13, 12),
-    BackgroundColor3 = Color3.fromRGB(236, 243, 255),
-    BorderSizePixel = 0,
-    ClipsDescendants = true,
-    ZIndex = 3,
-}, hud)
-corner(portrait, 12)
-local portraitStroke = stroke(portrait, colors.PureWhite, 0.08, 1.8)
-local portraitStrokeGrad = create("UIGradient", {Color = animeBorderSeq, Rotation = 120}, portraitStroke)
-
--- Hào quang nền băng tuyết phát sáng sau lưng nhân vật
-local auraBack = create("Frame", {
-    Size = UDim2.fromScale(1.4, 1.4),
-    AnchorPoint = Vector2.new(0.5, 0.5),
-    Position = UDim2.fromScale(0.5, 0.52),
-    BackgroundColor3 = colors.PureWhite,
-    BackgroundTransparency = 0.05,
-    BorderSizePixel = 0,
-    ZIndex = 3,
-}, portrait)
-local auraBackGrad = create("UIGradient", {
-    Rotation = -45,
-    Color = ColorSequence.new({
-        ColorSequenceKeypoint.new(0.00, Color3.fromRGB(190, 232, 255)),
-        ColorSequenceKeypoint.new(0.50, Color3.fromRGB(224, 210, 255)),
-        ColorSequenceKeypoint.new(1.00, Color3.fromRGB(255, 212, 230)),
+    Offset=Vector2.new(-0.5,0),
+},topBlade)
+local bottomBlade=create("Frame",{Name="BottomBladeBar",Size=UDim2.new(1,-32,0,1.5),AnchorPoint=Vector2.new(0.5,1),Position=UDim2.new(0.5,0,1,-1),BackgroundColor3=colors.Ice,BackgroundTransparency=0.55,BorderSizePixel=0,ZIndex=6},hud)
+create("UIGradient",{Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,1),NumberSequenceKeypoint.new(0.5,0.1),NumberSequenceKeypoint.new(1,1)})},bottomBlade)
+-- Thanh tiêu đề Header
+local header=create("Frame",{Name="Header",Size=UDim2.new(1,-28,0,34),Position=UDim2.fromOffset(14,7),BackgroundTransparency=1,ZIndex=6},hud)
+-- Logo Song Kiếm Elucidator & Dark Repulser (phong cách Kirito SAO)
+local emblemHolder=create("Frame",{Name="KiritoEmblem",Size=UDim2.fromOffset(30,30),AnchorPoint=Vector2.new(0,0.5),Position=UDim2.new(0,0,0.5,0),BackgroundTransparency=1,ZIndex=7},header)
+local emblemBg=create("Frame",{Size=UDim2.fromOffset(22,22),AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(0.5,0.5),Rotation=45,BackgroundColor3=colors.White,BorderSizePixel=0,ZIndex=7},emblemHolder)
+corner(emblemBg,4)
+stroke(emblemBg,colors.IceDeep,0.35,1.2)
+-- Elucidator (kiếm đen-bạc)
+local bladeBlack=create("Frame",{Size=UDim2.fromOffset(22,2.6),AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(0.5,0.5),Rotation=-45,BackgroundColor3=colors.BlackBlade,BorderSizePixel=0,ZIndex=8},emblemHolder)
+corner(bladeBlack,2)
+create("Frame",{Size=UDim2.fromOffset(2,7),AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.new(0.28,0,0.5,0),BackgroundColor3=colors.Silver,BorderSizePixel=0,ZIndex=9},bladeBlack)
+-- Dark Repulser (kiếm trắng-băng xanh)
+local bladeIce=create("Frame",{Size=UDim2.fromOffset(22,2.6),AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(0.5,0.5),Rotation=45,BackgroundColor3=colors.Ice,BorderSizePixel=0,ZIndex=8},emblemHolder)
+corner(bladeIce,2)
+stroke(bladeIce,colors.White,0.2,0.7)
+create("Frame",{Size=UDim2.fromOffset(2,7),AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.new(0.28,0,0.5,0),BackgroundColor3=colors.IceDeep,BorderSizePixel=0,ZIndex=9},bladeIce)
+-- Lõi tinh thể trung tâm
+create("Frame",{Size=UDim2.fromOffset(4,4),AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(0.5,0.5),Rotation=45,BackgroundColor3=colors.White,BorderSizePixel=0,ZIndex=10},emblemHolder)
+-- Chấm trạng thái LIVE trên góc phải emblem
+local dot=create("Frame",{Name="StatusDot",Size=UDim2.fromOffset(8,8),AnchorPoint=Vector2.new(1,1),Position=UDim2.fromOffset(31,30),BackgroundColor3=colors.Green,BorderSizePixel=0,ZIndex=11},emblemHolder)
+corner(dot,4)
+stroke(dot,colors.White,0,1.4)
+-- Tiêu đề LUV5849 & dòng phụ White Kirito
+local titleLabel=create("TextLabel",{
+    Name="Title",
+    Text="LUV5849",
+    Font=Enum.Font.GothamBlack,
+    TextSize=16,
+    TextColor3=colors.White,
+    TextXAlignment=Enum.TextXAlignment.Left,
+    Position=UDim2.fromOffset(39,1),
+    Size=UDim2.fromOffset(180,19),
+    BackgroundTransparency=1,
+    ZIndex=7,
+},header)
+create("UIGradient",{
+    Color=ColorSequence.new({
+        ColorSequenceKeypoint.new(0,Color3.fromRGB(15,23,42)),
+        ColorSequenceKeypoint.new(0.65,Color3.fromRGB(30,41,59)),
+        ColorSequenceKeypoint.new(1,Color3.fromRGB(2,132,199)),
     }),
-}, auraBack)
-
--- Vầng hào quang trắng sáng phía sau đầu nhân vật
-local moonHalo = create("Frame", {
-    Size = UDim2.fromOffset(66, 66),
-    AnchorPoint = Vector2.new(0.5, 0.5),
-    Position = UDim2.fromOffset(46, 40),
-    BackgroundColor3 = colors.PureWhite,
-    BackgroundTransparency = 0.35,
-    BorderSizePixel = 0,
-    ZIndex = 4,
-}, portrait)
-corner(moonHalo, 33)
-stroke(moonHalo, colors.CyanGlow, 0.35, 1.2)
-
--- Vector Anime Nam Tóc Trắng Lạnh Lùng (Áo choàng trắng viền xanh-tím + Mắt phát quang)
-local vectorArt = create("Frame", {
-    Name = "WhiteMonarchArt",
-    Size = UDim2.fromScale(1, 1),
-    BackgroundTransparency = 1,
-    ZIndex = 4,
-}, portrait)
-
--- Vai & Cổ áo choàng trắng cao cấp + lớp lót navy tương phản
-local cloakShoulders = create("Frame", {
-    Size = UDim2.fromOffset(82, 40),
-    AnchorPoint = Vector2.new(0.5, 1),
-    Position = UDim2.new(0.5, 0, 1, 6),
-    BackgroundColor3 = Color3.fromRGB(248, 251, 255),
-    BorderSizePixel = 0,
-    ZIndex = 5,
-}, vectorArt)
-corner(cloakShoulders, 15)
-stroke(cloakShoulders, colors.Cyan, 0.25, 1.3)
-
-local innerShirt = create("Frame", {
-    Size = UDim2.fromOffset(26, 30),
-    AnchorPoint = Vector2.new(0.5, 1),
-    Position = UDim2.new(0.5, 0, 1, 2),
-    BackgroundColor3 = Color3.fromRGB(26, 34, 62),
-    BorderSizePixel = 0,
-    ZIndex = 5,
-}, vectorArt)
-corner(innerShirt, 8)
-
-local collarL = create("Frame", {
-    Size = UDim2.fromOffset(23, 34),
-    Position = UDim2.fromOffset(15, 58),
-    Rotation = -18,
-    BackgroundColor3 = Color3.fromRGB(252, 253, 255),
-    BorderSizePixel = 0,
-    ZIndex = 6,
-}, vectorArt)
-corner(collarL, 5)
-stroke(collarL, colors.Violet, 0.35, 1.1)
-
-local collarR = create("Frame", {
-    Size = UDim2.fromOffset(23, 34),
-    Position = UDim2.fromOffset(54, 58),
-    Rotation = 18,
-    BackgroundColor3 = Color3.fromRGB(252, 253, 255),
-    BorderSizePixel = 0,
-    ZIndex = 6,
-}, vectorArt)
-corner(collarR, 5)
-stroke(collarR, colors.Crimson, 0.35, 1.1)
-
--- Khuôn mặt góc cạnh thanh tú
-local headBase = create("Frame", {
-    Size = UDim2.fromOffset(40, 46),
-    AnchorPoint = Vector2.new(0.5, 0),
-    Position = UDim2.new(0.5, 0, 0, 24),
-    BackgroundColor3 = Color3.fromRGB(244, 242, 250),
-    BorderSizePixel = 0,
-    ZIndex = 6,
-}, vectorArt)
-corner(headBase, 15)
-stroke(headBase, Color3.fromRGB(162, 178, 214), 0.35, 1)
-create("UIGradient", {
-    Rotation = 90,
-    Color = ColorSequence.new(Color3.fromRGB(218, 224, 244), Color3.fromRGB(255, 252, 255)),
-}, headBase)
-
--- Tóc Anime Nam Bạch Kim Nhọn (Silver-White Spiky Bangs)
-local hairSpecs = {
-    {w = 48, h = 23, x = 22, y = 12, r = 0},
-    {w = 17, h = 29, x = 16, y = 18, r = 22},
-    {w = 17, h = 29, x = 59, y = 18, r = -22},
-    {w = 12, h = 25, x = 29, y = 20, r = 10},
-    {w = 12, h = 27, x = 42, y = 19, r = -8},
-    {w = 11, h = 23, x = 51, y = 21, r = -16},
-    {w = 19, h = 15, x = 14, y = 10, r = -28},
-    {w = 19, h = 15, x = 59, y = 10, r = 28},
-}
-for _, hs in ipairs(hairSpecs) do
-    local lock = create("Frame", {
-        Size = UDim2.fromOffset(hs.w, hs.h),
-        Position = UDim2.fromOffset(hs.x, hs.y),
-        Rotation = hs.r,
-        BackgroundColor3 = Color3.fromRGB(246, 250, 255),
-        BorderSizePixel = 0,
-        ZIndex = 7,
-    }, vectorArt)
-    corner(lock, 5)
-    stroke(lock, Color3.fromRGB(140, 166, 218), 0.45, 0.9)
-end
-
--- Quầng sáng & Đôi mắt Thợ Săn Heterochromia sắc bén
-local eyeGlowL = create("Frame", {
-    Size = UDim2.fromOffset(16, 9),
-    Position = UDim2.fromOffset(27, 42),
-    Rotation = 15,
-    BackgroundColor3 = colors.CyanGlow,
-    BackgroundTransparency = 0.55,
-    BorderSizePixel = 0,
-    ZIndex = 7,
-}, vectorArt)
-corner(eyeGlowL, 5)
-
-local eyeGlowR = create("Frame", {
-    Size = UDim2.fromOffset(16, 9),
-    Position = UDim2.fromOffset(49, 42),
-    Rotation = -15,
-    BackgroundColor3 = colors.Crimson,
-    BackgroundTransparency = 0.55,
-    BorderSizePixel = 0,
-    ZIndex = 7,
-}, vectorArt)
-corner(eyeGlowR, 5)
-
-local eyeLeft = create("Frame", {
-    Size = UDim2.fromOffset(11, 3),
-    Position = UDim2.fromOffset(30, 45),
-    Rotation = 15,
-    BackgroundColor3 = colors.Cyan,
-    BorderSizePixel = 0,
-    ZIndex = 8,
-}, vectorArt)
-corner(eyeLeft, 2)
-
-local eyeRight = create("Frame", {
-    Size = UDim2.fromOffset(11, 3),
-    Position = UDim2.fromOffset(51, 45),
-    Rotation = -15,
-    BackgroundColor3 = colors.Crimson,
-    BorderSizePixel = 0,
-    ZIndex = 8,
-}, vectorArt)
-corner(eyeRight, 2)
-
-local eyeTrail = create("Frame", {
-    Size = UDim2.fromOffset(34, 3),
-    Position = UDim2.fromOffset(50, 39),
-    Rotation = -22,
-    BackgroundColor3 = colors.Crimson,
-    BackgroundTransparency = 0.14,
-    BorderSizePixel = 0,
-    ZIndex = 9,
-}, vectorArt)
-corner(eyeTrail, 2)
-create("UIGradient", {
-    Transparency = NumberSequence.new({
-        NumberSequenceKeypoint.new(0, 0),
-        NumberSequenceKeypoint.new(1, 1),
-    }),
-}, eyeTrail)
-
--- Vệt kiếm Katana ánh sáng xanh chéo góc Avatar
-local katanaLine = create("Frame", {
-    Size = UDim2.fromOffset(118, 2),
-    Position = UDim2.fromOffset(-12, 81),
-    Rotation = -32,
-    BackgroundColor3 = colors.Cyan,
-    BackgroundTransparency = 0.2,
-    BorderSizePixel = 0,
-    ZIndex = 9,
-}, portrait)
-create("UIGradient", {
-    Transparency = NumberSequence.new({
-        NumberSequenceKeypoint.new(0, 1),
-        NumberSequenceKeypoint.new(0.5, 0.05),
-        NumberSequenceKeypoint.new(1, 1),
-    }),
-}, katanaLine)
-
--- Hỗ trợ ảnh nhân vật tùy chỉnh nếu người dùng đặt getgenv().AnimeImage hoặc Config.AnimeImage
-local customImgId = (type(env.Config) == "table" and env.Config.AnimeImage) or env.AnimeImage
-if type(customImgId) == "string" and customImgId ~= "" then
-    create("ImageLabel", {
-        Size = UDim2.fromScale(1, 1),
-        BackgroundTransparency = 1,
-        Image = customImgId,
-        ScaleType = Enum.ScaleType.Crop,
-        ZIndex = 10,
-    }, portrait)
-end
-
--- Nhãn RANK S+ nổi bật dưới chân Avatar
-local rankTag = create("TextLabel", {
-    Text = "★ RANK S+ ★",
-    Font = Enum.Font.GothamBlack,
-    TextSize = 9,
-    TextColor3 = colors.Gold,
-    Size = UDim2.new(1, 0, 0, 16),
-    Position = UDim2.new(0, 0, 1, -16),
-    BackgroundColor3 = colors.PureWhite,
-    BackgroundTransparency = 0.12,
-    BorderSizePixel = 0,
-    ZIndex = 11,
-}, portrait)
-
--- ═══════════════════════════════════════════════════════════════════════════
--- HEADER & CÁC NÚT ĐIỀU KHIỂN (PHẦN BÊN PHẢI AVATAR)
--- ═══════════════════════════════════════════════════════════════════════════
-local contentArea = create("Frame", {
-    Name = "ContentArea",
-    Position = UDim2.fromOffset(118, 10),
-    Size = UDim2.new(1, -130, 1, -20),
-    BackgroundTransparency = 1,
-    ZIndex = 4,
-}, hud)
-
-local header = create("Frame", {
-    Size = UDim2.new(1, 0, 0, 34),
-    BackgroundTransparency = 1,
-}, contentArea)
-
--- Chấm trạng thái có vòng Aura
-local dotHalo = create("Frame", {
-    Size = UDim2.fromOffset(18, 18),
-    AnchorPoint = Vector2.new(0.5, 0.5),
-    Position = UDim2.new(0, 9, 0.5, 0),
-    BackgroundColor3 = colors.Green,
-    BackgroundTransparency = 0.68,
-    BorderSizePixel = 0,
-}, header)
-corner(dotHalo, 9)
-
-local dot = create("Frame", {
-    Size = UDim2.fromOffset(9, 9),
-    AnchorPoint = Vector2.new(0.5, 0.5),
-    Position = UDim2.new(0, 9, 0.5, 0),
-    BackgroundColor3 = colors.Green,
-    BorderSizePixel = 0,
-}, header)
-corner(dot, 5)
-stroke(dot, colors.PureWhite, 0.15, 1.2)
-
-local titleLabel = create("TextLabel", {
-    Text = "WHITE MONARCH",
-    Font = Enum.Font.GothamBlack,
-    TextSize = 16,
-    TextColor3 = colors.Ink,
-    TextXAlignment = Enum.TextXAlignment.Left,
-    Position = UDim2.fromOffset(24, 0),
-    Size = UDim2.fromOffset(205, 19),
-    BackgroundTransparency = 1,
-}, header)
-create("UIGradient", {
-    Color = ColorSequence.new({
-        ColorSequenceKeypoint.new(0.0, colors.Ink),
-        ColorSequenceKeypoint.new(0.6, Color3.fromRGB(48, 70, 140)),
-        ColorSequenceKeypoint.new(1.0, colors.Cyan),
-    }),
-}, titleLabel)
-
-local statusSubtitle = create("TextLabel", {
-    Name = "StatusSubtitle",
-    Text = "AUTO BOUNTY // FROST WHITE EDITION",
-    Font = Enum.Font.Code,
-    TextSize = 10,
-    TextColor3 = colors.SubInk,
-    TextXAlignment = Enum.TextXAlignment.Left,
-    TextTruncate = Enum.TextTruncate.AtEnd,
-    Position = UDim2.fromOffset(24, 20),
-    Size = UDim2.fromOffset(310, 13),
-    BackgroundTransparency = 1,
-}, header)
-
--- Thanh phân cách ánh sáng giữa Header và 5 thẻ chỉ số
-local divider = create("Frame", {
-    Size = UDim2.new(1, 0, 0, 1),
-    Position = UDim2.fromOffset(0, 38),
-    BackgroundColor3 = colors.PureWhite,
-    BackgroundTransparency = 0.1,
-    BorderSizePixel = 0,
-}, contentArea)
-create("UIGradient", {
-    Color = animeBorderSeq,
-    Transparency = NumberSequence.new({
-        NumberSequenceKeypoint.new(0.0, 0.15),
-        NumberSequenceKeypoint.new(0.75, 0.45),
-        NumberSequenceKeypoint.new(1.0, 0.92),
-    }),
-}, divider)
-
--- Hàm tạo nút bấm nền trắng tinh tế, hover bùng sáng màu neon
-local connections = {}
-local function connect(signal, callback)
-    connections[#connections + 1] = signal:Connect(callback)
-end
-
-local function makeActionBtn(name, text, accent, width, rightOffset)
-    local btn = create("TextButton", {
-        Name = name,
-        Text = text,
-        AutoButtonColor = false,
-        Font = Enum.Font.GothamBlack,
-        TextSize = 10,
-        TextColor3 = accent,
-        Size = UDim2.fromOffset(width, 24),
-        AnchorPoint = Vector2.new(1, 0.5),
-        Position = UDim2.new(1, -rightOffset, 0.5, 0),
-        BackgroundColor3 = accent,
-        BackgroundTransparency = 0.88,
-        BorderSizePixel = 0,
-    }, header)
-    corner(btn, 7)
-    local st = stroke(btn, accent, 0.28, 1.35)
-
-    connect(btn.MouseEnter, function()
-        TweenService:Create(btn, TweenInfo.new(0.15, Enum.EasingStyle.Quad), {
-            BackgroundTransparency = 0.12,
-            TextColor3 = colors.PureWhite,
-        }):Play()
-        TweenService:Create(st, TweenInfo.new(0.15, Enum.EasingStyle.Quad), {
-            Transparency = 0,
-            Thickness = 1.7,
-        }):Play()
+},titleLabel)
+create("TextLabel",{
+    Name="Subtitle",
+    Text="WHITE KIRITO • AUTO BOUNTY",
+    Font=Enum.Font.GothamBold,
+    TextSize=8,
+    TextColor3=colors.IceDeep,
+    TextXAlignment=Enum.TextXAlignment.Left,
+    Position=UDim2.fromOffset(40,20),
+    Size=UDim2.fromOffset(205,12),
+    BackgroundTransparency=1,
+    ZIndex=7,
+},header)
+-- Nút điều khiển bên phải (đảm bảo không chồng lấn)
+local connections={}
+local function connect(signal,callback) connections[#connections+1]=signal:Connect(callback) end
+local function bindHover(btn,baseColor)
+    btn.AutoButtonColor=false
+    local s=btn:FindFirstChildOfClass("UIStroke")
+    connect(btn.MouseEnter,function()
+        tween(btn,TweenInfo.new(0.14,Enum.EasingStyle.Quad),{BackgroundColor3=baseColor,BackgroundTransparency=0.82})
+        if s then tween(s,TweenInfo.new(0.14,Enum.EasingStyle.Quad),{Transparency=0.15}) end
     end)
-    connect(btn.MouseLeave, function()
-        TweenService:Create(btn, TweenInfo.new(0.18, Enum.EasingStyle.Quad), {
-            BackgroundTransparency = 0.88,
-            TextColor3 = accent,
-        }):Play()
-        TweenService:Create(st, TweenInfo.new(0.18, Enum.EasingStyle.Quad), {
-            Transparency = 0.28,
-            Thickness = 1.35,
-        }):Play()
+    connect(btn.MouseLeave,function()
+        tween(btn,TweenInfo.new(0.18,Enum.EasingStyle.Quad),{BackgroundColor3=colors.White,BackgroundTransparency=0.12})
+        if s then tween(s,TweenInfo.new(0.18,Enum.EasingStyle.Quad),{Transparency=0.45}) end
     end)
-    return btn
 end
-
--- Badge trạng thái LIVE nổi bật trên nền trắng
-local badge = create("Frame", {
-    Size = UDim2.fromOffset(60, 24),
-    AnchorPoint = Vector2.new(1, 0.5),
-    Position = UDim2.new(1, -32, 0.5, 0),
-    BackgroundColor3 = colors.Green,
-    BackgroundTransparency = 0.86,
-}, header)
-corner(badge, 7)
-local badgeStroke = stroke(badge, colors.Green, 0.25, 1.35)
-local badgeDot = create("Frame", {
-    Size = UDim2.fromOffset(7, 7),
-    Position = UDim2.new(0, 8, 0.5, -3),
-    BackgroundColor3 = colors.Green,
-    BorderSizePixel = 0,
-}, badge)
-corner(badgeDot, 4)
-local live = create("TextLabel", {
-    Name = "LiveState",
-    Text = "LIVE",
-    Font = Enum.Font.GothamBlack,
-    TextSize = 10,
-    TextColor3 = colors.Green,
-    Position = UDim2.fromOffset(18, 0),
-    Size = UDim2.new(1, -18, 1, 0),
-    BackgroundTransparency = 1,
-}, badge)
-
--- Nút điều khiển trên góc phải HUD
-local minimizeButton = makeActionBtn("HideHUD", "—", colors.Cyan, 26, 0)
-local debugButton    = makeActionBtn("DebugToggle", "DEBUG", colors.Crimson, 62, 98)
-local skipButton     = makeActionBtn("SkipTarget", "SKIP", colors.Violet, 58, 166)
-local resetButton    = makeActionBtn("ResetStats", "RESET", colors.Gold, 58, 230)
-
--- ═══════════════════════════════════════════════════════════════════════════
--- 5 THẺ CHỈ SỐ WHITE FROST (BOUNTY / TIME / KILLS / EARNED / DIST)
--- ═══════════════════════════════════════════════════════════════════════════
-local grid = create("Frame", {
-    Size = UDim2.new(1, 0, 0, 66),
-    Position = UDim2.fromOffset(0, 45),
-    BackgroundTransparency = 1,
-}, contentArea)
-
-create("UIGridLayout", {
-    CellSize = UDim2.new(0.1904, 0, 1, 0),
-    CellPadding = UDim2.new(0.012, 0, 0, 0),
-    SortOrder = Enum.SortOrder.LayoutOrder,
-}, grid)
-
-local cardStrokes, cardBars, cardTopGlows = {}, {}, {}
-local function card(name, subTag, accent, order)
-    local frame = create("Frame", {
-        Name = name,
-        BackgroundColor3 = colors.PureWhite,
-        BackgroundTransparency = 0.02,
-        BorderSizePixel = 0,
-        LayoutOrder = order,
-        ClipsDescendants = true,
-    }, grid)
-    corner(frame, 9)
-    create("UIGradient", {
-        Rotation = 90,
-        Color = ColorSequence.new({
-            ColorSequenceKeypoint.new(0.0, colors.Card),
-            ColorSequenceKeypoint.new(1.0, colors.CardLow),
-        }),
-    }, frame)
-    cardStrokes[name] = stroke(frame, accent, 0.52, 1.35)
-
-    -- Thanh màu dọc sắc nét bên trái thẻ
-    local bar = create("Frame", {
-        Size = UDim2.new(0, 4, 1, -12),
-        Position = UDim2.fromOffset(0, 6),
-        BackgroundColor3 = accent,
-        BorderSizePixel = 0,
-    }, frame)
-    corner(bar, 2)
-    cardBars[name] = bar
-
-    -- Dải nhấn tinh tế cạnh trên của thẻ
-    local topGlow = create("Frame", {
-        Size = UDim2.new(1, -14, 0, 2),
-        Position = UDim2.fromOffset(7, 0),
-        BackgroundColor3 = accent,
-        BackgroundTransparency = 0.58,
-        BorderSizePixel = 0,
-    }, frame)
-    create("UIGradient", {
-        Transparency = NumberSequence.new({
-            NumberSequenceKeypoint.new(0.0, 0.2),
-            NumberSequenceKeypoint.new(1.0, 1.0),
-        }),
-    }, topGlow)
-    cardTopGlows[name] = topGlow
-
-    create("TextLabel", {
-        Text = subTag .. " // " .. name,
-        Font = Enum.Font.GothamBlack,
-        TextSize = 9,
-        TextColor3 = colors.SubInk,
-        TextXAlignment = Enum.TextXAlignment.Left,
-        Size = UDim2.new(1, -14, 0, 16),
-        Position = UDim2.fromOffset(11, 6),
-        BackgroundTransparency = 1,
-    }, frame)
-
-    local valLabel = create("TextLabel", {
-        Name = name .. "Value",
-        Text = "?",
-        Font = Enum.Font.GothamBlack,
-        TextSize = 16,
-        TextScaled = true,
-        TextColor3 = accent,
-        TextXAlignment = Enum.TextXAlignment.Left,
-        Size = UDim2.new(1, -16, 0, 30),
-        Position = UDim2.fromOffset(11, 26),
-        BackgroundTransparency = 1,
-    }, frame)
-    create("UITextSizeConstraint", {MinTextSize = 10, MaxTextSize = 16}, valLabel)
-    return valLabel
+local minButton=create("TextButton",{
+    Name="MinimizeToggle",
+    Text="—",
+    Font=Enum.Font.GothamBold,
+    TextSize=12,
+    TextColor3=colors.Ink,
+    Size=UDim2.fromOffset(24,22),
+    AnchorPoint=Vector2.new(1,0.5),
+    Position=UDim2.new(1,0,0.5,0),
+    BackgroundColor3=colors.White,
+    BackgroundTransparency=0.12,
+    BorderSizePixel=0,
+    ZIndex=7,
+},header)
+corner(minButton,7);stroke(minButton,colors.Silver,0.45,1)
+bindHover(minButton,colors.Ice)
+local badge=create("Frame",{
+    Name="LiveBadge",
+    Size=UDim2.fromOffset(58,22),
+    AnchorPoint=Vector2.new(1,0.5),
+    Position=UDim2.new(1,-30,0.5,0),
+    BackgroundColor3=colors.Green,
+    BackgroundTransparency=0.88,
+    BorderSizePixel=0,
+    ZIndex=7,
+},header)
+corner(badge,7)
+local badgeStroke=stroke(badge,colors.Green,0.35,1)
+local badgeDot=create("Frame",{Size=UDim2.fromOffset(6,6),AnchorPoint=Vector2.new(0,0.5),Position=UDim2.new(0,9,0.5,0),BackgroundColor3=colors.Green,BorderSizePixel=0,ZIndex=8},badge)
+corner(badgeDot,3)
+local live=create("TextLabel",{Name="LiveState",Text="LIVE",Font=Enum.Font.GothamBold,TextSize=10,TextColor3=colors.Green,
+    Position=UDim2.fromOffset(18,0),Size=UDim2.new(1,-20,1,0),BackgroundTransparency=1,ZIndex=8},badge)
+local debugButton=create("TextButton",{
+    Name="DebugToggle",
+    Text="DEBUG",
+    Font=Enum.Font.GothamBold,
+    TextSize=10,
+    TextColor3=colors.Red,
+    Size=UDim2.fromOffset(60,22),
+    AnchorPoint=Vector2.new(1,0.5),
+    Position=UDim2.new(1,-94,0.5,0),
+    BackgroundColor3=colors.White,
+    BackgroundTransparency=0.12,
+    BorderSizePixel=0,
+    ZIndex=7,
+},header)
+corner(debugButton,7);stroke(debugButton,colors.Red,0.45,1)
+bindHover(debugButton,colors.Red)
+local skipButton=create("TextButton",{
+    Name="SkipTarget",
+    Text="SKIP TARGET",
+    Font=Enum.Font.GothamBold,
+    TextSize=10,
+    TextColor3=colors.Green,
+    Size=UDim2.fromOffset(88,22),
+    AnchorPoint=Vector2.new(1,0.5),
+    Position=UDim2.new(1,-160,0.5,0),
+    BackgroundColor3=colors.White,
+    BackgroundTransparency=0.12,
+    BorderSizePixel=0,
+    ZIndex=7,
+},header)
+corner(skipButton,7);stroke(skipButton,colors.Green,0.45,1)
+bindHover(skipButton,colors.Green)
+local resetButton=create("TextButton",{
+    Name="ResetStats",
+    Text="RESET",
+    Font=Enum.Font.GothamBold,
+    TextSize=10,
+    TextColor3=colors.Gold,
+    Size=UDim2.fromOffset(58,22),
+    AnchorPoint=Vector2.new(1,0.5),
+    Position=UDim2.new(1,-254,0.5,0),
+    BackgroundColor3=colors.White,
+    BackgroundTransparency=0.12,
+    BorderSizePixel=0,
+    ZIndex=7,
+},header)
+corner(resetButton,7);stroke(resetButton,colors.Gold,0.45,1)
+bindHover(resetButton,colors.Gold)
+-- Lưới thẻ chỉ số phong cách hologram trắng SAO
+local grid=create("Frame",{Name="StatsGrid",Size=UDim2.new(1,-28,0,60),Position=UDim2.fromOffset(14,47),BackgroundTransparency=1,ZIndex=6},hud)
+create("UIGridLayout",{
+    CellSize=UDim2.new(0.238,0,1,0),
+    CellPadding=UDim2.new(0.016,0,0,0),
+    SortOrder=Enum.SortOrder.LayoutOrder,
+    FillDirectionMaxCells=4,
+},grid)
+local function card(name,color,order)
+    local frame=create("Frame",{Name=name,BackgroundColor3=colors.Card,BackgroundTransparency=0.16,BorderSizePixel=0,LayoutOrder=order,ZIndex=6},grid)
+    corner(frame,10)
+    stroke(frame,colors.Border,0.28,1.1)
+    -- Đầu thẻ có biểu tượng kim cương SAO tự căn giữa cạnh chữ
+    local tagRow=create("Frame",{Size=UDim2.new(1,-16,0,16),Position=UDim2.fromOffset(8,6),BackgroundTransparency=1,ZIndex=7},frame)
+    create("UIListLayout",{
+        FillDirection=Enum.FillDirection.Horizontal,
+        HorizontalAlignment=Enum.HorizontalAlignment.Center,
+        VerticalAlignment=Enum.VerticalAlignment.Center,
+        Padding=UDim.new(0,5),
+        SortOrder=Enum.SortOrder.LayoutOrder,
+    },tagRow)
+    create("Frame",{Size=UDim2.fromOffset(5,5),Rotation=45,BackgroundColor3=color,BorderSizePixel=0,LayoutOrder=1,ZIndex=7},tagRow)
+    create("TextLabel",{
+        Text=name,
+        Font=Enum.Font.GothamBold,
+        TextSize=10,
+        TextColor3=colors.MutedLight,
+        AutomaticSize=Enum.AutomaticSize.X,
+        Size=UDim2.new(0,0,1,0),
+        BackgroundTransparency=1,
+        LayoutOrder=2,
+        ZIndex=7,
+    },tagRow)
+    local val=create("TextLabel",{
+        Name=name.."Value",
+        Text="?",
+        Font=Enum.Font.GothamBlack,
+        TextSize=17,
+        TextScaled=true,
+        TextColor3=color,
+        Size=UDim2.new(1,-14,0,28),
+        Position=UDim2.fromOffset(7,23),
+        BackgroundTransparency=1,
+        ZIndex=7,
+    },frame)
+    create("UITextSizeConstraint",{MinTextSize=9,MaxTextSize=17},val)
+    local bar=create("Frame",{Size=UDim2.new(0.72,0,0,2.5),AnchorPoint=Vector2.new(0.5,1),Position=UDim2.new(0.5,0,1,-3),BackgroundColor3=color,BackgroundTransparency=0.25,BorderSizePixel=0,ZIndex=7},frame)
+    corner(bar,2)
+    create("UIGradient",{Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,1),NumberSequenceKeypoint.new(0.25,0),NumberSequenceKeypoint.new(0.75,0),NumberSequenceKeypoint.new(1,1)})},bar)
+    return val
 end
-
-local bounty = card("BOUNTY", "01", colors.Gold, 1)
-local time   = card("TIME",   "02", colors.Cyan, 2)
-local kills  = card("KILLS",  "03", colors.Crimson, 3)
-local earned = card("EARNED", "04", colors.Green, 4)
-local dist   = card("DIST",   "05", colors.Violet, 5)
-dist.Text = "--"
-
--- ═══════════════════════════════════════════════════════════════════════════
--- BẢNG DEBUG TRẮNG SÁNG ĐỒNG BỘ PHONG CÁCH FROST CYBER
--- ═══════════════════════════════════════════════════════════════════════════
-local api, thread, destroyed = {}, nil, false
-local camera, viewportConnection
-local dragInput, dragStart, startPos, dragFrame
-local debugOpen = false
-local uiVisible = true
-local baseScale = 1
-local openProgress = create("NumberValue", {Value = 1}, gui)
-
-local windows, handles, details, sections, moved = {}, {}, {}, {}, {}
-for i = 1, 2 do
-    windows[i] = create("Frame", {
-        Name = i == 1 and "DebugPanel" or "DebugPanelRight",
-        Visible = false,
-        AnchorPoint = Vector2.new(i - 1, 0),
-        Position = UDim2.new(i - 1, i == 1 and 12 or -12, 0, 62),
-        Size = UDim2.fromOffset(500, 820),
-        BackgroundColor3 = colors.DebugBg,
-        BackgroundTransparency = 0.03,
-        BorderSizePixel = 0,
-        Active = true,
-    }, gui)
-    corner(windows[i], 12)
-    create("UIGradient", {
-        Rotation = 90,
-        Color = ColorSequence.new({
-            ColorSequenceKeypoint.new(0.0, Color3.fromRGB(255, 255, 255)),
-            ColorSequenceKeypoint.new(1.0, Color3.fromRGB(238, 244, 255)),
-        }),
-    }, windows[i])
-    local wStroke = stroke(windows[i], colors.PureWhite, 0.1, 1.7)
-    create("UIGradient", {Color = animeBorderSeq, Rotation = i * 90}, wStroke)
-
-    handles[i] = create("Frame", {
-        Name = "DebugHandle" .. i,
-        Position = UDim2.fromOffset(0, 0),
-        Size = UDim2.new(1, 0, 0, 48),
-        BackgroundColor3 = colors.DebugBar,
-        BackgroundTransparency = 0.25,
-        BorderSizePixel = 0,
-        Active = true,
-    }, windows[i])
-    corner(handles[i], 12)
+local bounty,time,kills,earned=card("BOUNTY",colors.Gold,1),card("TIME",colors.Ink,2),card("KILLS",colors.Red,3),card("EARNED",colors.Green,4)
+local api,thread,animThread,destroyed={},nil,nil,false
+local camera,viewportConnection,dragInput,dragStart,startPos,dragFrame
+local debugOpen=false
+local minimized=false
+local windows,handles,details,sections,moved={},{},{},{},{}
+local windowTitles={"LUV5849 • DEBUG TRẠNG THÁI","LUV5849 • DEBUG RUNTIME"}
+for i=1,2 do
+    local win=create("Frame",{
+        Name=i == 1 and "DebugPanel" or "DebugPanelRight",
+        Visible=false,
+        AnchorPoint=Vector2.new(i-1,0),
+        Position=UDim2.new(i-1,i == 1 and 12 or -12,0,12),
+        Size=UDim2.fromOffset(500,850),
+        BackgroundColor3=colors.Bg,
+        BackgroundTransparency=0.04,
+        BorderSizePixel=0,
+        Active=true,
+    },gui)
+    corner(win,12)
+    stroke(win,colors.Border,0.18,1.4)
+    windows[i]=win
+    -- Thanh kiếm ánh sáng trên đỉnh panel debug (bo gọn trong góc tròn)
+    local dBar=create("Frame",{Size=UDim2.new(1,-24,0,2.5),AnchorPoint=Vector2.new(0.5,0),Position=UDim2.new(0.5,0,0,1),BackgroundColor3=colors.White,BorderSizePixel=0,ZIndex=2},win)
+    corner(dBar,2)
+    create("UIGradient",{Color=ColorSequence.new({ColorSequenceKeypoint.new(0,colors.Border),ColorSequenceKeypoint.new(0.5,colors.Ice),ColorSequenceKeypoint.new(1,colors.Border)})},dBar)
+    -- Thanh kéo đầu panel
+    local handle=create("Frame",{Name="DebugHandle"..i,Position=UDim2.fromOffset(6,5),Size=UDim2.new(1,-12,0,24),BackgroundColor3=colors.BgSoft,BackgroundTransparency=0.3,BorderSizePixel=0,Active=true,ZIndex=2},win)
+    corner(handle,7)
+    create("Frame",{Size=UDim2.fromOffset(6,6),AnchorPoint=Vector2.new(0,0.5),Position=UDim2.new(0,10,0.5,0),Rotation=45,BackgroundColor3=colors.IceDeep,BorderSizePixel=0,ZIndex=3},handle)
+    create("TextLabel",{
+        Text=windowTitles[i],
+        Font=Enum.Font.GothamBlack,
+        TextSize=11,
+        TextColor3=colors.Ink,
+        TextXAlignment=Enum.TextXAlignment.Left,
+        Position=UDim2.fromOffset(22,0),
+        Size=UDim2.new(1,-30,1,0),
+        BackgroundTransparency=1,
+        ZIndex=3,
+    },handle)
+    create("Frame",{Size=UDim2.new(1,-20,0,1),Position=UDim2.fromOffset(10,31),BackgroundColor3=colors.Border,BackgroundTransparency=0.25,BorderSizePixel=0,ZIndex=3},win)
+    handles[i]=handle
 end
-
-local panel = windows[1]
-local summary = create("TextLabel", {
-    Name = "DebugSummary",
-    Text = "",
-    Font = Enum.Font.GothamBlack,
-    TextSize = 13,
-    TextColor3 = colors.Gold,
-    Position = UDim2.fromOffset(10, 6),
-    Size = UDim2.new(1, -20, 0, 38),
-    TextWrapped = true,
-    TextScaled = true,
-    TextXAlignment = Enum.TextXAlignment.Left,
-    TextYAlignment = Enum.TextYAlignment.Top,
-    BackgroundTransparency = 1,
-}, panel)
-
-local identity = create("TextLabel", {
-    Name = "DebugIdentity",
-    Text = "",
-    Font = Enum.Font.Code,
-    TextSize = 12,
-    TextColor3 = colors.SubInk,
-    Position = UDim2.fromOffset(10, 6),
-    Size = UDim2.new(1, -20, 0, 38),
-    TextWrapped = true,
-    TextScaled = true,
-    TextXAlignment = Enum.TextXAlignment.Left,
-    TextYAlignment = Enum.TextYAlignment.Top,
-    BackgroundTransparency = 1,
-}, windows[2])
-
-create("UITextSizeConstraint", {MinTextSize = 1, MaxTextSize = 13}, summary)
-create("UITextSizeConstraint", {MinTextSize = 1, MaxTextSize = 12}, identity)
-
-for i = 1, 4 do
-    local section = create("Frame", {
-        Name = "DebugSection" .. i,
-        Position = UDim2.fromOffset(10, 106),
-        Size = UDim2.new(1, -20, 0.5, -62),
-        BackgroundColor3 = colors.DebugCard,
-        BackgroundTransparency = 0.12,
-        BorderSizePixel = 0,
-    }, windows[i <= 2 and 1 or 2])
-    corner(section, 8)
-    stroke(section, colors.BorderSoft, 0.25, 1.1)
-    sections[i] = section
-    local suffix = i == 1 and "" or tostring(i)
-    details[i] = create("TextLabel", {
-        Name = "DebugDetails" .. suffix,
-        Text = "",
-        Font = Enum.Font.Code,
-        TextSize = 13,
-        TextScaled = true,
-        TextColor3 = colors.Ink,
-        RichText = true,
-        LineHeight = 1.08,
-        TextXAlignment = Enum.TextXAlignment.Left,
-        TextYAlignment = Enum.TextYAlignment.Top,
-        TextWrapped = true,
-        Position = UDim2.fromOffset(8, 6),
-        Size = UDim2.new(1, -16, 1, -12),
-        BackgroundTransparency = 1,
-    }, section)
-    create("UITextSizeConstraint", {MinTextSize = 1, MaxTextSize = 13}, details[i])
+local panel=windows[1]
+local summary=create("TextLabel",{
+    Name="DebugSummary",
+    Text="",
+    Font=Enum.Font.GothamBold,
+    TextSize=12,
+    TextColor3=colors.Gold,
+    Position=UDim2.fromOffset(10,35),
+    Size=UDim2.new(1,-20,0,34),
+    TextWrapped=true,
+    TextScaled=true,
+    TextXAlignment=Enum.TextXAlignment.Left,
+    TextYAlignment=Enum.TextYAlignment.Top,
+    BackgroundTransparency=1,
+    ZIndex=2,
+},panel)
+local identity=create("TextLabel",{
+    Name="DebugIdentity",
+    Text="",
+    Font=Enum.Font.Code,
+    TextSize=11,
+    TextColor3=colors.Muted,
+    Position=UDim2.fromOffset(10,35),
+    Size=UDim2.new(1,-20,0,34),
+    TextWrapped=true,
+    TextScaled=true,
+    TextXAlignment=Enum.TextXAlignment.Left,
+    TextYAlignment=Enum.TextYAlignment.Top,
+    BackgroundTransparency=1,
+    ZIndex=2,
+},windows[2])
+create("UITextSizeConstraint",{MinTextSize=1,MaxTextSize=12},summary)
+create("UITextSizeConstraint",{MinTextSize=1,MaxTextSize=11},identity)
+for i=1,4 do
+    local section=create("Frame",{
+        Name="DebugSection"..i,
+        Position=UDim2.fromOffset(10,76),
+        Size=UDim2.new(1,-20,0.5,-50),
+        BackgroundColor3=colors.Card,
+        BackgroundTransparency=0.2,
+        BorderSizePixel=0,
+        ZIndex=2,
+    },windows[i <= 2 and 1 or 2])
+    corner(section,8)
+    stroke(section,colors.Border,0.38,1)
+    create("UIPadding",{PaddingLeft=UDim.new(0,8),PaddingRight=UDim.new(0,8),PaddingTop=UDim.new(0,6),PaddingBottom=UDim.new(0,6)},section)
+    sections[i]=section
+    local suffix=i == 1 and "" or tostring(i)
+    details[i]=create("TextLabel",{
+        Name="DebugDetails"..suffix,
+        Text="",
+        Font=Enum.Font.Code,
+        TextSize=13,
+        TextScaled=true,
+        TextColor3=colors.Ink,
+        RichText=true,
+        LineHeight=1.08,
+        TextXAlignment=Enum.TextXAlignment.Left,
+        TextYAlignment=Enum.TextYAlignment.Top,
+        TextWrapped=true,
+        Position=UDim2.fromOffset(0,0),
+        Size=UDim2.new(1,0,1,0),
+        BackgroundTransparency=1,
+        ZIndex=3,
+    },section)
+    create("UITextSizeConstraint",{MinTextSize=1,MaxTextSize=13},details[i])
 end
-
--- ═══════════════════════════════════════════════════════════════════════════
--- HÀM BẬT / TẮT UI MƯỢT MÀ VỚI HIỆU ỨNG TWEEN
--- ═══════════════════════════════════════════════════════════════════════════
-local activeToggleTween
-local function applyOpenProgress()
-    local p = openProgress.Value
-    hud.GroupTransparency = math.clamp(1 - p, 0, 1)
-    scale.Scale = baseScale * (0.86 + 0.14 * p)
-    hud.Visible = p > 0.01
-end
-
-connect(openProgress.Changed, applyOpenProgress)
-
-function api:SetUIVisible(visible)
-    if destroyed then return end
-    uiVisible = (visible == true)
-    if activeToggleTween then activeToggleTween:Cancel() end
-
-    if uiVisible then
-        hud.Visible = true
-        for _, window in ipairs(windows) do
-            window.Visible = debugOpen
-        end
-        toggleTitle.Text = "HIDE UI"
-        toggleSub.Text = "[R-SHIFT] • ON"
-        toggleSub.TextColor3 = colors.Cyan
-        activeToggleTween = TweenService:Create(
-            openProgress,
-            TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
-            {Value = 1}
-        )
-    else
-        for _, window in ipairs(windows) do
-            window.Visible = false
-        end
-        toggleTitle.Text = "SHOW UI"
-        toggleSub.Text = "[R-SHIFT] • OFF"
-        toggleSub.TextColor3 = colors.Crimson
-        activeToggleTween = TweenService:Create(
-            openProgress,
-            TweenInfo.new(0.22, Enum.EasingStyle.Quart, Enum.EasingDirection.In),
-            {Value = 0}
-        )
-    end
-    activeToggleTween:Play()
-end
-
-function api:ToggleUI()
-    self:SetUIVisible(not uiVisible)
-end
-
 function api:Destroy()
     if destroyed then return end
-    destroyed = true
-    if activeToggleTween then activeToggleTween:Cancel() end
-    if thread and thread ~= coroutine.running() then pcall(task.cancel, thread) end
-    thread = nil
-    dragInput, dragFrame = nil, nil
-    for _, connection in ipairs(connections) do connection:Disconnect() end
+    destroyed=true
+    if thread and thread ~= coroutine.running() then pcall(task.cancel,thread) end
+    if animThread and animThread ~= coroutine.running() then pcall(task.cancel,animThread) end
+    thread=nil;animThread=nil;dragInput=nil;dragFrame=nil
+    for _,connection in ipairs(connections) do connection:Disconnect() end
     table.clear(connections)
-    if viewportConnection then viewportConnection:Disconnect(); viewportConnection = nil end
+    if viewportConnection then viewportConnection:Disconnect();viewportConnection=nil end
     gui:Destroy()
-    if env.AutoBountyTestUI == self then env.AutoBountyTestUI = nil end
-    if _G.TrashHubInstance == self then _G.TrashHubInstance = nil end
+    if env.AutoBountyTestUI == self then env.AutoBountyTestUI=nil end
+    if _G.luv5849Instance == self then _G.luv5849Instance=nil end
 end
-
--- ═══════════════════════════════════════════════════════════════════════════
--- TỰ ĐỘNG CO GIÃN THEO MÀN HÌNH & KÉO THẢ (HUD, DEBUG, NÚT TOGGLE)
--- ═══════════════════════════════════════════════════════════════════════════
 local function availableSize()
-    local size = gui.AbsoluteSize
+    local size=gui.AbsoluteSize
     if size and size.X > 0 and size.Y > 0 then return size end
     return camera and camera.ViewportSize
 end
-
-local function contain(window, viewport)
+local function contain(window,viewport)
     if not viewport then return end
-    local position, anchor, size = window.Position, window.AnchorPoint, window.Size
-    local x = position.X.Scale * viewport.X + position.X.Offset - anchor.X * size.X.Offset
-    local y = position.Y.Scale * viewport.Y + position.Y.Offset - anchor.Y * size.Y.Offset
-    x = math.clamp(x, 8, math.max(8, viewport.X - size.X.Offset - 8))
-    y = math.clamp(y, 8, math.max(8, viewport.Y - size.Y.Offset - 8))
-    window.Position = UDim2.new(
-        position.X.Scale,
-        x + anchor.X * size.X.Offset - position.X.Scale * viewport.X,
-        position.Y.Scale,
-        y + anchor.Y * size.Y.Offset - position.Y.Scale * viewport.Y
-    )
+    local position,anchor,size=window.Position,window.AnchorPoint,window.Size
+    local x=position.X.Scale*viewport.X+position.X.Offset-anchor.X*size.X.Offset
+    local y=position.Y.Scale*viewport.Y+position.Y.Offset-anchor.Y*size.Y.Offset
+    x=math.clamp(x,12,math.max(12,viewport.X-size.X.Offset-12))
+    y=math.clamp(y,12,math.max(12,viewport.Y-size.Y.Offset-12))
+    window.Position=UDim2.new(position.X.Scale,x+anchor.X*size.X.Offset-position.X.Scale*viewport.X,
+        position.Y.Scale,y+anchor.Y*size.Y.Offset-position.Y.Scale*viewport.Y)
 end
-
 local function updateScale()
-    local viewport = availableSize()
-    baseScale = viewport and math.min(math.clamp(viewport.Y / 1080, 0.74, 1.2), math.max(0.1, (viewport.X - 24) / 768)) or 1
-    applyOpenProgress()
-    local top = 62
-    for i, window in ipairs(windows) do
-        local limit = i == 1 and 650 or 380
-        window.Size = UDim2.fromOffset(
-            viewport and math.min(500, math.max(120, (viewport.X - 36) / 2)) or 500,
-            viewport and math.min(limit, math.max(180, viewport.Y - top - 12)) or limit
-        )
-        local start = 54
-        local height = window.Size.Y.Offset - start - 18
-        local upper = i == 1 and math.floor(height * 0.62) or math.max(36, height - 40)
-        local first = (i - 1) * 2 + 1
-        sections[first].Position = UDim2.fromOffset(10, start)
-        sections[first].Size = UDim2.new(1, -20, 0, upper)
-        sections[first + 1].Position = UDim2.fromOffset(10, start + 8 + upper)
-        sections[first + 1].Size = UDim2.new(1, -20, 0, height - upper)
-        if not moved[window] then
-            window.Position = UDim2.new(i - 1, i == 1 and 12 or -12, 0, top)
-        end
-        contain(window, viewport)
+    local viewport=availableSize()
+    scale.Scale=viewport and math.min(math.clamp(viewport.Y/1080,0.75,1.25),math.max(0.1,(viewport.X-24)/HUD_W)) or 1
+    local top=12
+    for i,window in ipairs(windows) do
+        local limit=i == 1 and 690 or 400
+        window.Size=UDim2.fromOffset(viewport and math.min(500,math.max(120,(viewport.X-36)/2)) or 500,
+            viewport and math.min(limit,math.max(200,viewport.Y-top-12)) or limit)
+        local start=74
+        local height=window.Size.Y.Offset-start-14
+        local upper=i == 1 and math.floor((height-8)*0.62) or math.max(54,height-64)
+        local first=(i-1)*2+1
+        sections[first].Position=UDim2.fromOffset(10,start)
+        sections[first].Size=UDim2.new(1,-20,0,upper)
+        sections[first+1].Position=UDim2.fromOffset(10,start+upper+8)
+        sections[first+1].Size=UDim2.new(1,-20,0,math.max(32,height-upper-8))
+        if not moved[window] then window.Position=UDim2.new(i-1,i == 1 and 12 or -12,0,top) end
+        contain(window,viewport)
     end
-    contain(toggleBtn, viewport)
 end
-
 local function bindCamera()
-    if viewportConnection then viewportConnection:Disconnect(); viewportConnection = nil end
-    camera = world.CurrentCamera
-    if camera then
-        viewportConnection = camera:GetPropertyChangedSignal("ViewportSize"):Connect(updateScale)
-    end
+    if viewportConnection then viewportConnection:Disconnect();viewportConnection=nil end
+    camera=world.CurrentCamera
+    if camera then viewportConnection=camera:GetPropertyChangedSignal("ViewportSize"):Connect(updateScale) end
     updateScale()
 end
-
-connect(gui:GetPropertyChangedSignal("AbsoluteSize"), updateScale)
-connect(world:GetPropertyChangedSignal("CurrentCamera"), bindCamera)
-bindCamera()
-
-local toggleWasDragged = false
-local function draggable(handle, frame, isToggle)
-    connect(handle.InputBegan, function(event)
+connect(gui:GetPropertyChangedSignal("AbsoluteSize"),updateScale)
+connect(world:GetPropertyChangedSignal("CurrentCamera"),bindCamera);bindCamera()
+local function draggable(handle,frame)
+    connect(handle.InputBegan,function(event)
         if event.UserInputType == Enum.UserInputType.MouseButton1 or event.UserInputType == Enum.UserInputType.Touch then
-            dragInput, dragStart, startPos, dragFrame = event, event.Position, frame.Position, frame
-            if isToggle then toggleWasDragged = false end
+            dragInput,dragStart,startPos,dragFrame=event,event.Position,frame.Position,frame
         end
     end)
 end
-
-draggable(hud, hud, false)
-draggable(toggleBtn, toggleBtn, true)
-for i, handle in ipairs(handles) do
-    draggable(handle, windows[i], false)
+draggable(hud,hud)
+for i,handle in ipairs(handles) do draggable(handle,windows[i]) end
+connect(input.InputChanged,function(event)
+    if not dragInput or not (event == dragInput or dragInput.UserInputType == Enum.UserInputType.MouseButton1 and event.UserInputType == Enum.UserInputType.MouseMovement) then return end
+    local delta=event.Position-dragStart
+    moved[dragFrame]=true
+    dragFrame.Position=UDim2.new(startPos.X.Scale,startPos.X.Offset+delta.X,startPos.Y.Scale,startPos.Y.Offset+delta.Y)
+    if dragFrame ~= hud then contain(dragFrame,availableSize()) end
+end)
+connect(input.InputEnded,function(event) if event == dragInput then dragInput,dragFrame=nil,nil end end)
+local function number(value)
+    value=tonumber(value)
+    if not value or value ~= value or math.abs(value) == math.huge then return "?" end
+    local first,digits=string.format("%.0f",math.floor(value)):match("^([^%d]*%d)(%d*)$")
+    return first..digits:reverse():gsub("(%d%d%d)","%1,"):reverse()
 end
-
-connect(input.InputChanged, function(event)
-    if not dragInput or not (event == dragInput or (dragInput.UserInputType == Enum.UserInputType.MouseButton1 and event.UserInputType == Enum.UserInputType.MouseMovement)) then
-        return
-    end
-    local delta = event.Position - dragStart
-    if dragFrame == toggleBtn and delta.Magnitude > 6 then
-        toggleWasDragged = true
-    end
-    moved[dragFrame] = true
-    dragFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
-    if dragFrame ~= hud then
-        contain(dragFrame, availableSize())
-    end
-end)
-
-connect(input.InputEnded, function(event)
-    if event == dragInput then
-        dragInput, dragFrame = nil, nil
-    end
-end)
-
--- Sự kiện click nút Bật/Tắt UI + Phím tắt RightShift
-connect(toggleBtn.Activated, function()
-    if toggleWasDragged then
-        toggleWasDragged = false
-        return
-    end
-    api:ToggleUI()
-end)
-
-connect(minimizeButton.Activated, function()
-    api:SetUIVisible(false)
-end)
-
-connect(input.InputBegan, function(event, gameProcessed)
-    if gameProcessed then return end
-    local toggleKey = (type(env.Config) == "table" and env.Config.ToggleUIKey) or Enum.KeyCode.RightShift
-    if event.KeyCode == toggleKey then
-        api:ToggleUI()
-    end
-end)
-
--- ═══════════════════════════════════════════════════════════════════════════
--- CẬP NHẬT KHOẢNG CÁCH TỚI NGƯỜI CHƠI & HIỆU ỨNG ANIME REALTIME
--- ═══════════════════════════════════════════════════════════════════════════
-local function setDistAccent(accentColor)
-    dist.TextColor3 = accentColor
-    if cardStrokes["DIST"] then cardStrokes["DIST"].Color = accentColor end
-    if cardBars["DIST"] then cardBars["DIST"].BackgroundColor3 = accentColor end
-    if cardTopGlows["DIST"] then cardTopGlows["DIST"].BackgroundColor3 = accentColor end
-end
-
-local function refreshDistance()
-    local state = env.AutoBounty
-    local target = state and state.Target
-    local myChar = player and player.Character
-    local myRoot = myChar and myChar:FindFirstChild("HumanoidRootPart")
-    local targetChar = target and target.Parent and target.Character
-    local targetRoot = targetChar and targetChar:FindFirstChild("HumanoidRootPart")
-
-    if myRoot and targetRoot then
-        local tp = targetRoot.Position
-        if tp.Y > -100000 and tp.Magnitude < 200000 then
-            local d = (myRoot.Position - tp).Magnitude
-            if d == d and d < math.huge then
-                local rounded = math.floor(d + 0.5)
-                if rounded >= 1000 then
-                    dist.Text = string.format("%.1fk st", rounded / 1000)
-                else
-                    dist.Text = string.format("%d studs", rounded)
-                end
-                if d <= 40 then
-                    setDistAccent(colors.Green)
-                elseif d <= 180 then
-                    setDistAccent(colors.Cyan)
-                else
-                    setDistAccent(colors.Gold)
-                end
-                return
-            end
-        end
-    end
-
-    dist.Text = "--"
-    setDistAccent(colors.Muted)
-end
-
-local fxClock = 0
-local slashCooldown = 1.0
-local distTimer = 0
-connect(RunService.RenderStepped, function(dt)
-    dt = math.min(dt, 0.1)
-    fxClock = fxClock + dt
-    local rot = (fxClock * 92) % 360
-    toggleStrokeGrad.Rotation = rot
-
-    if not hud.Visible then return end
-
-    -- Cập nhật khoảng cách tới người chơi mượt mà theo thời gian thực
-    distTimer = distTimer + dt
-    if distTimer >= 0.08 then
-        distTimer = 0
-        refreshDistance()
-    end
-
-    hudStrokeGrad.Rotation = rot
-    portraitStrokeGrad.Rotation = (rot + 140) % 360
-    auraBackGrad.Rotation = (-45 + math.sin(fxClock * 1.4) * 28)
-
-    -- Nhịp thở đôi mắt Anime, vòng Halo & 4 góc khóa mục tiêu
-    local pulse = 0.5 + 0.5 * math.sin(fxClock * 4.4)
-    eyeTrail.BackgroundTransparency = 0.08 + 0.36 * (1 - pulse)
-    eyeTrail.Size = UDim2.fromOffset(26 + 12 * pulse, 3)
-    eyeGlowL.BackgroundTransparency = 0.44 + 0.28 * (1 - pulse)
-    eyeGlowR.BackgroundTransparency = 0.44 + 0.28 * (1 - pulse)
-    dotHalo.Size = UDim2.fromOffset(14 + 7 * pulse, 14 + 7 * pulse)
-    dotHalo.BackgroundTransparency = 0.58 + 0.28 * (1 - pulse)
-
-    local bracketAlpha = 0.08 + 0.30 * (1 - pulse)
-    for i = 1, #cornerBrackets do
-        cornerBrackets[i].BackgroundTransparency = bracketAlpha
-    end
-
-    -- Quét tia kiếm ánh sáng (Katana Prism Shimmer) mỗi ~3.2 giây
-    slashCooldown = slashCooldown - dt
-    if slashCooldown <= 0 then
-        slashCooldown = 3.2
-        slashBeam.Position = UDim2.new(-0.28, 0, -0.45, 0)
-        TweenService:Create(
-            slashBeam,
-            TweenInfo.new(0.72, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-            {Position = UDim2.new(1.2, 0, -0.45, 0)}
-        ):Play()
-    end
-
-    -- Chuyển động hạt tinh thể năng lượng bay lên
-    for i = 1, #particles do
-        local pt = particles[i]
-        pt.Y = pt.Y - pt.Speed * dt
-        if pt.Y < -0.05 then
-            pt.Y = 1.05
-            pt.X = math.random() * 0.94 + 0.03
-        end
-        local xOffset = pt.X + math.sin(fxClock * 2.4 + pt.Phase) * pt.Sway
-        pt.Frame.Position = UDim2.fromScale(xOffset, pt.Y)
-        pt.Frame.BackgroundTransparency = math.clamp(0.36 + (1 - pt.Y) * 0.58, 0.32, 0.95)
-    end
-end)
-
--- ═══════════════════════════════════════════════════════════════════════════
--- DỮ LIỆU THỐNG KÊ & DEBUG (GIỮ NGUYÊN 100% TÍNH NĂNG GỐC)
--- ═══════════════════════════════════════════════════════════════════════════
-local function number(val)
-    val = tonumber(val)
-    if not val or val ~= val or math.abs(val) == math.huge then return "?" end
-    local first, digits = string.format("%.0f", math.floor(val)):match("^([^%d]*%d)(%d*)$")
-    return first .. digits:reverse():gsub("(%d%d%d)", "%1,"):reverse()
-end
-
-local executor = "Không xác định"
-local identify = type(identifyexecutor) == "function" and identifyexecutor or type(getexecutorname) == "function" and getexecutorname
+local executor="Không xác định"
+local identify=type(identifyexecutor) == "function" and identifyexecutor or type(getexecutorname) == "function" and getexecutorname
 if identify then
-    local ok, name, version = pcall(identify)
-    if ok and type(name) == "string" and name ~= "" then
-        executor = name .. (version and " " .. tostring(version) or "")
-    end
+    local ok,name,version=pcall(identify)
+    if ok and type(name) == "string" and name ~= "" then executor=name..(version and " "..tostring(version) or "") end
 end
-
-local function flag(val, yes, no) return val == true and (yes or "ON") or val == false and (no or "OFF") or "?" end
-local function show(val) return val == nil and "?" or tostring(val) end
-local function metric(val) return type(val) == "number" and val == val and math.abs(val) < math.huge and string.format("%.1f", val) or "?" end
-local function age(at) return type(at) == "number" and string.format("%.2fs", math.max(0, os.clock() - at)) or "?" end
+local function flag(value, yes, no) return value == true and (yes or "ON") or value == false and (no or "OFF") or "?" end
+local function show(value) return value == nil and "?" or tostring(value) end
+local function metric(value) return type(value) == "number" and value == value and math.abs(value) < math.huge and string.format("%.1f",value) or "?" end
+local function age(at) return type(at) == "number" and string.format("%.2fs", math.max(0, os.clock()-at)) or "?" end
 local function level(who)
     local data = who and who:FindFirstChild("Data")
-    local val = data and data:FindFirstChild("Level")
-    return val and val.Value or "?"
+    local value = data and data:FindFirstChild("Level")
+    return value and value.Value or "?"
 end
 local function root(who) return who and who.Character and who.Character:FindFirstChild("HumanoidRootPart") end
 local function hp(who)
     local hum = who and who.Character and who.Character:FindFirstChildOfClass("Humanoid")
     return hum and string.format("%.0f/%.0f", hum.Health, hum.MaxHealth) or "?"
 end
-local function value(targetParent, name)
-    local object = targetParent and targetParent:FindFirstChild(name)
+local function value(parent, name)
+    local object = parent and parent:FindFirstChild(name)
     return object and object:IsA("ValueBase") and show(object.Value) or "?"
 end
-
 local function render(state, tab)
     local debug = state.ComboDebug or {}
     local character, target = player.Character, state.Target
@@ -6393,55 +5659,52 @@ local function render(state, tab)
     local tool = character and character:FindFirstChildOfClass("Tool")
     local humanoid = character and character:FindFirstChildOfClass("Humanoid")
     local head = character and character:FindFirstChild("Head")
-    local cam = world.CurrentCamera
+    local camera = game:GetService("Workspace").CurrentCamera
     local mover = mine and mine:FindFirstChild("AlignPosition")
     local humanoidState = humanoid and type(humanoid.GetState) == "function" and humanoid:GetState()
     if tab == 1 then
-        local collidable, total, names = 0, 0, {}
+        local collidable,total,names=0,0,{}
         if character then
-            for _, p in ipairs(character:GetDescendants()) do
-                if p:IsA("BasePart") then
-                    total += 1
-                    if p.CanCollide then
-                        collidable += 1
-                        if #names < 5 then names[#names + 1] = p.Name end
-                    end
+            for _,part in ipairs(character:GetDescendants()) do
+                if part:IsA("BasePart") then
+                    total+=1
+                    if part.CanCollide then collidable+=1;if #names < 5 then names[#names+1]=part.Name end end
                 end
             end
         end
         return table.concat({
             "Target: " .. (target and target.Name or "không có") .. " | Lv " .. level(target) .. " | HP " .. hp(target),
-            "Khoảng cách: " .. (mine and part and string.format("%.1f studs", (mine.Position - part.Position).Magnitude) or "?"),
+            "Khoảng cách: " .. (mine and part and string.format("%.1f studs",(mine.Position-part.Position).Magnitude) or "?"),
             "Mode: " .. show(state.AttackMode) .. " | Attack: " .. show(state.AttackStatus),
             "AIM: " .. flag(state.AimReady) .. " | Fruit M1: " .. (state.AttackMode == "FruitInstantKill" and show(state.M1Tool) or "không dùng"),
             "Target water: " .. (state.AttackMode == "FruitInstantKill" and show(state.M1WaterStatus) .. " | Depth " .. show(state.M1WaterDepth) .. " | Chờ " .. show(state.M1PendingCount) .. " " .. show(state.M1PendingStatus) or "không dùng trong mode Skill"),
-            "PvP: " .. flag(target and target:GetAttribute("PvpDisabled"), "OFF", "ON") .. " | Safe: " .. flag(target and target:GetAttribute("InSafeZone"), "IN", "OUT"),
-            "Portal X target: " .. flag(state.TargetInPortalX) .. " | Portal V bản thân: " .. flag(state.InPortalV, "IN", "OUT"),
+            "PvP: " .. flag(target and target:GetAttribute("PvpDisabled"),"OFF","ON") .. " | Safe: " .. flag(target and target:GetAttribute("InSafeZone"),"IN","OUT"),
+            "Portal X target: " .. flag(state.TargetInPortalX) .. " | Portal V bản thân: " .. flag(state.InPortalV,"IN","OUT"),
             "Move: " .. show(state.MovementStatus) .. " | Route: " .. show(state.TravelStatus),
-            "Vận tốc thực: " .. (mine and string.format("%.1f", mine.AssemblyLinearVelocity.Magnitude) or "?") .. " | Config: " .. show(env.Config and env.Config.TweenSpeed),
+            "Vận tốc thực: " .. (mine and string.format("%.1f",mine.AssemblyLinearVelocity.Magnitude) or "?") .. " | Config: " .. show(env.Config and env.Config.TweenSpeed),
             "Align: " .. flag(mover ~= nil) .. " | Enabled: " .. flag(mover and mover.Enabled),
             "Anchor: " .. flag(mine and mine.Anchored) .. " | Travel busy: " .. flag(state.TravelBusy) .. " | Hold: " .. flag(state.PortalHold) .. " | Gravity TP: " .. flag(state.GravityTpActive),
             "Noclip: " .. (character and (collidable == 0 and "KHÔNG VA CHẠM" or "CÒN VA CHẠM") or "?") .. " | CanCollide " .. collidable .. "/" .. total,
-            "Part còn va chạm: " .. (#names > 0 and table.concat(names, ", ") or "không có") .. (collidable > 5 and " ..." or ""),
+            "Part còn va chạm: " .. (#names > 0 and table.concat(names,", ") or "không có") .. (collidable > 5 and " ..." or ""),
             "PlatformStand: " .. flag(humanoid and humanoid.PlatformStand) .. " | Sit: " .. flag(humanoid and humanoid.Sit) .. " | AutoRotate: " .. flag(humanoid and humanoid.AutoRotate),
             "Humanoid: " .. show(humanoidState and humanoidState.Name),
-            "Root→Head: " .. (mine and head and string.format("%.1f", (mine.Position - head.Position).Magnitude) or "?") .. " | Camera→Root: " .. (mine and cam and string.format("%.1f", (cam.CFrame.Position - mine.Position).Magnitude) or "?"),
+            "Root→Head: " .. (mine and head and string.format("%.1f",(mine.Position-head.Position).Magnitude) or "?") .. " | Camera→Root: " .. (mine and camera and string.format("%.1f",(camera.CFrame.Position-mine.Position).Magnitude) or "?"),
             "Water recoveries: " .. (state.WaterRecoveries or 0) .. " | Hidden root guard: " .. (state.HiddenRootProtected or 0),
-            "Y: " .. metric(state.MoveY) .. " | Water(last): " .. metric(state.WaterY) .. " | GoalY: " .. metric(state.MoveGoalY),
-            "Align gap: " .. metric(state.MoveGap),
+            "Y: "..metric(state.MoveY).." | Water(last): "..metric(state.WaterY).." | GoalY: "..metric(state.MoveGoalY),
+            "Align gap: "..metric(state.MoveGap),
             "Combo: " .. show(state.ComboStatus) .. " | " .. age(debug.Since),
             "0 DMG guard: " .. (state.ZeroDamageHits or 0) .. "/4 | " .. metric(state.ZeroDamageTimer) .. "s | Skips: " .. (state.ZeroDamageSkips or 0) .. " | Last: " .. show(state.LastSkipped),
             "Casting: " .. flag(state.Casting) .. " | Native motion: " .. flag(state.NativeSkillMotion),
             "Dodge: " .. show(state.DodgeStatus) .. " | Busy: " .. flag(state.DodgeBusy) .. " | Lock: " .. flag(state.DodgeLocked),
-            "Né vì: " .. show(state.DodgeReason) .. " | Còn: " .. string.format("%.2fs", math.max(0, (state.DodgeUntil or 0) - os.clock())),
+            "Né vì: " .. show(state.DodgeReason) .. " | Còn: " .. string.format("%.2fs",math.max(0,(state.DodgeUntil or 0)-os.clock())),
             "Skill movers: " .. (state.CastMoverCount or 0),
             "V4: " .. show(state.V4Status) .. " | Busy: " .. flag(state.V4Busy),
             "V3: " .. show(state.V3Status) .. " | Combat: " .. flag(state.InCombat),
             "Hop: " .. show(state.HopStatus) .. " | Busy: " .. flag(state.HopBusy),
             "Hop escape: " .. flag(state.HopEscape) .. " | Sky ready: " .. flag(state.HopSkyReady),
             "Bounty risk: " .. show(state.HopRisk) .. " | In combat: " .. flag(state.InCombat),
-            "Cache: " .. show(state.HopCacheStatus) .. " | Còn " .. (state.HopCached or 0) .. " | Tuổi " .. age(state.HopCacheAt),
-        }, "\n")
+            "Cache: "..show(state.HopCacheStatus).." | Còn "..(state.HopCached or 0).." | Tuổi "..age(state.HopCacheAt),
+        },"\n")
     elseif tab == 2 then
         local caster = debug.Caster or {}
         local lines = {
@@ -6457,156 +5720,118 @@ local function render(state, tab)
             "Nguồn ACK: " .. show(debug.AckSource) .. " | Đòn hoàn tất: " .. show(state.LastSkill),
             "Input: " .. (debug.Inputs or 0) .. " | Có ACK: " .. (debug.Accepted or 0) .. " | Hết lượt thiếu ACK: " .. (debug.Missed or 0),
             "M1: " .. show(debug.M1Status) .. " | Tool: " .. show(debug.M1Tool) .. " | Requests: " .. (debug.M1Requests or 0) .. " | " .. age(debug.M1At),
-            "Gun M1: " .. show(state.DodgeGunStatus) .. " | Phát: " .. (state.DodgeGunCount or 0) .. "/3",
+            "Gun M1: "..show(state.DodgeGunStatus).." | Phát: "..(state.DodgeGunCount or 0).."/3",
             "Input cuối: " .. age(debug.InputAt) .. " trước | Thiếu ACK cuối: " .. show(debug.MissedSkill) .. " / " .. age(debug.MissedAt),
-            "Lỗi gần nhất: " .. (debug.Error or "không có"),
+            "Lỗi gần nhất: " .. (debug.Error or "không có")
         }
         return table.concat(lines, "\n")
     elseif tab == 3 then
-        local lines = {}
-        for _, name in ipairs({"Main", "Movement", "Combo", "Hop"}) do
-            local record = (state.Processors or {})[name]
-            lines[#lines + 1] = name .. ": " .. (record and show(record.Stage) or "chưa ghi nhận")
-            lines[#lines + 1] = record and ("  Tuổi " .. age(record.At) .. " | Giữ " .. age(record.Since) .. " | Mốc " .. show(record.Count)) or "  Chưa ghi nhận."
+        local lines={}
+        for _,name in ipairs({"Main","Movement","Combo","Hop"}) do
+            local record=(state.Processors or {})[name]
+            lines[#lines+1]=name..": "..(record and show(record.Stage) or "chưa ghi nhận")
+            lines[#lines+1]=record and "  Tuổi "..age(record.At).." | Giữ "..age(record.Since).." | Mốc "..show(record.Count) or "  Chưa ghi nhận."
         end
-        for _, field in ipairs({"MovementStatus", "TravelStatus", "AttackStatus", "ComboStatus", "DodgeStatus", "V3Status", "V4Status", "HopStatus", "HopCacheStatus"}) do
-            lines[#lines + 1] = field .. ": " .. show(state[field])
+        for _,field in ipairs({"MovementStatus","TravelStatus","AttackStatus","ComboStatus","DodgeStatus","V3Status","V4Status","HopStatus","HopCacheStatus"}) do
+            lines[#lines+1]=field..": "..show(state[field])
         end
-        lines[#lines + 1] = "Lỗi combo: " .. (debug.Error or "chưa ghi nhận")
-        lines[#lines + 1] = "Lỗi hop: " .. (tostring(state.HopStatus):find("ERROR", 1, true) and state.HopStatus or "chưa ghi nhận")
-        return table.concat(lines, "\n")
+        lines[#lines+1]="Lỗi combo: "..(debug.Error or "chưa ghi nhận")
+        lines[#lines+1]="Lỗi hop: "..(tostring(state.HopStatus):find("ERROR",1,true) and state.HopStatus or "chưa ghi nhận")
+        return table.concat(lines,"\n")
     end
-    return "Executor: " .. executor .. "\nBuild: " .. show(state.Build)
+    return "Executor: "..executor.."\nBuild: "..show(state.Build)
 end
-
 local function rich(text)
-    text = tostring(text):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;")
-    return text:gsub("%[([^\n%[%]]+)%]", '<font color="#0077CC"><b>%1</b></font>')
+    text=tostring(text):gsub("&","&amp;"):gsub("<","&lt;"):gsub(">","&gt;")
+    return text:gsub("%[([^\n%[%]]+)%]",'<font color="#0284C7"><b>%1</b></font>')
 end
-
 local function refreshDebug()
-    if not debugOpen or not uiVisible then return end
-    local state = env.AutoBounty or {}
-    local locks = {}
-    for _, field in ipairs({"HopEscape", "HopBusy", "HealthRetreat", "PvpEnabling", "V4Busy", "NativeSkillMotion", "TravelBusy", "PortalHold", "GravityTpActive", "DodgeBusy", "DodgeLocked", "Casting"}) do
-        if state[field] then locks[#locks + 1] = field end
+    if not debugOpen then return end
+    local state=env.AutoBounty or {}
+    local locks={}
+    for _,field in ipairs({"HopEscape","HopBusy","HealthRetreat","PvpEnabling","V4Busy","NativeSkillMotion","TravelBusy","PortalHold","GravityTpActive","DodgeBusy","DodgeLocked","Casting"}) do
+        if state[field] then locks[#locks+1]=field end
     end
-    local phase = not env.AutoBounty and "CHƯA CÓ RUNTIME"
-        or state.HopEscape and "ĐANG HOP / RÚT LUI"
-        or not state.Ready and "CHỜ READY"
-        or not state.Target and "CHỜ TARGET"
-        or "ĐANG SĂN TARGET"
-    local reason = state.HopEscape and state.HopStatus or state.AttackMode == "FruitInstantKill" and state.AttackStatus or state.ComboStatus
-    summary.Text = phase .. " • " .. show(reason) .. "\nCờ: " .. (#locks > 0 and table.concat(locks, ", ") or "không có")
-    summary.TextColor3 = tostring(reason):find("ERROR", 1, true) and colors.Red or state.HopEscape and colors.Gold or state.Ready and colors.Green or colors.SubInk
-    identity.Text = "Executor: " .. executor .. " | Build: " .. show(state.Build)
-        .. "\nReady: " .. flag(state.Ready) .. " | Target: " .. (state.Target and state.Target.Name or "không có")
-        .. " | Team/mode: " .. show(env.Config and env.Config.SelectTeam) .. " / " .. show(state.AttackMode)
-    for i, label in ipairs(details) do
-        local ok, text = pcall(function()
-            return render(state, i)
+    local phase=not env.AutoBounty and "CHƯA CÓ RUNTIME" or state.HopEscape and "ĐANG HOP / RÚT LUI"
+        or not state.Ready and "CHỜ READY" or not state.Target and "CHỜ TARGET" or "ĐANG SĂN TARGET"
+    local reason=state.HopEscape and state.HopStatus or state.AttackMode == "FruitInstantKill" and state.AttackStatus or state.ComboStatus
+    summary.Text=phase.." • "..show(reason).."\nCờ: "..(#locks > 0 and table.concat(locks,", ") or "không có")
+    summary.TextColor3=tostring(reason):find("ERROR",1,true) and colors.Red or state.HopEscape and colors.Gold or state.Ready and colors.Green or colors.Muted
+    identity.Text="Executor: "..executor.." | Build: "..show(state.Build).."\nReady: "..flag(state.Ready).." | Target: "..(state.Target and state.Target.Name or "không có")
+        .." | Team/mode: "..show(env.Config and env.Config.SelectTeam).." / "..show(state.AttackMode)
+    for i,label in ipairs(details) do
+        local ok,text=pcall(function()
+            return render(state,i)
         end)
-        label.Text = rich(ok and text or ("LỖI ĐỌC UI DEBUG: " .. tostring(text)))
-        if not ok then summary.TextColor3 = colors.Red end
+        label.Text=rich(ok and text or "LỖI ĐỌC UI DEBUG: "..tostring(text))
+        if not ok then summary.TextColor3=colors.Red end
     end
 end
-
-connect(debugButton.Activated, function()
-    debugOpen = not debugOpen
-    for _, window in ipairs(windows) do
-        window.Visible = debugOpen and uiVisible
-    end
-    debugButton.Text = debugOpen and "ĐÓNG" or "DEBUG"
-    updateScale()
-    refreshDebug()
+connect(minButton.Activated,function()
+    minimized=not minimized
+    minButton.Text=minimized and "+" or "—"
+    grid.Visible=not minimized
+    tween(hud,TweenInfo.new(0.22,Enum.EasingStyle.Quart,Enum.EasingDirection.Out),{
+        Size=UDim2.fromOffset(HUD_W,minimized and HUD_H_MIN or HUD_H_OPEN)
+    })
 end)
-
-connect(resetButton.Activated, function()
-    local webhook = env.AutoBounty and env.AutoBounty.Webhook
+connect(debugButton.Activated,function()
+    debugOpen=not debugOpen
+    for _,window in ipairs(windows) do window.Visible=debugOpen end
+    debugButton.Text=debugOpen and "ĐÓNG" or "DEBUG"
+    updateScale();refreshDebug()
+end)
+connect(resetButton.Activated,function()
+    local webhook=env.AutoBounty and env.AutoBounty.Webhook
     if not webhook or type(webhook.Reset) ~= "function" then return end
     webhook:Reset()
-    time.Text, kills.Text, earned.Text = "00:00:00", "0", "+0"
+    time.Text,kills.Text,earned.Text="00:00:00","0","+0"
 end)
-
-connect(skipButton.Activated, function()
-    local state = env.AutoBounty
-    if state and type(state.SkipTarget) == "function" then
-        state:SkipTarget()
-        refreshDistance()
-        refreshDebug()
+connect(skipButton.Activated,function()
+    local state=env.AutoBounty
+    if state and type(state.SkipTarget) == "function" then state:SkipTarget();refreshDebug() end
+end)
+env.AutoBountyTestUI=api;_G.luv5849Instance=api
+-- Hoạt ảnh ánh kiếm shimmer & tinh thể băng trôi nhẹ
+animThread=task.defer(function()
+    local t=0
+    while not destroyed and gui.Parent do
+        t+=0.05
+        topBladeGrad.Offset=Vector2.new(math.sin(t*1.1)*0.55,0)
+        saoDiamond.Rotation=45+math.sin(t*0.6)*4
+        local pulse=0.35+0.25*math.sin(t*2.6)
+        badgeStroke.Transparency=pulse
+        for _,p in ipairs(particles) do
+            p.Y=p.Y-p.Speed*0.05
+            if p.Y < -0.08 then p.Y=1.08 end
+            local x=p.X+math.sin(t*0.9+p.Phase)*p.Drift
+            p.Obj.Position=UDim2.fromScale(x,p.Y)
+            p.Obj.Rotation=45+t*30
+            p.Obj.BackgroundTransparency=0.32+0.45*math.abs(math.sin(t+p.Phase))
+        end
+        task.wait(0.05)
     end
 end)
-
-env.AutoBountyTestUI = api
-_G.TrashHubInstance = api
-
-local lastKillsCount = nil
-thread = task.defer(function()
+thread=task.defer(function()
     while not destroyed and gui.Parent do
-        local state = env.AutoBounty or {}
-        local webhook = state.Webhook or {}
-        local stats = webhook.Stats or {}
-        local leaderstats = player:FindFirstChild("leaderstats")
-        local val = leaderstats and leaderstats:FindFirstChild("Bounty/Honor")
-
-        bounty.Text = number(val and val.Value)
-        local curKills = tonumber(stats.TotalKills) or 0
-        kills.Text = number(curKills)
-
-        -- Hiển thị trực tiếp Target, HP & Mode ngay trên thanh phụ HUD
-        local targetObj = state.Target
-        local targetName = targetObj and targetObj.Name
-        local modeText = tostring(state.AttackMode or (env.Config and env.Config.Mode) or "Skill")
-        if targetName then
-            statusSubtitle.Text = "TARGET: " .. targetName .. " (" .. hp(targetObj) .. ") // " .. modeText
-            statusSubtitle.TextColor3 = colors.Cyan
-        elseif state.HopEscape then
-            statusSubtitle.Text = "HOPPING SERVER // " .. show(state.HopStatus)
-            statusSubtitle.TextColor3 = colors.Gold
-        else
-            statusSubtitle.Text = "SCANNING // " .. modeText .. " • WHITE MONARCH"
-            statusSubtitle.TextColor3 = colors.SubInk
-        end
-
-        -- Hiệu ứng bùng sáng viền khi hạ gục mục tiêu mới
-        if lastKillsCount ~= nil and curKills > lastKillsCount and hud.Visible then
-            local ks = cardStrokes["KILLS"]
-            if ks then
-                ks.Transparency = 0
-                ks.Thickness = 2.8
-                TweenService:Create(ks, TweenInfo.new(0.7, Enum.EasingStyle.Quad), {
-                    Transparency = 0.52,
-                    Thickness = 1.35,
-                }):Play()
-            end
-            hudStroke.Thickness = 3.4
-            TweenService:Create(hudStroke, TweenInfo.new(0.65, Enum.EasingStyle.Quad), {
-                Thickness = 2.2,
-            }):Play()
-        end
-        lastKillsCount = curKills
-
-        local gain = tonumber(stats.EarnedBounty) or 0
-        earned.Text = (gain >= 0 and "+" or "") .. number(gain)
-
-        local seconds = tonumber(webhook.ActiveSeconds or stats.TotalActiveTime) or 0
-        seconds = (seconds == seconds and math.abs(seconds) < math.huge) and math.max(0, math.floor(seconds)) or 0
-        time.Text = string.format("%02d:%02d:%02d", math.floor(seconds / 3600), math.floor(seconds / 60) % 60, seconds % 60)
-
-        live.Text = webhook.Status == "STOPPED" and "STOP" or state.Ready and "LIVE" or "WAIT"
-        local color = live.Text == "LIVE" and colors.Green or live.Text == "STOP" and colors.Muted or colors.Gold
-        live.TextColor3 = color
-        badge.BackgroundColor3 = color
-        badgeStroke.Color = color
-        badgeDot.BackgroundColor3 = color
-        dot.BackgroundColor3 = color
-        dotHalo.BackgroundColor3 = color
-
-        refreshDistance()
+        local state=env.AutoBounty or {}
+        local webhook=state.Webhook or {}
+        local stats=webhook.Stats or {}
+        local leaderstats=player:FindFirstChild("leaderstats")
+        local value=leaderstats and leaderstats:FindFirstChild("Bounty/Honor")
+        bounty.Text=number(value and value.Value)
+        kills.Text=number(stats.TotalKills or 0)
+        local gain=tonumber(stats.EarnedBounty) or 0
+        earned.Text=(gain >= 0 and "+" or "")..number(gain)
+        local seconds=tonumber(webhook.ActiveSeconds or stats.TotalActiveTime) or 0
+        seconds=seconds == seconds and math.abs(seconds) < math.huge and math.max(0,math.floor(seconds)) or 0
+        time.Text=string.format("%02d:%02d:%02d",math.floor(seconds/3600),math.floor(seconds/60)%60,seconds%60)
+        live.Text=webhook.Status == "STOPPED" and "STOP" or state.Ready and "LIVE" or "WAIT"
+        local color=live.Text == "LIVE" and colors.Green or live.Text == "STOP" and colors.Muted or colors.Gold
+        live.TextColor3,badge.BackgroundColor3,badgeStroke.Color,badgeDot.BackgroundColor3,dot.BackgroundColor3=color,color,color,color,color
         refreshDebug()
         task.wait(0.3)
     end
     api:Destroy()
 end)
-
 return api
