@@ -59,6 +59,7 @@ local EVENT_ALIASES = {
 }
 
 local WRAPPER_KEYS = {
+    pool = true,
     data = true,
     servers = true,
     items = true,
@@ -324,7 +325,7 @@ local function toCandidate(entry, fallbackPlaceId, inheritedName)
     local nameStr = (type(rawName) == "string" and trim(rawName)) or (inheritedName or "")
 
     local rawPlaying = pickFirst(entry, {
-        "playing", "players", "playerCount", "player_count", "player", "count",
+        "playing", "players", "Players", "playerCount", "player_count", "player", "count",
     })
     local rawMax = pickFirst(entry, {
         "maxPlayers", "max_players", "maxPlayer", "capacity",
@@ -334,7 +335,7 @@ local function toCandidate(entry, fallbackPlaceId, inheritedName)
     return {
         jobId = id,
         name = nameStr,
-        placeId = tonumber(pickFirst(entry, { "placeId", "PlaceId", "place_id", "placeid" })) or fallbackPlaceId,
+        placeId = tonumber(pickFirst(entry, { "placeId", "PlaceId", "place_id", "placeid", "place" })),
         playing = playing,
         maxPlayers = maxPlayers,
         ping = tonumber(pickFirst(entry, { "ping", "latency" })),
@@ -362,7 +363,7 @@ local function extractCandidates(decoded, fallbackPlaceId)
             table.insert(candidates, direct)
         end
 
-        for _, listKey in ipairs({ "data", "servers", "items", "results", "list" }) do
+        for _, listKey in ipairs({ "pool", "data", "servers", "items", "results", "list" }) do
             local nested = decoded[listKey]
             if isArray(nested) then
                 pushList(nested, nil)
@@ -1033,7 +1034,6 @@ renderServerList = function()
         selectHit.MouseButton1Click:Connect(function()
             selectedJobId = c.jobId
             inputBox.Text = c.jobId
-            selectedPlaceId = c.placeId or selectedPlaceId
             renderServerList()
             setStatus("Đã chọn: " .. ((c.name ~= "" and c.name) or "Server") .. " — bấm Join để vào.", Color3.fromRGB(160, 210, 255))
         end)
@@ -1041,7 +1041,7 @@ renderServerList = function()
         rowJoinBtn.MouseButton1Click:Connect(function()
             selectedJobId = c.jobId
             inputBox.Text = c.jobId
-            local targetPlace = c.placeId or selectedPlaceId
+            local targetPlace = c.placeId
             setStatus("Đang join " .. ((c.name ~= "" and c.name) or c.jobId) .. "...", Color3.fromRGB(120, 200, 255))
             local ok, err = safeTeleport(targetPlace, c.jobId)
             if not ok then
@@ -1051,7 +1051,7 @@ renderServerList = function()
     end
 end
 
-local function readApi(apiUrl, placeId)
+local function readApi(apiUrl)
     local ok, bodyOrErr = httpGetUtf8(apiUrl)
     if not ok then
         return false, "Lỗi tải API: " .. tostring(bodyOrErr)
@@ -1064,20 +1064,27 @@ local function readApi(apiUrl, placeId)
         return false, "JSON không hợp lệ: " .. tostring(decoded)
     end
 
-    return true, extractCandidates(decoded, placeId)
+    return true, extractCandidates(decoded, nil)
 end
 
 local function fetchApiData()
     local sources = {trim(apiUrlBox.Text), SECOND_API_URL}
-    local placeId = selectedPlaceId
     local candidates, seen, errors = {}, {}, {}
     for index, url in ipairs(sources) do
-        local ran, ok, rows = pcall(readApi, url, placeId)
+        local ran, ok, rows = pcall(readApi, url)
         if ran and ok then
             for _, row in ipairs(rows) do
-                if not seen[row.jobId] then
-                    seen[row.jobId] = true
+                local existing = seen[row.jobId]
+                if not existing then
+                    seen[row.jobId] = row
                     table.insert(candidates, row)
+                elseif row.placeId and not existing.placeConflict then
+                    if existing.placeId and existing.placeId ~= row.placeId then
+                        existing.placeConflict = true
+                        existing.placeId = nil
+                    else
+                        existing.placeId = row.placeId
+                    end
                 end
             end
         else
@@ -1151,7 +1158,14 @@ joinBtn.MouseButton1Click:Connect(function()
         return
     end
     setStatus("Đang chuyển server...", Color3.fromRGB(120, 200, 255))
-    local ok, err = safeTeleport(selectedPlaceId, jobId)
+    local targetPlace = selectedPlaceId
+    for _, row in ipairs(lastCandidates) do
+        if row.jobId == jobId then
+            targetPlace = row.placeId
+            break
+        end
+    end
+    local ok, err = safeTeleport(targetPlace, jobId)
     if not ok then
         setStatus("Lỗi: " .. tostring(err), Color3.fromRGB(255, 110, 110))
     end
