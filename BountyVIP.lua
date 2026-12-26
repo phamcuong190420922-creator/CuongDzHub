@@ -12,15 +12,12 @@ if config.Region == nil then config.Region = "Singapore" end
 if config.TweenSpeed == nil then config.TweenSpeed = 220 end
 if config.LowHp == nil then config.LowHp = 4000 end
 if config.InstallTpGravity == nil then config.InstallTpGravity = true end
-if config.HopAllowUnknownRegion == nil then config.HopAllowUnknownRegion = true end
-if config.HopMinPlayers == nil then config.HopMinPlayers = 6 end
-assert(type(config.HopMinPlayers) == "number" and config.HopMinPlayers >= 0 and config.HopMinPlayers < math.huge and config.HopMinPlayers == math.floor(config.HopMinPlayers), "HopMinPlayers must be a nonnegative integer")
 assert(type(config.Region) == "string", "Region must be a string")
 assert(type(config.TweenSpeed) == "number" and config.TweenSpeed > 0 and config.TweenSpeed < math.huge, "TweenSpeed must be positive and finite")
 assert(type(config.LowHp) == "number" and config.LowHp >= 0 and config.LowHp < math.huge, "LowHp must be nonnegative and finite")
 if config.Skills == nil then config.Skills = {} end
 assert(type(config.Skills) == "table", "Skills must be a table")
-for _,name in ipairs({"UseM1","UseM1Gun","InstallTpGravity","HopAllowUnknownRegion"}) do assert(config[name] == nil or type(config[name]) == "boolean",name.." must be a boolean") end
+for _,name in ipairs({"UseM1","UseM1Gun","InstallTpGravity"}) do assert(config[name] == nil or type(config[name]) == "boolean",name.." must be a boolean") end
 if config.SkipRace ~= nil then
     assert(type(config.SkipRace) == "table", "SkipRace must be a list of race names")
     for _,race in ipairs(config.SkipRace) do assert(type(race) == "string" and race:match("%S"), "SkipRace must contain nonempty race names") end
@@ -3468,7 +3465,6 @@ return function(player)
         local main=pg and pg:FindFirstChild("Main")
         local bottom=main and main:FindFirstChild("BottomHUDList")
         local widget=bottom and bottom:FindFirstChild("InCombat")
-        if not widget and main then widget=main:FindFirstChild("InCombat",true) end
         if not widget or not widget:IsA("GuiObject") then return "UNKNOWN",widget end
         local parent=widget.Parent
         while parent and parent ~= pg do
@@ -3516,10 +3512,9 @@ return function(player,storage,state,config,prepare,recover)
     local history,queries,connections={}, {},{}
     local worker,stopped,attempt,queued,savedPayload=nil,false,nil,false,nil
     local scanSerial=0
-    local nextJoinAt=0
-    local browserRetryAt,httpRetryAt,cacheMethod=0,0,"BROWSER"
-    local minPlayers=tonumber(config.HopMinPlayers) or 6
     local scanWorker,cache,cacheRegion,cacheAt,nextScanAt=nil,{},nil,nil,0
+    local scanFailures,nextJoinAt,blockedReason=0,0,nil
+    local queryTimeout,scanTimeout=8,30
     local random=Random.new()
     local seed=tostring(player.UserId)..game.JobId..tostring(os.clock())..http:GenerateGUID(false)
     local hash=1
@@ -3561,7 +3556,7 @@ return function(player,storage,state,config,prepare,recover)
         for i=#list,2,-1 do local j=random:NextInteger(1,i); list[i],list[j]=list[j],list[i] end
     end
     local function waitingReward() return state.M1Water and state.M1Water:HasPending() end
-    local function available() return not stopped and config.AutoHop ~= false and state.Ready and not waitingReward() and (not state.InPortalV or state.HopEscape == true) and (state.HopEscape == true or state.Target == nil) end
+    local function available() return not stopped and not blockedReason and config.AutoHop ~= false and state.Ready and not waitingReward() and (not state.InPortalV or state.HopEscape == true) and (state.HopEscape == true or state.Target == nil) end
     local function regionName(value)
         local name=tostring(value or ""):lower():gsub("[%s_%-]+","")
         return name == "sg" and "singapore" or name == "hk" and "hongkong" or name
@@ -3571,240 +3566,143 @@ return function(player,storage,state,config,prepare,recover)
         state.HopRisk,state.InCombat=status,combat
         return yes
     end
-    local function cancelQueries()
-        for thread in pairs(queries) do
-            queries[thread]=nil
-            pcall(task.cancel,thread)
+    local function clean(value) return tostring(value):gsub("[%c]"," "):sub(1,180) end
+    local function responseSummary(value)
+        if type(value) ~= "table" then return type(value)..": "..clean(value) end
+        local keys={}
+        for key in pairs(value) do
+            keys[#keys+1]=clean(key)
+            if #keys == 6 then break end
         end
+        return "table keys: "..(#keys > 0 and table.concat(keys,", ") or "empty")
     end
-    local function cancelScan()
-        scanSerial+=1
-        if scanWorker then pcall(task.cancel,scanWorker);scanWorker=nil end
-        cancelQueries()
+    local function hopError(message)
+        state.HopLastError,state.HopLastErrorAt=clean(message),os.clock()
     end
-    local function decodeBrowser(value)
-        if type(value) == "string" and #value <= 2000000 then
-            local ok,decoded=pcall(http.JSONDecode,http,value)
-            if ok then value=decoded end
-        end
-        if type(value) ~= "table" then return nil end
-        for _,key in ipairs({"Servers","servers","data","Data"}) do
-            if type(value[key]) == "table" then return value[key] end
-        end
-        return value
+    local function unauthorized(result,message)
+        local text=tostring(message or ""):lower()
+        return result == Enum.TeleportResult.Unauthorized or text:find("unauthorized",1,true) ~= nil
+            or text:find("restricted",1,true) ~= nil or text:find("error code: 773",1,true) ~= nil
     end
     local function scan(remote,filter)
         scanSerial+=1
-        local serial,deadline=scanSerial,os.clock()+12
-        local buckets,pool,seen,jobs={},{},{},{}
-        local index,pending,bad=1,0,0
-        state.HopScanned,state.HopCandidates=0,0
+        local serial,deadline=scanSerial,os.clock()+scanTimeout
+        local pool,seen={},{}
+        local buckets={}
         for bucket=1,100 do buckets[#buckets+1]=bucket end
         shuffle(buckets)
-        local function alive() return not stopped and config.AutoHop ~= false and regionName(config.Region) == filter and scanSerial == serial and os.clock() < deadline and bad < 4 end
-        local function finish(thread)
-            if not jobs[thread] then return false end
-            jobs[thread],queries[thread]=nil,nil
-            pending-=1
-            return true
+        local consecutiveErrors,lastError=0,nil
+        state.HopScanned,state.HopQueries,state.HopCandidates=0,0,0
+        local function active()
+            return not stopped and config.AutoHop ~= false and regionName(config.Region) == filter and scanSerial == serial
         end
-        local function fail(message)
-            bad+=1
-            state.HopBrowserError=message
-            state.HopLastError=message
-        end
-        while alive() do
-            local now=os.clock()
-            for thread,startedAt in pairs(jobs) do
-                if now-startedAt >= 3 and finish(thread) then
-                    pcall(task.cancel,thread)
-                    state.HopQueryTimeouts+=1
-                    fail("SERVER BROWSER QUERY TIMEOUT")
-                end
+        -- Query sequentially: invalid responses must not fan out into 100 requests.
+        for _,bucket in ipairs(buckets) do
+            if not active() or os.clock() >= deadline or #pool >= 100 then break end
+            state.HopCacheStatus="PREFETCH "..state.HopQueries.."/100 | OK "..state.HopScanned
+            local finished,ok,result=false,false,nil
+            local thread
+            thread=task.defer(function()
+                local success,response=pcall(function() return remote:InvokeServer(bucket) end)
+                if finished then return end
+                ok,result,finished=success,response,true
+                queries[thread]=nil
+            end)
+            queries[thread]=true
+            local requestDeadline=math.min(deadline,os.clock()+queryTimeout)
+            while active() and not finished and os.clock() < requestDeadline do task.wait(0.1) end
+            if not finished then
+                finished=true
+                queries[thread]=nil
+                pcall(task.cancel,thread)
+                if not active() then break end
+                ok,result=false,"SERVER BROWSER TIMEOUT ("..queryTimeout.."s max)"
             end
-            state.HopCacheStatus="BROWSER "..state.HopScanned.."/100"
-            while alive() and index <= #buckets and pending < 4 do
-                local bucket=buckets[index];index+=1;pending+=1
-                local thread
-                thread=task.defer(function()
-                    local ok,result,second=pcall(function() return remote:InvokeServer(bucket) end)
-                    if not finish(thread) or not alive() then return end
-                    state.HopScanned+=1
-                    state.HopBrowserReply=type(result)
-                    local rows=ok and decodeBrowser(result)
-                    if not rows and ok then rows=decodeBrowser(second) end
-                    if rows then
-                        for key,data in pairs(rows) do
-                            if type(data) == "table" then
-                                local id=type(key) == "string" and validId(key) and key or data.JobId or data.jobId or data.Id or data.id
-                                local count,capacity=tonumber(data.Count or data.playing or data.PlayerCount),tonumber(data.MaxPlayers or data.maxPlayers)
-                                local region=regionName(data.Region or data.region)
-                                if validId(id) and not seen[id] and (filter == "" or region:find(filter,1,true)) and id ~= game.JobId
-                                    and (not history[id] or history[id] <= os.time()) and finite(count) and count >= minPlayers and count == math.floor(count)
-                                    and (not finite(capacity) or capacity <= 0 or count < capacity) then
-                                    seen[id]=true
-                                    pool[#pool+1]=id
-                                end
+            if not active() then break end
+            state.HopQueries+=1
+            state.HopLastResponse=responseSummary(result)
+            local queryError
+            if not ok then
+                queryError="SERVER BROWSER QUERY FAILED: "..clean(result)
+            elseif type(result) ~= "table" then
+                queryError="INVALID SERVER BROWSER RESPONSE: "..state.HopLastResponse
+            else
+                local recognized=0
+                for id,data in pairs(result) do
+                    if validId(id) and type(data) == "table" then
+                        recognized+=1
+                        if not seen[id] then
+                            seen[id]=true
+                            local count,capacity=tonumber(data.Count),tonumber(data.MaxPlayers)
+                            local region=regionName(data.Region)
+                            if (filter == "" or region:find(filter,1,true)) and id ~= game.JobId and (not history[id] or history[id] <= os.time()) and finite(count) and count >= 6
+                                and count == math.floor(count) and (not finite(capacity) or capacity <= 0 or count < capacity) then
+                                pool[#pool+1]=id
                             end
                         end
-                        state.HopCandidates=#pool
-                    else
-                        state.HopQueryErrors+=1
-                        fail(ok and "INVALID SERVER BROWSER RESPONSE ("..type(result)..")" or tostring(result):sub(1,120))
                     end
-                end)
-                jobs[thread],queries[thread]=os.clock(),true
+                end
+                if next(result) ~= nil and recognized == 0 then
+                    queryError="INVALID SERVER BROWSER SCHEMA: "..state.HopLastResponse
+                else
+                    state.HopScanned+=1
+                    consecutiveErrors=0
+                end
+                state.HopCandidates=#pool
             end
-            if #pool >= 8 or index > #buckets and pending == 0 then break end
-            task.wait(0.1)
+            if queryError then
+                consecutiveErrors+=1
+                state.HopQueryErrors=(state.HopQueryErrors or 0)+1
+                lastError=queryError
+                hopError(queryError)
+                if consecutiveErrors >= 3 then break end
+            end
+            task.wait(0.25)
         end
-        for thread in pairs(jobs) do finish(thread);pcall(task.cancel,thread) end
         if scanSerial == serial then scanSerial+=1 end
         shuffle(pool)
         for index=#pool,101,-1 do pool[index]=nil end
-        return pool
-    end
-    local function boundedCall(callback,seconds,alive)
-        local done,values=false,nil
-        local thread
-        thread=task.defer(function()
-            local result=table.pack(pcall(callback))
-            if not queries[thread] then return end
-            queries[thread]=nil
-            values,done=result,true
-        end)
-        queries[thread]=true
-        local deadline=os.clock()+seconds
-        while not done and alive() and os.clock() < deadline do task.wait(0.1) end
-        if queries[thread] then queries[thread]=nil;pcall(task.cancel,thread) end
-        if not alive() then return false,"SCAN CANCELLED" end
-        if not done then
-            state.HopHttpTimeouts+=1
-            return false,"ROBLOX HTTP REQUEST TIMEOUT"
-        end
-        return table.unpack(values,1,values.n)
-    end
-    local function getPublicBody(url)
-        local function member(value,key) return type(value) == "table" and value[key] end
-        local candidates={
-            {"getgenv.request",env.request},{"getgenv.http_request",env.http_request},
-            {"request",request},{"http_request",http_request},
-            {"syn.request",member(syn,"request")},{"getgenv.syn.request",member(env.syn,"request")},
-            {"http.request",member(env.http,"request")},{"fluxus.request",member(fluxus,"request")},
-        }
-        for _,candidate in ipairs(candidates) do
-            if type(candidate[2]) == "function" then
-                state.HopHttpTransport=candidate[1]
-                local response=candidate[2]({Url=url,Method="GET",Headers={Accept="application/json"},Timeout=6})
-                if type(response) == "string" then return response end
-                if type(response) ~= "table" then error("INVALID HTTP RESPONSE ("..type(response)..")") end
-                local status=tonumber(response.StatusCode or response.Status or response.status_code)
-                state.HopHttpStatus=status
-                if status == 429 then
-                    httpRetryAt=os.clock()+60
-                    error("ROBLOX HTTP 429: WAIT 60s")
-                end
-                if status and (status < 200 or status >= 300) then error("ROBLOX HTTP "..status) end
-                if response.Success == false then error("ROBLOX HTTP REQUEST FAILED") end
-                local body=response.Body or response.body
-                if type(body) ~= "string" then error("HTTP RESPONSE HAS NO BODY") end
-                return body
-            end
-        end
-        state.HopHttpTransport="game.HttpGet"
-        return game:HttpGet(url)
-    end
-    local function scanPublic(filter)
-        local pool,seen,cursors={},{},{}
-        local cursor,deadline=nil,os.clock()+20
-        local function alive() return not stopped and config.AutoHop ~= false and regionName(config.Region) == filter and os.clock() < deadline end
-        for page=1,3 do
-            if not alive() then break end
-            state.HopCacheStatus="PUBLIC API PAGE "..page
-            local url="https://games.roblox.com/v1/games/"..tostring(game.PlaceId).."/servers/Public?sortOrder=Desc&limit=100&excludeFullGames=true"
-            if cursor then url=url.."&cursor="..http:UrlEncode(cursor) end
-            local ok,result=boundedCall(function()
-                local raw=getPublicBody(url)
-                if type(raw) ~= "string" or #raw > 2000000 then error("INVALID PUBLIC SERVER BODY") end
-                return http:JSONDecode(raw)
-            end,6,alive)
-            if not ok then
-                if result ~= "SCAN CANCELLED" then state.HopLastError=tostring(result):sub(1,160) end
-                break
-            end
-            if type(result) ~= "table" or type(result.data) ~= "table" then
-                state.HopLastError="INVALID PUBLIC SERVER RESPONSE"
-                break
-            end
-            for _,data in ipairs(result.data) do
-                if type(data) == "table" then
-                    local id,count,capacity=data.id,tonumber(data.playing),tonumber(data.maxPlayers)
-                    if validId(id) and not seen[id] and id ~= game.JobId and (not history[id] or history[id] <= os.time())
-                        and finite(count) and count >= minPlayers and count == math.floor(count) and finite(capacity) and count < capacity then
-                        seen[id]=true
-                        pool[#pool+1]=id
-                    end
-                end
-            end
-            state.HopCandidates=#pool
-            cursor=result.nextPageCursor
-            if #pool >= 8 or type(cursor) ~= "string" or cursor == "" or cursors[cursor] then break end
-            cursors[cursor]=true
-            task.wait(0.2)
-        end
-        shuffle(pool)
-        for index=#pool,101,-1 do pool[index]=nil end
+        if state.HopScanned == 0 then return pool,lastError or "SERVER BROWSER: NO VALID RESPONSE" end
         return pool
     end
     local function prefetch(remote)
         local now,filter=os.clock(),regionName(config.Region)
         if config.AutoHop == false then
-            if scanWorker or next(queries) then cancelScan() end
             cache,cacheAt,nextScanAt={},nil,0
+            scanFailures,nextJoinAt,blockedReason=0,0,nil
             state.HopCached,state.HopCacheAt,state.HopCacheStatus=0,nil,"DISABLED"
             return
         end
-        if cacheRegion ~= filter or cacheAt and now-cacheAt >= 120 then
-            if scanWorker or next(queries) then cancelScan() end
+        if blockedReason then state.HopCacheStatus="BLOCKED: "..blockedReason; return end
+        if cacheRegion ~= filter then
             cache,cacheAt,cacheRegion,nextScanAt={},nil,filter,0
+            scanFailures=0
             state.HopCached,state.HopCacheAt=0,nil
-            state.HopCacheSource=nil
+        elseif cacheAt and now-cacheAt >= 120 then
+            cache,cacheAt={},nil
+            state.HopCached,state.HopCacheAt=0,nil
         end
         if scanWorker or now < nextScanAt then return end
+        if not remote or not remote:IsA("RemoteFunction") then state.HopCacheStatus="NO SERVER BROWSER"; return end
         scanWorker=task.defer(function()
-            local ok,pool,source,method=pcall(function()
-                local found={}
-                if remote and remote:IsA("RemoteFunction") and os.clock() >= browserRetryAt then
-                    state.HopSource="SERVER BROWSER"
-                    found=scan(remote,filter)
-                    if #found > 0 then return found,"SERVER BROWSER","BROWSER" end
-                    browserRetryAt=os.clock()+60
-                end
-                if stopped or config.AutoHop == false or regionName(config.Region) ~= filter then return {},"CANCELLED","DIRECT" end
-                if filter ~= "" and config.HopAllowUnknownRegion == false then error("REGION REQUIRED: PUBLIC API HAS NO REGION") end
-                if os.clock() < httpRetryAt then error("ROBLOX HTTP BACKOFF: WAIT 60s") end
-                state.HopSource="PUBLIC API / REGION UNKNOWN"
-                return scanPublic(filter),"PUBLIC API / REGION UNKNOWN","DIRECT"
-            end)
-            cancelQueries()
+            local ok,pool,scanError=pcall(scan,remote,filter)
             scanWorker=nil
             if stopped or config.AutoHop == false or regionName(config.Region) ~= filter then return end
-            if ok then
-                cache,cacheAt,cacheRegion,cacheMethod=pool,os.clock(),filter,method
-                state.HopCacheSource=source
-                state.HopCached,state.HopCacheAt=#cache,cacheAt
-                if #cache > 0 then
-                    state.HopCacheStatus="READY: "..source
-                    state.HopLastError=nil
-                else state.HopCacheStatus="EMPTY: "..tostring(state.HopLastError or source) end
+            if ok and not scanError then
+                scanFailures=0
+                cache,cacheAt,cacheRegion=pool,os.clock(),filter
+                state.HopCached,state.HopCacheAt,state.HopCacheStatus=#cache,cacheAt,#cache > 0 and "READY" or "EMPTY: NO ELIGIBLE SERVER"
+                nextScanAt=os.clock()+(#pool > 0 and 60 or 15)
             else
-                state.HopLastError=tostring(pool):sub(1,160)
-                state.HopCacheStatus="ERROR: "..state.HopLastError
+                scanFailures=math.min(scanFailures+1,6)
+                local delay=math.min(60,5*2^scanFailures)
+                hopError(ok and scanError or pool)
+                state.HopCacheStatus=(#cache > 0 and "USING CACHE; " or "ERROR: ").."RETRY IN "..delay.."s"
+                nextScanAt=os.clock()+delay
             end
-            nextScanAt=math.max(os.clock()+(ok and #pool > 0 and 60 or 10),httpRetryAt)
+            state.HopNextScanAt=nextScanAt
         end)
     end
-
     local function pickQueueFn()
         local list={
             type(queue_on_teleport) == "function" and queue_on_teleport or false,
@@ -3853,9 +3751,8 @@ return function(player,storage,state,config,prepare,recover)
         local writeFn=type(writefile) == "function" and writefile or type(env.writefile) == "function" and env.writefile
         local readFn=type(readfile) == "function" and readfile or type(env.readfile) == "function" and env.readfile
         local hopSrc=resolveHopSource()
-        if not queueFn then state.HopResume="NO QUEUE API";return end
-        if not hopSrc then state.HopResume="NO SCRIPT SOURCE";return end
-        local ok,err=pcall(function()
+        if not queueFn or not hopSrc then return end
+        local ok=pcall(function()
             local json=http:JSONEncode(jsonSafe(config,0) or {})
             if writeFn and readFn then
                 if savedPayload ~= hopSrc then
@@ -3887,28 +3784,31 @@ return function(player,storage,state,config,prepare,recover)
             end
         end)
         if ok then state.HopResume="QUEUED"
-        else
-            queued=false
-            state.HopResume="ERROR: "..tostring(err):sub(1,100)
-            if writeFn then pcall(writeFn,runtimeFile,"") end
-        end
+        else queued=false; if writeFn then pcall(writeFn,runtimeFile,"") end end
     end
     connections[#connections+1]=teleport.TeleportInitFailed:Connect(function(who,result,message,placeId,options)
         local a=attempt
-        if who ~= player or not a or not a.Sent or placeId and placeId ~= game.PlaceId then return end
+        if who ~= player or not a or not a.Sent then return end
         local id
         pcall(function() id=options and options.ServerInstanceId end)
         if id and id ~= "" and id ~= a.Id then return end
-        a.Failed,a.Error=true,tostring(message or result)
+        a.Result=result
+        a.Failed,a.Error=true,clean(result)..": "..clean(message or "no error message")
+        a.Unauthorized=unauthorized(result,message)
+        state.HopLastResult,state.HopDestinationPlaceId=clean(result),placeId
     end)
-    connections[#connections+1]=player.OnTeleport:Connect(function(status)
+    connections[#connections+1]=player.OnTeleport:Connect(function(status,placeId)
         if not attempt or not attempt.Sent then return end
-        if status == Enum.TeleportState.Failed then attempt.Failed,attempt.Error=true,"TELEPORT STATE FAILED"
+        state.HopDestinationPlaceId=placeId or state.HopDestinationPlaceId
+        if status == Enum.TeleportState.Failed then
+            -- Allow TeleportInitFailed to supply the detailed result first.
+            attempt.StateFailedAt=attempt.StateFailedAt or os.clock()
         elseif status == Enum.TeleportState.Started or status == Enum.TeleportState.WaitingForServer or status == Enum.TeleportState.InProgress then
             attempt.StartedAt=attempt.StartedAt or os.clock()
         end
     end)
-    local function join(remote,id,region,created,method)
+    local function join(remote,id,region,created)
+        if blockedReason or os.clock() < nextJoinAt then return end
         local function fresh() return cacheRegion == region and regionName(config.Region) == region and created and os.clock()-created < 120 end
         while available() and fresh() and not safe() do
             state.HopStatus="WAIT "..state.HopRisk
@@ -3924,35 +3824,46 @@ return function(player,storage,state,config,prepare,recover)
         state.HopCached=#cache
         if #cache == 0 then nextScanAt=0 end
         remember(id,180)
+        a.At=os.clock()
         a.Sent=true
-        state.HopJoinVia=method
-        state.HopStatus="TELEPORTING: "..tostring(method)
+        state.HopDestinationJobId,state.HopDestinationPlaceId=id,game.PlaceId
+        state.HopStatus="TELEPORTING"
         a.Thread=task.defer(function()
-            local ok,err=pcall(function()
-                if method == "DIRECT" then return teleport:TeleportToPlaceInstance(game.PlaceId,id,player) end
-                return remote:InvokeServer("teleport",id)
-            end)
+            local ok,response,detail=pcall(function() return remote:InvokeServer("teleport",id) end)
+            if stopped or attempt ~= a then return end
             a.Done=true
-            if not ok then a.Failed,a.Error=true,tostring(err) end
+            a.Response=responseSummary(response)
+            state.HopJoinResponse=a.Response
+            if not ok or response == false then
+                a.Failed,a.Error=true,(ok and "SERVER REJECTED TELEPORT: " or "TELEPORT CALL FAILED: ")..clean(detail or response)
+                a.Unauthorized=unauthorized(nil,a.Error)
+            end
         end)
         while available() and attempt == a and not a.Failed do
             safe()
             local elapsed=os.clock()-a.At
-            if a.StartedAt then
+            if a.StateFailedAt and os.clock()-a.StateFailedAt >= 0.5 then
+                a.Failed,a.Error=true,"TELEPORT STATE FAILED; response="..tostring(a.Response or "pending")
+            elseif a.StartedAt then
                 if os.clock()-a.StartedAt >= 30 then a.Failed,a.Error=true,"HANDOFF TIMEOUT" end
-            elseif elapsed >= 15 then a.Failed,a.Error=true,a.Done and "NO TELEPORT ACK" or "TELEPORT RESPONSE TIMEOUT" end
+            elseif elapsed >= 15 then
+                a.Failed,a.Error=true,a.Done and ("NO TELEPORT ACK; response="..tostring(a.Response)) or "TELEPORT REMOTE TIMEOUT (15s)"
+            end
             task.wait(0.1)
         end
         if a.Thread then pcall(task.cancel,a.Thread) end
         attempt=nil
         if not stopped then
             if a.Failed then
-                queued=false
-                state.HopLastError=tostring(a.Error or "TELEPORT FAILED"):sub(1,120)
-                nextJoinAt=os.clock()+2
+                hopError(a.Error or "TELEPORT FAILED")
+                nextJoinAt=os.clock()+(a.Result == Enum.TeleportResult.Flooded and 15 or 5)
+                if a.Unauthorized then
+                    blockedReason=state.HopLastError
+                    cache={};state.HopCached=0
+                end
             end
             recover()
-            state.HopStatus="RETRY: "..tostring(a.Error or "CANCELLED"):sub(1,60)
+            state.HopStatus=(blockedReason and "BLOCKED: " or "RETRY: ")..clean(a.Error or "CANCELLED")
         end
     end
     local function cycle()
@@ -3962,24 +3873,26 @@ return function(player,storage,state,config,prepare,recover)
             local remote=storage:FindFirstChild("__ServerBrowser")
             prefetch(remote)
             if config.AutoHop == false then state.HopEscape=state.HealthRetreat == true
+            elseif blockedReason then state.HopEscape=state.HealthRetreat == true
             elseif available() then state.HopEscape,state.Target=true,nil end
-            if not available() or config.AutoHop == false then
+            if blockedReason then state.HopStatus="BLOCKED: "..blockedReason
+            elseif not available() or config.AutoHop == false then
                 state.HopStatus=config.AutoHop == false and "DISABLED" or waitingReward() and "M1 "..(state.M1PendingStatus or "WAIT REWARD") or state.InPortalV and not state.HopEscape and "WAIT PORTAL V" or state.Ready and "TARGET ACTIVE" or "WAIT READY"
             else
                 if not guarded then state.HopStatus="WAIT "..state.HopRisk
-                elseif os.clock() < nextJoinAt then state.HopStatus="RETRY WAIT: "..tostring(state.HopLastError or "TELEPORT FAILED")
                 else
-                    local id=cache[#cache]
-                    if id and cacheAt then
-                        if id == game.JobId or history[id] and history[id] > os.time() then
-                            table.remove(cache);state.HopCached=#cache
-                            if #cache == 0 then nextScanAt=0 end
-                        elseif cacheMethod == "BROWSER" and (not remote or not remote:IsA("RemoteFunction")) then
-                            cache,cacheAt,nextScanAt={},nil,0
-                            state.HopCached,state.HopStatus=0,"BROWSER REMOVED: REFRESH CACHE"
-                        else join(remote,id,cacheRegion,cacheAt,cacheMethod) end
+                    if os.clock() < nextJoinAt then state.HopStatus="RETRY IN "..math.ceil(nextJoinAt-os.clock()).."s"
+                    elseif not remote or not remote:IsA("RemoteFunction") then state.HopStatus="NO SERVER BROWSER"
                     else
-                        state.HopStatus="WAIT CACHE: "..(state.HopCacheStatus or "PREFETCH")
+                        local id=cache[#cache]
+                        if id and cacheAt then
+                            if id == game.JobId or history[id] and history[id] > os.time() then
+                                table.remove(cache);state.HopCached=#cache
+                                if #cache == 0 then nextScanAt=0 end
+                            else join(remote,id,cacheRegion,cacheAt) end
+                        else
+                            state.HopStatus="WAIT CACHE: "..(state.HopCacheStatus or "PREFETCH")
+                        end
                     end
                 end
             end
@@ -3995,7 +3908,7 @@ return function(player,storage,state,config,prepare,recover)
                 if not stopped and not ok then
                     if attempt and attempt.Thread then pcall(task.cancel,attempt.Thread) end
                     attempt=nil; recover()
-                    state.HopLastError=tostring(err):sub(1,120)
+                    hopError(err)
                     state.HopStatus="ERROR: "..state.HopLastError
                     task.wait(3)
                 end
@@ -4003,12 +3916,13 @@ return function(player,storage,state,config,prepare,recover)
         end)
     end
     function api:Stop()
-        stopped=true
+        stopped=true; scanSerial+=1
         if worker then pcall(task.cancel,worker); worker=nil end
-        cancelScan()
+        if scanWorker then pcall(task.cancel,scanWorker); scanWorker=nil end
         if attempt and attempt.Thread then pcall(task.cancel,attempt.Thread) end
         attempt=nil
-        cancelQueries()
+        for thread in pairs(queries) do pcall(task.cancel,thread) end
+        table.clear(queries)
         for _,connection in ipairs(connections) do connection:Disconnect() end
         if queued then
             local writeFn=type(writefile) == "function" and writefile or type(env.writefile) == "function" and env.writefile
@@ -4019,10 +3933,9 @@ return function(player,storage,state,config,prepare,recover)
         cache={};state.HopCached,state.HopCacheStatus=0,"STOPPED"
     end
     state.HopStatus,state.HopResume="WAIT READY","MANUAL"
-    state.HopPlaceId=game.PlaceId
-    state.HopQueryTimeouts,state.HopQueryErrors,state.HopHttpTimeouts=0,0,0
-    state.HopVersion="public-fallback-v2"
     state.HopCached,state.HopCacheStatus=0,"WAIT PREFETCH"
+    state.HopQueryTimeout,state.HopQueryErrors=queryTimeout,0
+    state.HopLastError,state.HopLastResponse,state.HopLastResult=nil,nil,nil
     return api
 end
 end)()
@@ -5044,7 +4957,7 @@ return function(team, config, createCombo, makeSkillState)
     local ReplicatedStorage = game:GetService("ReplicatedStorage")
     local Workspace = game:GetService("Workspace")
     local haki = createHaki(ReplicatedStorage)
-    local api = {Build = "hop-public-v2", Team = team, Ready = false, Arena = arenaState, JobId = game.JobId, SkippedTargets = skippedTargets}
+    local api = {Build = "config-external-v2-hopfix-1", Team = team, Ready = false, Arena = arenaState, JobId = game.JobId, SkippedTargets = skippedTargets}
     api.Processors={}
     function api.Trace(name,stage)
         local now=os.clock()
@@ -5520,12 +5433,11 @@ local function render(state, tab)
             "Hop escape: " .. flag(state.HopEscape) .. " | Sky ready: " .. flag(state.HopSkyReady),
             "Bounty risk: " .. show(state.HopRisk) .. " | In combat: " .. flag(state.InCombat),
             "Cache: "..show(state.HopCacheStatus).." | Còn "..(state.HopCached or 0).." | Tuổi "..age(state.HopCacheAt),
-            "Hop PlaceId: "..show(state.HopPlaceId).." | Resume: "..show(state.HopResume),
-            "Hop source: "..show(state.HopCacheSource or state.HopSource).." | Join: "..show(state.HopJoinVia),
-            "Hop HTTP: "..show(state.HopHttpTransport).." | Status: "..show(state.HopHttpStatus).." | Timeouts: "..(state.HopHttpTimeouts or 0),
-            "Hop query timeout: "..(state.HopQueryTimeouts or 0).." | Query errors: "..(state.HopQueryErrors or 0),
-            "Browser reply: "..show(state.HopBrowserReply).." | Browser error: "..show(state.HopBrowserError),
-            "Hop last error: "..show(state.HopLastError),
+            "Hop queries: "..(state.HopQueries or 0).." | Valid: "..(state.HopScanned or 0).." | Query errors: "..(state.HopQueryErrors or 0),
+            "Hop query timeout: "..(state.HopQueryTimeout or 0).."s | Resume: "..show(state.HopResume),
+            "Hop placeId: "..show(state.HopDestinationPlaceId or game.PlaceId).." | Result: "..show(state.HopLastResult),
+            "Hop last response: "..show(state.HopLastResponse),
+            "Hop last error: "..(state.HopLastError or "chưa ghi nhận"),
         },"\n")
     elseif tab == 2 then
         local caster = debug.Caster or {}
@@ -5558,7 +5470,9 @@ local function render(state, tab)
             lines[#lines+1]=field..": "..show(state[field])
         end
         lines[#lines+1]="Lỗi combo: "..(debug.Error or "chưa ghi nhận")
-        lines[#lines+1]="Lỗi hop: "..(tostring(state.HopStatus):find("ERROR",1,true) and state.HopStatus or "chưa ghi nhận")
+        lines[#lines+1]="Lỗi hop: "..(state.HopLastError or "chưa ghi nhận")
+        lines[#lines+1]="Phản hồi server browser: "..show(state.HopLastResponse)
+        lines[#lines+1]="Phản hồi chuyển server: "..show(state.HopJoinResponse)
         return table.concat(lines,"\n")
     end
     return "Executor: "..executor.."\nBuild: "..show(state.Build)
